@@ -6,7 +6,6 @@ import app.luxion.shogunai.domain.io.SystemNotification
 import app.luxion.shogunai.domain.io.SystemNotifier
 import app.luxion.shogunai.domain.model.HostOs
 import kotlinx.coroutines.CancellationException
-import java.io.File
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
@@ -34,12 +33,15 @@ object NotificationHelperLocator {
 
     fun locate(resourcesDirectory: String?, javaHome: String, userHome: String, isFile: (String) -> Boolean): NotificationHelper? {
         val fromResources = resourcesDirectory?.let { directory ->
-            NotificationHelper(File(File(directory, HELPER_BUNDLE), EXECUTABLE).path, shogunAppOf(directory))
+            NotificationHelper(macPath(directory, HELPER_BUNDLE, EXECUTABLE), shogunAppOf(directory))
         }
-        val installed = listOfNotNull(shogunAppOf(javaHome), "/Applications/ShogunAi.app", File(userHome, "Applications/ShogunAi.app").path)
-            .map { app -> NotificationHelper(File(File(File(app, RESOURCES), HELPER_BUNDLE), EXECUTABLE).path, app) }
+        val installed = listOfNotNull(shogunAppOf(javaHome), "/Applications/ShogunAi.app", macPath(userHome, "Applications/ShogunAi.app"))
+            .map { app -> NotificationHelper(macPath(app, RESOURCES, HELPER_BUNDLE, EXECUTABLE), app) }
         return (listOfNotNull(fromResources) + installed).firstOrNull { isFile(it.executable) }
     }
+
+    private fun macPath(base: String, vararg parts: String): String =
+        (listOf(base.replace('\\', '/').trimEnd('/')) + parts).joinToString("/")
 
     private fun shogunAppOf(path: String): String? {
         val normalized = path.replace('\\', '/')
