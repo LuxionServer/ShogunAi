@@ -87,7 +87,7 @@ Measured on macOS after this change, with the end-to-end tests:
 | `ui/machine` and `ui/multirepo` | 100% (0 uncovered of 1,805) | 100% (0 uncovered of 1,321) |
 | whole desktop app outside composables | 97.30% (356 uncovered of 13,186) | 95.37% (366 uncovered of 7,912) |
 
-The floors go from 96 to 97 (lines) and from 90 to 95 (branches).
+The floors go from 96 to 97 (lines) and from 90 to 95 (branches). Measured again after bringing in `develop` at db11195d: 97.30% of lines (356 uncovered of 13,203) and 95.38% of branches (366 uncovered of 7,924), so the floors stay at 97 and 95.
 
 ## Risks / Trade-offs
 
