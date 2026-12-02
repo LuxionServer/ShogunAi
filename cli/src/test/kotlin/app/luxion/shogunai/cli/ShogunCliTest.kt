@@ -5,6 +5,7 @@ import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.executor.CommandExecutionException
 import app.luxion.shogunai.domain.model.FlutterProvider
 import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
 import app.luxion.shogunai.domain.FakeMachineCapacity
 import app.luxion.shogunai.domain.FakeResourceLimitsRepository
 import app.luxion.shogunai.domain.model.RepositoryApprovalSubject
@@ -4286,7 +4287,7 @@ class ShogunCliTest {
 
         assertEquals(0, exitCode, err.toString())
         val json = jsonOut()
-        assertEquals(setOf("repository", "commands", "env", "envFile", "pools", "nodeInstall", "approved", "changed"), json.keys)
+        assertEquals(setOf("repository", "commands", "env", "envFile", "pools", "nodeInstall", "pythonInstall", "approved", "changed"), json.keys)
         assertEquals(base, (json.getValue("repository") as JsonPrimitive).content)
         assertEquals(JsonPrimitive(false), json.getValue("approved"))
         assertEquals(JsonPrimitive(false), json.getValue("changed"))
@@ -5161,6 +5162,85 @@ class ShogunCliTest {
         out.clear()
         cli(linkingExecutor(), provisioning = nodeProvisioning).run(listOf("trust", "--json"))
         assertEquals(JsonPrimitive(true), jsonOut().getValue("nodeInstall"))
+    }
+
+    private val pythonProvisioning = declaring(RepositoryProviders(python = PythonProvider))
+
+    private fun pythonFiles(worktree: String, lockfile: String = "uv.lock") =
+        FakeFileManager(existing = listOf(base, "$base/local.properties", "$worktree/pyproject.toml", "$worktree/$lockfile"))
+
+    @Test
+    fun `stacks lists a python repository and its suggestion`() {
+        val fileManager = FakeFileManager(existing = listOf(base, "$base/pyproject.toml", "$base/uv.lock"))
+
+        cli(repositoryExecutor(), projects = noLocalFiles, fileManager = fileManager).run(listOf("stacks"))
+        assertEquals(listOf("Python  evidence=pyproject.toml,uv.lock  python=suggested"), out.lines().filter { it.isNotEmpty() })
+
+        out.clear()
+        cli(repositoryExecutor(), projects = noLocalFiles, fileManager = fileManager).run(listOf("stacks", "--json"))
+        assertEquals("python", jsonOut().getValue("stacks").jsonArray.single().jsonObject.getValue("stack").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `new notes that the python environment needs an approval and the command to run`() {
+        val executor = repositoryExecutor()
+
+        val exitCode = cli(executor, provisioning = pythonProvisioning, fileManager = pythonFiles("$worktreesRoot/TASK-123", "poetry.lock"))
+            .run(listOf("new", "TASK-123"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(
+            err.contains(
+                "shogun: python environment needed: the repository isn't approved on this machine (review it with 'shogun trust'); " +
+                    "run 'poetry install --no-interaction' in the worktree",
+            ),
+            err.toString(),
+        )
+        assertFalse(executor.ran("poetry", "install", "--no-interaction"))
+    }
+
+    @Test
+    fun `new json reports the python environment created once the repository is approved`() {
+        val executor = repositoryExecutor()
+        val trust = FakeRepositoryTrust(approvesEverything = true)
+
+        cli(executor, provisioning = pythonProvisioning, fileManager = pythonFiles("$worktreesRoot/TASK-123"), trust = trust)
+            .run(listOf("new", "TASK-123", "--json"))
+
+        val environment = jsonOut().getValue("python").jsonObject.getValue("environment").jsonObject
+        assertEquals("created", environment.getValue("status").jsonPrimitive.content)
+        assertEquals("uv", environment.getValue("tool").jsonPrimitive.content)
+        assertTrue(executor.calls.any { it.first == listOf("uv", "sync", "--locked") && it.second == "$worktreesRoot/TASK-123" })
+    }
+
+    @Test
+    fun `provision reports the python environment in text and json`() {
+        val trust = FakeRepositoryTrust(approvesEverything = true)
+        cli(repositoryExecutor(), provisioning = pythonProvisioning, fileManager = pythonFiles(merged), workingDirectory = merged, trust = trust)
+            .run(listOf("provision"))
+        assertTrue(out.contains("python environment: .venv created with uv\n"), out.toString())
+
+        out.clear()
+        val failing = repositoryExecutor { command, _ -> if (command.firstOrNull() == "uv") Executor.fail(command, stderr = "error: the lockfile needs to be updated", exitCode = 1) else null }
+        cli(failing, provisioning = pythonProvisioning, fileManager = pythonFiles(merged), workingDirectory = merged, trust = trust).run(listOf("provision", "--json"))
+        val environment = jsonOut().getValue("python").jsonObject.getValue("environment").jsonObject
+        assertEquals("needed", environment.getValue("status").jsonPrimitive.content)
+        assertEquals("exited with code 1: error: the lockfile needs to be updated", environment.getValue("reason").jsonPrimitive.content)
+        assertEquals(
+            listOf(listOf("uv", "sync", "--locked")),
+            environment.getValue("commands").jsonArray.map { command -> command.jsonArray.map { it.jsonPrimitive.content } },
+        )
+    }
+
+    @Test
+    fun `trust shows the python install and reports it in json`() {
+        cli(linkingExecutor(), provisioning = pythonProvisioning, answer = "n").run(listOf("trust"))
+        assertTrue(out.contains("Creates a Python virtual environment in .venv and installs its dependencies"), out.toString())
+        assertTrue(out.contains("not approved on this machine"), out.toString())
+
+        out.clear()
+        cli(linkingExecutor(), provisioning = pythonProvisioning).run(listOf("trust", "--json"))
+        assertEquals(JsonPrimitive(true), jsonOut().getValue("pythonInstall"))
     }
 
     private fun failingProjects(error: Exception) = object : ProjectRepository {

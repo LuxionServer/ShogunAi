@@ -517,7 +517,7 @@ class ProjectSettingsViewUiTest {
         )
         show(viewModel)
 
-        onNodeWithText(strings.editorOverrideMissing(EditorId.ANDROID_STUDIO.displayName)).assertIsDisplayed()
+        onNodeWithText(strings.editorOverrideMissing(EditorId.ANDROID_STUDIO.displayName)).performScrollTo().assertIsDisplayed()
         onNodeWithText(strings.editorNotFoundOption(EditorId.ANDROID_STUDIO.displayName)).performClick()
         onNodeWithText(strings.defaultEditorOption(EditorId.VS_CODE.displayName)).assertIsDisplayed()
         onNodeWithText(EditorId.VS_CODE.displayName).performClick()

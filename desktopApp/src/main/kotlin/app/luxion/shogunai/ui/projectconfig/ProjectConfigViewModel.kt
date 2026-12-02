@@ -26,7 +26,6 @@ import app.luxion.shogunai.domain.model.isLocalPattern
 import app.luxion.shogunai.domain.model.Project
 import app.luxion.shogunai.domain.model.projectDefaultsFor
 import app.luxion.shogunai.domain.model.ProviderSuggestion
-import app.luxion.shogunai.domain.model.SuggestedProvider
 import app.luxion.shogunai.domain.model.suggestProviders
 import app.luxion.shogunai.domain.model.ProjectConfig
 import app.luxion.shogunai.domain.model.WorktreeError
@@ -388,25 +387,14 @@ class ProjectConfigViewModel(
 
     fun setNodeEnabled(enabled: Boolean) = updateRepositoryDraft { it.copy(node = enabled) }
 
+    fun setPythonEnabled(enabled: Boolean) = updateRepositoryDraft { it.copy(python = enabled) }
+
     val stackSuggestions: List<ProviderSuggestion>
         get() = if (!repositoryConfigEditable) {
             emptyList()
         } else {
             suggestProviders(detectedStacks, repositoryDraft.toEdit().providers, supportsApplePlatforms).suggestions
         }
-
-    fun acceptSuggestion(provider: SuggestedProvider) {
-        when (provider) {
-            SuggestedProvider.GRADLE -> setGradleEnabled(true)
-            SuggestedProvider.EMULATOR -> setEmulatorEnabled(true)
-            SuggestedProvider.IOS_SIMULATOR -> setIosSimulatorEnabled(true)
-            SuggestedProvider.XCODE -> setXcodeEnabled(true)
-            SuggestedProvider.MAVEN -> setMavenEnabled(true)
-            SuggestedProvider.DOCKER_COMPOSE -> setDockerComposeEnabled(true)
-            SuggestedProvider.FLUTTER -> setFlutterEnabled(true)
-            SuggestedProvider.NODE -> setNodeEnabled(true)
-        }
-    }
 
     fun addEnvironmentRow() =
         updateRepositoryDraft { it.copy(environment = it.environment + EnvironmentRow(nextEnvironmentRowId++, "", "")) }
@@ -786,7 +774,7 @@ class ProjectConfigViewModel(
 
     private fun writeAndApproveEnvironment() {
         val before = runCatching { provisioningSource.read(baseRepositoryPath).approvalSubject }.getOrNull()
-        val approveSaved = before != null && (before.commands.isEmpty() && before.pools.isEmpty() && !before.nodeInstall || trust.isApproved(baseRepositoryPath, before))
+        val approveSaved = before != null && (before.commands.isEmpty() && before.pools.isEmpty() && !before.installsDependencies || trust.isApproved(baseRepositoryPath, before))
         provisioningSource.write(baseRepositoryPath, pendingRepositoryEdit(), repositoryFingerprint)
         if (!approveSaved) return
         runCatching { provisioningSource.read(baseRepositoryPath).approvalSubject }.getOrNull()

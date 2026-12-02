@@ -3,6 +3,7 @@ package app.luxion.shogunai.ui.projectconfig
 import app.luxion.shogunai.domain.model.DockerComposeProvider
 import app.luxion.shogunai.domain.model.FlutterProvider
 import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
 import app.luxion.shogunai.domain.model.EmulatorProvider
 import app.luxion.shogunai.domain.model.EnvironmentEntry
 import app.luxion.shogunai.domain.model.GradleProvider
@@ -58,6 +59,7 @@ data class RepositoryConfigDraft(
     val dockerCompose: ComposeDraft? = null,
     val flutter: Boolean = false,
     val node: Boolean = false,
+    val python: Boolean = false,
     val environment: List<EnvironmentRow> = emptyList(),
     val envFile: String = "",
 ) {
@@ -114,6 +116,7 @@ data class RepositoryConfigDraft(
                 dockerCompose = dockerCompose?.let { DockerComposeProvider(portVariables = it.names) },
                 flutter = FlutterProvider.takeIf { flutter },
                 node = NodeProvider.takeIf { node },
+                python = PythonProvider.takeIf { python },
             ),
             environment = environment.map { EnvironmentEntry(it.name.trim(), it.template) },
             envFile = envFile.trimmedOrNull(),
@@ -140,6 +143,7 @@ data class RepositoryConfigDraft(
                 dockerCompose = providers.dockerCompose?.let { ComposeDraft(it.portVariables.joinToString(", ")) },
                 flutter = providers.flutter != null,
                 node = providers.node != null,
+                python = providers.python != null,
                 environment = declared.environment.variables.mapIndexed { index, variable ->
                     EnvironmentRow(index, variable.name, variable.template.joinToString("") { it.asTemplateText() })
                 },

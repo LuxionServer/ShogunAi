@@ -4,6 +4,7 @@ import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.model.FlutterProvider
 import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
 import app.luxion.shogunai.domain.FakeAgentSessionStore
 import app.luxion.shogunai.domain.io.NotificationSetup
 import app.luxion.shogunai.domain.usecase.AgentNotificationTracker
@@ -1176,6 +1177,19 @@ class HookCommandsTest {
 
         assertEquals(0, exitCode, err.toString())
         assertTrue(err.contains("shogun: hook worktree-create: node dependencies needed: there is no lockfile in the main folder"), err.toString())
+    }
+
+    @Test
+    fun `worktree-create notes that the python environment is still needed on stderr`() {
+        val provisioning = RepositoryProvisioning(providers = RepositoryProviders(python = PythonProvider))
+
+        val exitCode = cli(Executor(porcelain()), createInput("TASK-123"), provisioning = provisioning).run(listOf("hook", "worktree-create"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(
+            err.contains("shogun: hook worktree-create: python environment needed: there is no uv.lock, poetry.lock or requirements.txt in the main folder"),
+            err.toString(),
+        )
     }
 
     @Test

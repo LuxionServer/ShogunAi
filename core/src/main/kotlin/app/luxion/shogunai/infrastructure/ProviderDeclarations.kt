@@ -4,6 +4,7 @@ import app.luxion.shogunai.domain.model.DesktopAppProvider
 import app.luxion.shogunai.domain.model.DockerComposeProvider
 import app.luxion.shogunai.domain.model.FlutterProvider
 import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
 import app.luxion.shogunai.domain.model.EmulatorProvider
 import app.luxion.shogunai.domain.model.RepositoryConfigRules
 import app.luxion.shogunai.domain.model.GradleProvider
@@ -74,6 +75,7 @@ internal fun providersOf(config: JsonObject, path: Path): RepositoryProviders {
             FlutterProvider
         },
         node = providers[NODE_PROVIDER]?.let { value -> providerOptions(value, NODE_PROVIDER, path).let { NodeProvider } },
+        python = providers[PYTHON_PROVIDER]?.let { value -> providerOptions(value, PYTHON_PROVIDER, path).let { PythonProvider } },
     )
 }
 
