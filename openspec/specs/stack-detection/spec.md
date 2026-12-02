@@ -6,7 +6,7 @@ Defines how ShogunAi inspects a repository's files to tell which stacks it uses 
 ## Requirements
 
 ### Requirement: Detect the stacks of a repository
-The system SHALL inspect the repository's main folder and its direct subfolders, reading only file names and, for Gradle build and settings files and the main folder's `pubspec.yaml`, their text, and report the stacks it finds with the files that revealed each: Gradle, Android, Xcode, Maven, Docker Compose, Flutter and Node, the last only from a `package.json` in the main folder. Folders such as `build`, `node_modules` and hidden folders SHALL NOT be inspected.
+The system SHALL inspect the repository's main folder and its direct subfolders, reading only file names and, for Gradle build and settings files and the main folder's `pubspec.yaml`, their text, and report the stacks it finds with the files that revealed each: Gradle, Android, Xcode, Maven, Docker Compose, Flutter, Node and Python, the last two only from files in the main folder. Folders such as `build`, `node_modules` and hidden folders SHALL NOT be inspected.
 
 #### Scenario: Gradle repository
 - **WHEN** the repository has `gradlew` and `settings.gradle.kts` in its main folder
@@ -69,7 +69,7 @@ The system SHALL inspect the repository's main folder and its direct subfolders,
 - **THEN** the stacks that depend on its text aren't detected and the others are not affected
 
 ### Requirement: Suggest providers for the detected stacks
-The system SHALL map each detected stack to a provider: Gradle to `gradle`, Android to `emulator`, Xcode to `ios-simulator` and `xcode`, Maven to `maven`, Docker Compose to `docker-compose`, Flutter to `flutter`, Node to `node`. It SHALL NOT suggest a provider the repository already declares, nor one the operating system doesn't support, and a suggestion SHALL NEVER be applied without the user's action.
+The system SHALL map each detected stack to a provider: Gradle to `gradle`, Android to `emulator`, Xcode to `ios-simulator` and `xcode`, Maven to `maven`, Docker Compose to `docker-compose`, Flutter to `flutter`, Node to `node`, Python to `python`. It SHALL NOT suggest a provider the repository already declares, nor one the operating system doesn't support, and a suggestion SHALL NEVER be applied without the user's action.
 
 #### Scenario: Suggestions for an Android and Gradle repository
 - **WHEN** a repository is detected as Gradle and Android and declares no provider
@@ -82,6 +82,10 @@ The system SHALL map each detected stack to a provider: Gradle to `gradle`, Andr
 #### Scenario: Suggestion for a Node repository
 - **WHEN** a repository is detected as Node and Docker Compose, declares no provider, and ShogunAi runs on Linux
 - **THEN** `node` and `docker-compose` are suggested, each with its evidence
+
+#### Scenario: Suggestion for a Python repository
+- **WHEN** a repository is detected as Python and declares no provider
+- **THEN** `python` is suggested with its evidence
 
 #### Scenario: Already declared
 - **WHEN** the repository declares the `gradle` provider
@@ -185,3 +189,14 @@ Files under `build`, `.gradle`, `.dart_tool`, `node_modules`, `Pods` or `Derived
 #### Scenario: Flutter's local properties
 - **WHEN** the ignored `android/local.properties` contains `flutter.sdk=/opt/flutter` and `sdk.dir=/opt/android-sdk`
 - **THEN** it isn't reported
+
+### Requirement: Detect Python from the main folder
+The Python stack SHALL be detected from a `pyproject.toml` or `requirements.txt` in the repository's main folder, with the main folder's `uv.lock` and `poetry.lock` as further evidence. The same files in subfolders SHALL NOT reveal it.
+
+#### Scenario: Python repository
+- **WHEN** the main folder has `pyproject.toml` and `uv.lock`
+- **THEN** the Python stack is detected and the evidence names `pyproject.toml` and `uv.lock`
+
+#### Scenario: Python project in a subfolder only
+- **WHEN** only `docs/requirements.txt` exists
+- **THEN** the Python stack isn't detected

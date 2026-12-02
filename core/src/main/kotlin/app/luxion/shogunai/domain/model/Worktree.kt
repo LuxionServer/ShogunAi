@@ -14,4 +14,5 @@ data class Worktree(
     val pods: PodsPreparation = PodsPreparation(),
     val flutter: FlutterPubGet? = null,
     val node: NodeDependencies? = null,
+    val python: PythonEnvironment? = null,
 )

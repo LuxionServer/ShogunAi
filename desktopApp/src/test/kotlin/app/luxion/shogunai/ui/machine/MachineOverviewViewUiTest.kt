@@ -9,12 +9,26 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.luxion.shogunai.ui.i18n.EnglishStrings
+import app.luxion.shogunai.ui.theme.Status
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class MachineOverviewViewUiTest {
+
+    @Test
+    fun `a resource needing attention without a figure shows the not measured mark`() = runComposeUiTest {
+        val item = MachineStatusItem(MachineResource.GRADLE_DAEMONS, "Gradle", "Gradle daemons", null, "Couldn't be read", Status.DANGER)
+        setContent {
+            MaterialTheme {
+                MachineOverviewView(listOf(item), providersDeclared = true, onOpen = {})
+            }
+        }
+
+        onNodeWithText(NotMeasuredFigure).assertIsDisplayed()
+        onNodeWithText("Couldn't be read").assertIsDisplayed()
+    }
 
     @Test
     fun `lists the free desktop and the declared resources, each opening its view`() = runComposeUiTest {

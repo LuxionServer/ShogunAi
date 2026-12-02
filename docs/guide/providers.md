@@ -17,12 +17,13 @@ A provider adds support for one kind of tooling to a repository's worktrees. A r
 | [`desktop-app`](#compose-desktop-app) | A Compose Desktop app per worktree, run in the background without taking the desktop. | macOS |
 | [`flutter`](#flutter) | Flutter apps: `flutter pub get` in every new worktree, and agents running Flutter on their worktree's devices. | Any with Flutter |
 | [`node`](#node) | Node repositories: `node_modules` cloned from the base or installed in every new worktree. | Any with Node; cloning on macOS |
+| [`python`](#python) | Python repositories: a virtual environment in `.venv` created with uv, Poetry or pip in every new worktree. | Any with Python |
 
 For a resource none of them covers, a repository can declare its own [custom pools](#custom-pools).
 
 ## Detecting stacks
 
-You don't have to know which providers exist. ShogunAi looks at the files of the repository's main folder and its direct subfolders (never hidden folders, `build`, `node_modules` or `Pods`) and recognises seven stacks:
+You don't have to know which providers exist. ShogunAi looks at the files of the repository's main folder and its direct subfolders (never hidden folders, `build`, `node_modules` or `Pods`) and recognises eight stacks:
 
 | Stack | Revealed by | Suggests |
 |---|---|---|
@@ -33,6 +34,7 @@ You don't have to know which providers exist. ShogunAi looks at the files of the
 | Docker Compose | `compose.yaml`, `compose.yml`, `docker-compose.yaml` or `docker-compose.yml` in the main folder | `docker-compose` |
 | Flutter | a `pubspec.yaml` in the main folder that depends on the Flutter SDK (`sdk: flutter`) | `flutter` |
 | Node | a `package.json` in the main folder, with its lockfiles as further evidence | `node` |
+| Python | a `pyproject.toml` or `requirements.txt` in the main folder, with `uv.lock` and `poetry.lock` as further evidence | `python` |
 
 In the project settings, "Repository configuration" lists the providers the repository could use and doesn't declare yet, with the files that revealed them, and "Turn on" switches the provider on as an unsaved change: nothing is written until you save and confirm the preview. `shogun stacks` prints the same from a terminal and changes nothing. A suggestion is only a hint (a `pom.xml` in a fixture folder also counts), so the evidence is always shown.
 
@@ -351,7 +353,7 @@ A CocoaPods project's `Pods` folder is usually ignored by Git, so a fresh worktr
 { "providers": { "xcode": { "cocoaPods": true } } }
 ```
 
-For every `Podfile.lock` tracked by Git, at any depth, whose worktree has no `Pods` yet, ShogunAi compares it with the base's `Pods/Manifest.lock`, the same check CocoaPods' "Check Pods Manifest.lock" build phase makes. When they match, the base's `Pods` is cloned into the worktree with APFS copy-on-write (`cp -c`): instant, and it takes no disk until a file changes. When they don't match, the base never ran `pod install`, or the volume can't clone, nothing is copied (never a slow full copy) and `shogun new`, `shogun provision` and the worktree creation hook say which folders need `pod install` and why (`pods` in their JSON). Pods are prepared after the files are copied and before the post-creation commands, so a `pod install` declared there finds them in place; a problem with the pods never fails the worktree.
+For every `Podfile.lock` tracked by Git, at any depth, whose worktree has no `Pods` yet, ShogunAi compares it with the base's `Pods/Manifest.lock`, the same check CocoaPods' "Check Pods Manifest.lock" build phase makes. When they match, the base's `Pods` is cloned into the worktree with APFS copy-on-write (`cp -c`): instant, and it takes no disk until a file changes. When they don't match, the base never ran `pod install`, or the volume can't clone, nothing is copied (never a slow full copy) and `shogun new`, `shogun provision` and the worktree creation hook say which folders need `pod install` and why (`pods` in their JSON), and so does the desktop app's message after creating a worktree or a multirepo change. Pods are prepared after the files are copied and before the post-creation commands, so a `pod install` declared there finds them in place; a problem with the pods never fails the worktree.
 
 ## Flutter
 
@@ -386,3 +388,21 @@ A fresh worktree of a Node repository doesn't run: `node_modules` is ignored by 
 - **Ports.** Give dev servers a port per worktree with `env`, such as `"env": { "PORT": "${port}" }`, and start them with that variable instead of a fixed port.
 - **After a clone.** Files that the repository's own scripts generate into `node_modules` (a Prisma client, for example) come from the base's checkout; run the generator again when the branch changed their sources. The `SessionStart` hook tells Claude to reinstall with the repository's manager after `package.json` or the lockfile change, and never to link or copy `node_modules` from another worktree.
 - `shogun doctor` checks `node` and the manager of the lockfile (only `bun` for bun).
+
+## Python
+
+A fresh worktree of a Python repository doesn't run: its virtual environment is ignored by Git, so tests, scripts and dev servers fail until someone creates it again. Turn on the Python provider and every new or provisioned worktree gets its own `.venv`:
+
+```json
+{ "providers": { "python": {} } }
+```
+
+- **Tool from the main folder.** `uv.lock` means uv, `poetry.lock` means Poetry, and `requirements.txt` means pip, in that order when there are several (a Poetry repository that exports a `requirements.txt` is installed with Poetry). A repository with none of them is reported as needing an environment, without writing a lockfile.
+- **Created, never cloned.** A virtual environment holds absolute paths into the folder that created it: `bin/activate`, the scripts' first lines and the editable install of the project itself point there. A copy of the base's `.venv` would make the worktree run the base's code, so each worktree's environment is created by the tool: `uv sync --locked`, `poetry install --no-interaction` with `POETRY_VIRTUALENVS_IN_PROJECT=true` so Poetry keeps it in the worktree, or `python3 -m venv .venv` followed by `.venv/bin/python -m pip install -r requirements.txt` (`python` and `.venv\Scripts\python.exe` on Windows). None of them rewrites the lockfile. uv fills the environment from its cache, so a second worktree takes seconds.
+- **Only once the repository is approved.** Installing builds the project and any source package, which runs their build scripts, so it only happens when the repository is [approved](configuration.md#approving-a-repository): declaring `python` makes the approval cover it, and the approval dialogs and `shogun trust` say so. Until then the report says the environment is needed and which commands to run.
+- **Ignored and never half made.** `.venv` gets a `.gitignore` that ignores everything in it when the tool didn't write one, so the worktree stays clean. When a step fails, the `.venv` it created is removed so the next `shogun provision` tries again; the worktree is kept and the report says why (the tool isn't on the `PATH`, the lockfile is out of sync with `pyproject.toml`).
+- **Order and reports.** The environment is prepared after the Node dependencies and before the post-creation commands, so a `uv run python manage.py migrate` declared there finds it. A worktree that already has `.venv` is left as is. `shogun new`, `shogun provision` and the worktree creation hook report the outcome (`python.environment` in their JSON).
+- **Your own settings.** If your shell sets `UV_PROJECT_ENVIRONMENT`, uv puts the environment there instead of `.venv`, and every provision syncs again. A Poetry repository with `virtualenvs.create = false` installs into whichever Python runs Poetry; don't declare the provider for it.
+- **Ports.** Give dev servers a port per worktree with `env`, such as `"env": { "PORT": "${port}" }`, and start them with that variable instead of a fixed one.
+- The `SessionStart` hook tells Claude to sync the environment with the repository's tool after its dependency files change, and never to link or copy `.venv` from another worktree.
+- `shogun doctor` checks `uv` for a uv repository, the Python interpreter and `poetry` for Poetry, and the interpreter for pip.

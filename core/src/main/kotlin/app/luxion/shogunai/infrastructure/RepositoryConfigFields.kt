@@ -26,6 +26,7 @@ internal const val MODULE_FIELD = "module"
 internal const val ISOLATED_HOME_FIELD = "isolatedHome"
 internal const val FLUTTER_PROVIDER = "flutter"
 internal const val NODE_PROVIDER = "node"
+internal const val PYTHON_PROVIDER = "python"
 internal const val ENV_FIELD = "env"
 internal const val ENV_FILE_FIELD = "envFile"
 
@@ -38,4 +39,5 @@ internal val PROVIDER_OPTION_FIELDS = mapOf(
     DOCKER_COMPOSE_PROVIDER to listOf(PORT_VARIABLES_FIELD),
     FLUTTER_PROVIDER to emptyList(),
     NODE_PROVIDER to emptyList(),
+    PYTHON_PROVIDER to emptyList(),
 )

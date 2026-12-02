@@ -4,6 +4,7 @@ import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.model.FlutterProvider
 import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
 import app.luxion.shogunai.domain.FakeAgentSessionStore
 import app.luxion.shogunai.domain.io.NotificationSetup
 import app.luxion.shogunai.domain.usecase.AgentNotificationTracker
@@ -957,6 +958,31 @@ class HookCommandsTest {
         assertEquals(AgentState.DONE, runNotifyingState("Stop", AgentState.WORKING, FakeNotificationSetup().also { it.preferences.stored = NotificationPreferences(false, false) }).records[linkedPath]?.single()?.state)
     }
 
+    private fun runOrcaSyncingState(event: String, cwd: String, orca: FakeOrcaClient, launches: Boolean = true): FakeNotificationSetup {
+        val setup = FakeNotificationSetup(appRunning = true)
+        val executor = Executor(porcelain(linkedPath to "feature/TASK-7")) { command ->
+            CommandResult(command, 0, "$base/.git\n$base/.git\n", "").takeIf { "--git-dir" in command }
+        }
+        val exitCode = cli(executor, stateInput(event, cwd = cwd), existing = listOf(base, linkedPath), orca = orca, notificationSetup = setup.takeIf { launches })
+            .run(listOf("hook", "agent-state"))
+        assertEquals(0, exitCode)
+        return setup
+    }
+
+    @Test
+    fun `agent-state starts a background sync of the worktree's card when Orca is installed`() {
+        val setup = runOrcaSyncingState("Stop", linkedPath, FakeOrcaClient())
+
+        assertEquals(listOf(listOf("orca", "sync", linkedPath)), setup.started)
+    }
+
+    @Test
+    fun `agent-state starts no sync for the main worktree or without Orca`() {
+        assertTrue(runOrcaSyncingState("SessionEnd", base, FakeOrcaClient()).started.isEmpty())
+        assertTrue(runOrcaSyncingState("UserPromptSubmit", linkedPath, FakeOrcaClient(installed = false)).started.isEmpty())
+        assertTrue(runOrcaSyncingState("Stop", linkedPath, FakeOrcaClient(), launches = false).started.isEmpty())
+    }
+
     @Test
     fun `agent-state schedules a notification when an agent in background stops`() {
         val setup = FakeNotificationSetup().also { it.preferences.stored = NotificationPreferences(blocked = true, done = true) }
@@ -1199,6 +1225,19 @@ class HookCommandsTest {
 
         assertEquals(0, exitCode, err.toString())
         assertTrue(err.contains("shogun: hook worktree-create: node dependencies needed: there is no lockfile in the main folder"), err.toString())
+    }
+
+    @Test
+    fun `worktree-create notes that the python environment is still needed on stderr`() {
+        val provisioning = RepositoryProvisioning(providers = RepositoryProviders(python = PythonProvider))
+
+        val exitCode = cli(Executor(porcelain()), createInput("TASK-123"), provisioning = provisioning).run(listOf("hook", "worktree-create"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(
+            err.contains("shogun: hook worktree-create: python environment needed: there is no uv.lock, poetry.lock or requirements.txt in the main folder"),
+            err.toString(),
+        )
     }
 
     @Test

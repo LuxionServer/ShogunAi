@@ -106,6 +106,7 @@ import app.luxion.shogunai.domain.usecase.isLiveClaudeProcess
 import app.luxion.shogunai.domain.usecase.HerdrAgentRunner
 import app.luxion.shogunai.domain.usecase.usesFvm
 import app.luxion.shogunai.domain.usecase.findNodeProject
+import app.luxion.shogunai.domain.usecase.findPythonProject
 import app.luxion.shogunai.domain.usecase.CheckInstallationUseCase
 import app.luxion.shogunai.domain.usecase.CheckMultireposUseCase
 import app.luxion.shogunai.domain.usecase.CheckProviderToolsUseCase
@@ -117,11 +118,7 @@ import app.luxion.shogunai.domain.usecase.GitFailureCause
 import app.luxion.shogunai.domain.usecase.resolveWorktreeTarget
 import app.luxion.shogunai.domain.usecase.herdrDetail
 import app.luxion.shogunai.domain.usecase.ClaudeSessionNaming
-import app.luxion.shogunai.domain.usecase.orcaDetail
 import app.luxion.shogunai.domain.usecase.OrcaAgentRunner
-import app.luxion.shogunai.domain.usecase.OrcaSyncItem
-import app.luxion.shogunai.domain.usecase.OrcaWorktreeSync
-import app.luxion.shogunai.domain.usecase.worktreeActivity
 import app.luxion.shogunai.domain.usecase.ResourceAcquisition
 import app.luxion.shogunai.domain.usecase.classifyOrigin
 import app.luxion.shogunai.domain.usecase.formatEnvironment
@@ -298,6 +295,7 @@ class ShogunCli(
     private val acquireDesktopTurn = engine.acquireDesktopTurn
     private val releaseDesktopTurn = engine.releaseDesktopTurn
     private val readDesktopTurn = engine.readDesktopTurn
+    private val orcaBoard = OrcaBoardCommands(engine, workingDirectory, { out.line(it) }, { err.line(it) }, ::configFor, ::canonical, now, notificationSetup)
     private val buildTurn = BuildTurnCommands(engine, workingDirectory, { out.line(it) }, { err.line(it) }, readInput, ::worktreeTopLevel)
     private val physicalDevices = engine.physicalDeviceLedger
     private val readPhysicalDevices = engine.readPhysicalDevices
@@ -348,6 +346,7 @@ class ShogunCli(
             is CliCommand.Status -> status(command)
             is CliCommand.Base -> base(command)
             is OverlapCommand -> overlap(command)
+            is OrcaSyncCommand -> orcaBoard.run(command)
             is CliCommand.Clean -> clean(command)
             CliCommand.HookWorktreeCreate -> hookWorktreeCreate()
             CliCommand.HookWorktreeRemove -> hookWorktreeRemove()
@@ -449,15 +448,13 @@ class ShogunCli(
         }
         val worktree = created.getOrThrow()
         if (command.json) {
-            printJson(newJson(worktree.path, worktree.branch, worktree.skippedPostCreateCommands, worktree.skippedVariables, null, worktree.skippedLinks, worktree.pods, worktree.flutter, worktree.node))
+            printJson(newJson(worktree.path, worktree.branch, worktree.skippedPostCreateCommands, worktree.skippedVariables, null, worktree.skippedLinks, worktree.pods, worktree.flutter, worktree.node, worktree.python))
             return EXIT_OK
         }
         out.line(worktree.path)
         startPoint?.let { noteStartCommit(it, command.from) }
         noteSkippedLinks(worktree.skippedLinks)
-        podsLines(worktree.pods).forEach { err.line("shogun: $it") }
-        worktree.flutter?.let { err.line("shogun: ${flutterPubGetLine(it)}") }
-        worktree.node?.let { err.line("shogun: ${nodeDependenciesLine(it)}") }
+        preparationLines(podsLines(worktree.pods), worktree.flutter, worktree.node, worktree.python).forEach { err.line("shogun: $it") }
         noteSkipped(config.baseRepositoryPath, worktree.skippedPostCreateCommands, worktree.skippedVariables)
         return EXIT_OK
     }
@@ -985,6 +982,7 @@ class ShogunCli(
         subject.envFile?.let { append("Environment file: $it\n") }
         append(poolDeclarationLines(repository, subject.pools))
         if (subject.nodeInstall) append("$NODE_INSTALL_APPROVAL_LINE\n")
+        if (subject.pythonInstall) append("$PYTHON_INSTALL_APPROVAL_LINE\n")
     }
 
     private fun shellLine(command: List<String>): String = ShellQuoting.posixCommand(command)
@@ -1005,7 +1003,7 @@ class ShogunCli(
         }
         val subject = provisioningSource.read(repository).approvalSubject
         if (subject.isEmpty) {
-            out.line("$repository declares no post-creation commands, environment variables, environment file, pools nor Node install.")
+            out.line("$repository declares no post-creation commands, environment variables, environment file, pools nor dependency installs.")
             return EXIT_OK
         }
         val approved = trust.isApproved(repository, subject)
@@ -1105,7 +1103,7 @@ class ShogunCli(
             printJson(
                 provisionJson(
                     worktree.path, result.files, result.skippedPostCreateCommands, result.skippedVariables, null,
-                    result.removed, result.skippedLinks, result.pods, result.flutter, result.node,
+                    result.removed, result.skippedLinks, result.pods, result.flutter, result.node, result.python,
                 ),
             )
             return EXIT_OK
@@ -1113,9 +1111,7 @@ class ShogunCli(
         result.files.forEach { out.line(provisionedLabel(it)) }
         result.removed.forEach { out.line("$it (removed: deleted from the base folder)") }
         result.skippedLinks.forEach { out.line("$it (skipped: symbolic link)") }
-        podsLines(result.pods).forEach { out.line(it) }
-        result.flutter?.let { out.line(flutterPubGetLine(it)) }
-        result.node?.let { out.line(nodeDependenciesLine(it)) }
+        preparationLines(podsLines(result.pods), result.flutter, result.node, result.python).forEach { out.line(it) }
         noteSkipped(config.baseRepositoryPath, result.skippedPostCreateCommands, result.skippedVariables)
         onProvisioned(worktree, config)
         return EXIT_OK
@@ -1309,7 +1305,7 @@ class ShogunCli(
         }
         val opening = runnerFor(command).openWorktree(config, worktree, agent).getOrThrow()
         reportSkippedDevices(worktree.path, opening)
-        if (opening.runner == RunnerId.ORCA) syncWithOrca(worktree, config)
+        if (opening.runner == RunnerId.ORCA) orcaBoard.syncAfterOpen(worktree, config)
         if (command.json) printJson(openJson(worktree.path, worktree.branch, opening)) else out.line(openingLine(worktree.path, opening))
         return EXIT_OK
     }
@@ -1335,7 +1331,7 @@ class ShogunCli(
         ClaudeSessionNaming(claudeSessions, isClaudeProcessAlive, timeout, processEnvironment = SystemProcessEnvironmentReader(executor))
 
     private fun herdrLauncher() =
-        HerdrAgentLauncher(herdr, herdrAgentStartTimeout, registry = claudeSessions, isClaudeProcessAlive = isClaudeProcessAlive)
+        HerdrAgentLauncher(herdr, herdrAgentStartTimeout, registry = claudeSessions, isClaudeProcessAlive = isClaudeProcessAlive, usesPowerShell = environment.os.isWindows)
 
     private fun openingLine(path: String, opening: RunnerOpening): String {
         val agent = opening.agent
@@ -1570,12 +1566,6 @@ class ShogunCli(
 
     private fun groupFailureReason(error: Throwable): String =
         if (error is WorktreeError.LocalFilesUnavailable) error.message else failureReason(error)
-
-    private fun failureReason(error: Throwable): String {
-        val gitOutput = (error as? WorktreeError.GitCommandFailed)?.errorOutput.orEmpty()
-        val line = gitOutput.ifBlank { error.message.orEmpty() }.lineSequence().firstOrNull { it.isNotBlank() }
-        return if (line == null) error::class.simpleName.orEmpty() else line.trim()
-    }
 
     private data class SimulatorCleanup(
         val byWorktree: Map<String, WorktreeSimulator> = emptyMap(),
@@ -1964,6 +1954,8 @@ class ShogunCli(
             customPools = provisioning.pools.map { it.name },
             nodeProvider = providers.node != null,
             nodeProject = findNodeProject(fileManager, worktree.path),
+            pythonProvider = providers.python != null,
+            pythonProject = findPythonProject(fileManager, worktree.path, environment.os.isWindows),
         )
     }
 
@@ -2250,6 +2242,7 @@ class ShogunCli(
         app.luxion.shogunai.domain.model.Stack.DOCKER_COMPOSE -> "Docker Compose"
         app.luxion.shogunai.domain.model.Stack.FLUTTER -> "Flutter"
         app.luxion.shogunai.domain.model.Stack.NODE -> "Node"
+        app.luxion.shogunai.domain.model.Stack.PYTHON -> "Python"
     }
 
     private suspend fun maven(command: CliCommand.Maven): Int {
@@ -2681,9 +2674,7 @@ class ShogunCli(
             when (val failure = created.exceptionOrNull()) {
                 null -> created.getOrThrow().also {
                     noteSkippedLinks(it.skippedLinks, "shogun: hook worktree-create")
-                    podsLines(it.pods).forEach { line -> err.line("shogun: hook worktree-create: $line") }
-                    it.flutter?.let { pubGet -> err.line("shogun: hook worktree-create: ${flutterPubGetLine(pubGet)}") }
-                    it.node?.let { node -> err.line("shogun: hook worktree-create: ${nodeDependenciesLine(node)}") }
+                    preparationLines(podsLines(it.pods), it.flutter, it.node, it.python).forEach { line -> err.line("shogun: hook worktree-create: $line") }
                     noteSkipped(config.baseRepositoryPath, it.skippedPostCreateCommands, it.skippedVariables, "shogun: hook worktree-create")
                 }.path
                 is WorktreeError.PostCreateCommandFailed -> {
@@ -2885,6 +2876,7 @@ class ShogunCli(
             }
             if (folder == null && event in DESKTOP_RELEASING_EVENTS) releaseDesktopTurn.ifHeldBy(sessionPath)
             notify(state)
+            if (folder == null) orcaBoard.startSync(owner!!.second)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -3093,28 +3085,7 @@ class ShogunCli(
 
     private suspend fun noteOutsideWorktreesRootAndSyncWithOrca(worktree: Worktree, config: ProjectConfig) {
         noteOutsideWorktreesRoot(worktree, config)
-        syncWithOrca(worktree, config)
-    }
-
-    private suspend fun syncWithOrca(worktree: Worktree, config: ProjectConfig) {
-        val failures = try {
-            val agents = engine.detectRunningAgents(config, listOf(worktree))
-                .getOrNull().orEmpty()[worktree.path].orEmpty()
-            val rows = orcaReader.lastRows() ?: return
-            val mainBranch = engine.project(config).resolveMainBranch().getOrNull()
-            val base = worktree.branch?.let(engine.project(config).resolveRecordedBases()::get) ?: mainBranch
-            val status = engine.readWorktreeStatus(worktree, mainBranch, base).getOrNull()
-            val item = OrcaSyncItem(worktree, status, agents, worktreeActivity(worktree, status, agents, now()))
-            OrcaWorktreeSync(orca, orcaWorkspaces, gitHub).sync(listOf(item), rows).map { it.error }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            listOf(error)
-        }
-        failures.forEach { error ->
-            val reason = if (error is WorktreeError) error.orcaDetail() else failureReason(error)
-            err.line("shogun: couldn't update ${worktree.path} in Orca: $reason")
-        }
+        orcaBoard.syncAfterOpen(worktree, config)
     }
 
     private suspend fun repositoryOfOrcaWorktree(path: String): String {

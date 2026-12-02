@@ -76,6 +76,7 @@ class StoredFilesSerializationTest {
             JsonOrcaWorkspaceStore.Store(),
             JsonOrcaWorkspaceStore.Store(workspacesRoot = "/o"),
             JsonOrcaWorkspaceStore.Store(boardStatuses = mapOf("/w" to "todo")),
+            JsonOrcaWorkspaceStore.Store(boardLookups = mapOf("/w" to 5L)),
         )
     }
 

@@ -23,6 +23,7 @@ enum class WorkflowCondition(val label: String) {
     DESKTOP_APP_PROVIDER("when the repository declares the desktop-app provider, on macOS"),
     FLUTTER_PROVIDER("when the repository declares the flutter provider"),
     NODE_PROVIDER("when the repository declares the node provider"),
+    PYTHON_PROVIDER("when the repository declares the python provider"),
     MOBILE_PROVIDER("when the repository declares the emulator or ios-simulator provider"),
     CUSTOM_POOLS("when the repository declares pools in .shogunai.json"),
 }
@@ -50,6 +51,8 @@ data class WorkflowContext(
     val customPools: List<String> = emptyList(),
     val nodeProvider: Boolean = false,
     val nodeProject: NodeProject? = null,
+    val pythonProvider: Boolean = false,
+    val pythonProject: PythonProject? = null,
 ) {
     fun holds(condition: WorkflowCondition): Boolean = when (condition) {
         WorkflowCondition.ALWAYS -> true
@@ -62,6 +65,7 @@ data class WorkflowContext(
         WorkflowCondition.DESKTOP_APP_PROVIDER -> desktopAppProvider
         WorkflowCondition.FLUTTER_PROVIDER -> flutterProvider
         WorkflowCondition.NODE_PROVIDER -> nodeProvider
+        WorkflowCondition.PYTHON_PROVIDER -> pythonProvider
         WorkflowCondition.MOBILE_PROVIDER -> emulatorProvider || simulatorProvider
         WorkflowCondition.CUSTOM_POOLS -> customPools.isNotEmpty()
     }
@@ -82,6 +86,7 @@ object WorkflowRules {
     private const val FLUTTER_RULE_ID = "resources.flutter"
     private const val CUSTOM_POOLS_RULE_ID = "resources.custom-pools"
     private const val NODE_RULE_ID = "resources.node"
+    private const val PYTHON_RULE_ID = "resources.python"
 
     val all: List<WorkflowRule> = listOf(
         WorkflowRule(
@@ -193,6 +198,7 @@ object WorkflowRules {
             inSessionStart = true,
         ),
         WorkflowRule(NODE_RULE_ID, WorkflowTopic.RESOURCES, nodeRuleText(null), WorkflowCondition.NODE_PROVIDER, inSessionStart = true),
+        WorkflowRule(PYTHON_RULE_ID, WorkflowTopic.RESOURCES, pythonRuleText(null), WorkflowCondition.PYTHON_PROVIDER, inSessionStart = true),
         WorkflowRule(
             CUSTOM_POOLS_RULE_ID,
             WorkflowTopic.RESOURCES,
@@ -269,6 +275,7 @@ object WorkflowRules {
         FLUTTER_RULE_ID -> copy(text = flutterRuleText(context.flutterUsesFvm, context.emulatorProvider, context.simulatorProvider))
         CUSTOM_POOLS_RULE_ID -> copy(text = customPoolsRuleText(context.customPools), sessionStartText = customPoolsSessionText(context.customPools))
         NODE_RULE_ID -> copy(text = nodeRuleText(context.nodeProject))
+        PYTHON_RULE_ID -> copy(text = pythonRuleText(context.pythonProject))
         else -> this
     }
 

@@ -5,6 +5,7 @@ import app.luxion.shogunai.domain.FakeOrcaClient
 import app.luxion.shogunai.domain.io.OrcaWorkspaceStore
 import app.luxion.shogunai.domain.model.AgentState
 import app.luxion.shogunai.domain.model.Divergence
+import app.luxion.shogunai.domain.model.OrcaBoardMemory
 import app.luxion.shogunai.domain.model.OrcaWorktree
 import app.luxion.shogunai.domain.model.OrcaWorktreeUpdate
 import app.luxion.shogunai.domain.model.RunningAgent
@@ -22,12 +23,16 @@ class OrcaWorktreeSyncTest {
     private val path = "/projects/main-repo-worktrees/TASK-1"
     private val worktree = Worktree(path, "feature/TASK-1")
 
-    private class MemoryStore(var statuses: Map<String, String> = emptyMap()) : OrcaWorkspaceStore {
+    private class MemoryStore(statuses: Map<String, String> = emptyMap()) : OrcaWorkspaceStore {
+        var memory = OrcaBoardMemory(statuses)
+        var writes = 0
+        val statuses: Map<String, String> get() = memory.statuses
         override fun workspacesRoot(): String? = null
         override fun remember(workspacesRoot: String) = Unit
-        override fun boardStatuses(): Map<String, String> = statuses
-        override fun rememberBoardStatuses(statuses: Map<String, String>) {
-            this.statuses = statuses
+        override fun boardMemory(): OrcaBoardMemory = memory
+        override fun rememberBoard(changes: OrcaBoardMemory, keepOnly: Set<String>?) {
+            writes++
+            memory = memory.merged(changes, keepOnly)
         }
     }
 
@@ -287,6 +292,45 @@ class OrcaWorktreeSyncTest {
     }
 
     @Test
+    fun `the lookup limit holds across syncs that share the store`() = runTest {
+        var now = 0L
+        val github = FakeGitHubClient()
+        val store = MemoryStore()
+
+        sync(store = store, github = github, clock = { now }).sync(listOf(item(Activity.Stopped)), listOf(row()))
+        now = 5 * 60 * 1000L
+        sync(store = store, github = github, clock = { now }).sync(listOf(item(Activity.Stopped)), listOf(row()))
+
+        assertEquals(1, github.pullRequestLookups.size)
+        assertEquals(mapOf(path to 0L), store.memory.lookups)
+    }
+
+    @Test
+    fun `the result names the worktrees whose card changed`() = runTest {
+        val other = "/projects/main-repo-worktrees/TASK-2"
+        val orca = FakeOrcaClient()
+        val inStep = row(rowPath = other, comment = orcaComment(Activity.Stopped, status(), emptyList()), workspaceStatus = "in-review")
+
+        val result = sync(orca).sync(
+            listOf(item(Activity.New), item(Activity.Stopped, target = Worktree(other, null))),
+            listOf(row(), inStep),
+        )
+
+        assertEquals(listOf(path), result.updated)
+        assertTrue(result.failures.isEmpty())
+    }
+
+    @Test
+    fun `a sync that changes nothing doesn't write the store`() = runTest {
+        val store = MemoryStore(mapOf(path to "in-review"))
+        val inStep = row(comment = orcaComment(Activity.Stopped, status(), emptyList()), workspaceStatus = "in-review", pullRequest = 7)
+
+        sync(store = store).sync(listOf(item(Activity.Stopped, target = Worktree(path, null))), listOf(inStep))
+
+        assertEquals(0, store.writes)
+    }
+
+    @Test
     fun `a failed update is reported and doesn't stop the others`() = runTest {
         val other = "/projects/main-repo-worktrees/TASK-2"
         val orca = FakeOrcaClient(updateFailures = mapOf(path to WorktreeError.OrcaCommandFailed(listOf("orca"), "selector_not_found")))
@@ -295,7 +339,7 @@ class OrcaWorktreeSyncTest {
         val failures = sync(orca, store).sync(
             listOf(item(Activity.New), item(Activity.New, target = Worktree(other, "feature/TASK-2"))),
             listOf(row(), row(rowPath = other)),
-        )
+        ).failures
 
         assertEquals(listOf(path), failures.map { it.path })
         assertEquals(listOf(other), orca.updates.map { it.first })
@@ -353,14 +397,14 @@ class OrcaWorktreeSyncTest {
     fun `folder rows, unreadable statuses and worktrees without a branch are handled`() = runTest {
         val orca = FakeOrcaClient()
         val store = object : OrcaWorkspaceStore by MemoryStore() {
-            override fun boardStatuses(): Map<String, String> = throw IllegalStateException("unreadable")
+            override fun boardMemory(): OrcaBoardMemory = throw IllegalStateException("unreadable")
         }
         val detached = Worktree("/projects/main-repo-worktrees/detached", null)
 
         val failures = OrcaWorktreeSync(orca, store, FakeGitHubClient(), { 0L }, canonical = { it }).sync(
             listOf(item(Activity.Stopped, status = null), item(Activity.Stopped, target = detached)),
             listOf(row(), row(rowPath = detached.path), row(rowPath = "/folder").copy(folderId = "f1")),
-        )
+        ).failures
 
         assertTrue(failures.isEmpty())
         assertEquals(listOf(path, detached.path), orca.updates.map { it.first })

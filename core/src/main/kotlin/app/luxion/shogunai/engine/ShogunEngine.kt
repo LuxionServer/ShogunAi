@@ -64,6 +64,7 @@ import app.luxion.shogunai.domain.usecase.ResolveBaseBranchUseCase
 import app.luxion.shogunai.domain.usecase.ResolveDerivedDataQuotaUseCase
 import app.luxion.shogunai.domain.usecase.ResolveFlutterPackagesUseCase
 import app.luxion.shogunai.domain.usecase.PrepareNodeDependenciesUseCase
+import app.luxion.shogunai.domain.usecase.PreparePythonEnvironmentUseCase
 import app.luxion.shogunai.domain.usecase.ResolveMultirepoUseCase
 import app.luxion.shogunai.domain.usecase.ResolveRepositoryUseCase
 import app.luxion.shogunai.domain.usecase.ResolveResourceLimitsUseCase
@@ -176,6 +177,7 @@ class ShogunEngine(
         PrepareCocoaPodsUseCase(executor, fileManager, provisioningSource, isMacOs = isMac),
         ResolveFlutterPackagesUseCase(executor, fileManager, provisioningSource),
         PrepareNodeDependenciesUseCase(executor, fileManager, provisioningSource, isMacOs = isMac),
+        PreparePythonEnvironmentUseCase(executor, fileManager, provisioningSource, windows = ports.hostOs.isWindows),
     )
 
     val startSimulator = StartWorktreeSimulatorUseCase(provisioningSource, ports.appleSimulators, acquireResource, resolveEnvironment)

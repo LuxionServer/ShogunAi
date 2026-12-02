@@ -6,8 +6,11 @@ data class RepositoryApprovalSubject(
     val envFile: String? = null,
     val pools: List<CustomPool> = emptyList(),
     val nodeInstall: Boolean = false,
+    val pythonInstall: Boolean = false,
 ) {
-    val isEmpty: Boolean get() = commands.isEmpty() && variables.isEmpty() && envFile == null && pools.isEmpty() && !nodeInstall
+    val isEmpty: Boolean get() = commands.isEmpty() && variables.isEmpty() && envFile == null && pools.isEmpty() && !installsDependencies
+
+    val installsDependencies: Boolean get() = nodeInstall || pythonInstall
 
     val declaresEnvironment: Boolean get() = variables.isNotEmpty() || envFile != null
 
@@ -21,4 +24,5 @@ val RepositoryProvisioning.approvalSubject: RepositoryApprovalSubject
         envFile = environment.envFile,
         pools = pools,
         nodeInstall = providers.node != null,
+        pythonInstall = providers.python != null,
     )

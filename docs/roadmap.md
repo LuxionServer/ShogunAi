@@ -57,6 +57,7 @@ Status: **Started**.
 - **Docker Compose**: JVM backends get a Docker Compose project and ports per worktree, started and built with `shogun compose up`, and cleaned up with the volumes, networks and images removed worktrees leave behind.
 - **Flutter**: repositories get `flutter pub get` in every new worktree, with their Gradle build in `android/` handled by the Gradle and emulator providers.
 - **Node**: web and backend repositories get `node_modules` in every new worktree, cloned from the base when its lockfile matches or installed with npm, pnpm, Yarn or bun once the repository is approved.
+- **Python**: Python repositories get their own virtual environment in `.venv` in every new worktree, created with uv, Poetry or pip once the repository is approved.
 - **Stack detection**: the app and `shogun stacks` detect a repository's stack and suggest the providers that fit, and the `local.properties`, keystores and Firebase files to link into every worktree.
 - **Local files**: they can be linked, matched by patterns and kept in sync when the base folder loses files.
 
@@ -103,11 +104,12 @@ Neither showed up on the developer's machine, whose own setup hides them.
 In order:
 
 - Tests that hold the product to it:
-  - Raising the coverage floors that CI enforces up to 100%: the lines (96% today) and branches (90%) of the desktop app outside its composables, which the end-to-end tests cover.
+  - Raising the coverage floors that CI enforces up to 100%: the lines (97% today) and branches (95%) of the desktop app outside its composables, which the end-to-end tests cover.
     Lines of `core` and `cli`, branches of `cli`, every branch of `core` that some input can reach, and the desktop app's texts and project settings are already covered.
     The worktrees and their inspector are covered but for 41 branches of their list, rows and action bars, left for the shared components' change.
     The shell and the menu bar icon are covered but for 8 lines and 4 branches, mostly of its windows and the update check, left for the app's wiring change.
-    The desktop app goes up one package per change, in this order: the machine views and multirepos, shared components, and last the app's wiring.
+    The machine views and the multirepos are fully covered.
+    The desktop app goes up one package per change, in this order: shared components, and last the app's wiring.
 
 ### Orca, a second first-class runner
 
@@ -116,7 +118,10 @@ A spike compared the two: Orca's repository hooks (`orca.yaml`) can provision it
 In order:
 
 - What only Orca offers:
-  - Orca's board beyond what ShogunAi already keeps in step (status, a summary comment and GitHub pull request or issue links, while the desktop app runs or on an open): syncing without the desktop app, e.g. from Claude Code's hooks, custom board statuses, and Linear or GitLab links.
+  - Custom board statuses on Orca's board, beyond the four default columns ShogunAi writes.
+    Orca 1.4.274 accepts a custom status id but its CLI doesn't list a board's configured statuses.
+  - Linear and GitLab links on Orca's board.
+    Orca 1.4.274 accepts them, but ShogunAi has no source for them yet.
   - A group's worktrees shown as children of the multirepo agent's workspace.
     Orca 1.4.243 accepts a Git or "Open as Folder" workspace as the parent of an existing worktree, but not a folder workspace.
   - A worktree running both its emulator and its simulator shown in Orca's emulator view.
@@ -133,7 +138,7 @@ In order:
 
 Provisioning and bounded resources for the stacks where a fresh worktree is furthest from building:
 
-- Telling the desktop app's user which folders of a new worktree still need `pod install`; today the app clones the pods and only `shogun new`, `shogun provision` and the creation hook report what's missing.
+- Naming the folders that still need `pod install` in the text and JSON output of `shogun new` in a multirepo, as the desktop app's "New change" dialog already does.
 - The `.build` folders of Swift packages that aren't in the worktree's main folder, which the Xcode provider doesn't read yet.
 - Flutter follow-ups:
   - Checking the provider end to end on a real project made with `flutter create` (a worktree that builds with `flutter build apk --debug` and `flutter build ios --simulator` without manual steps).
@@ -156,13 +161,18 @@ Provisioning and bounded resources for the stacks where a fresh worktree is furt
 
 Preparing worktrees of web and non-JVM backend repositories, which the Node provider started:
 
-- Python virtual environments per worktree (venv, uv, Poetry), created or cloned from the base like `node_modules`.
 - A database per worktree, so parallel agents don't share or overwrite each other's data.
 - Showing the size of the package managers' caches (npm, the pnpm store, Yarn and bun) next to the other shared caches.
 - Node follow-ups:
   - Independent Node projects in subfolders, each with its own lockfile, which today declare their installs as post-creation commands.
   - Cloning `node_modules` on Linux with reflinks where the file system supports them; today Linux and Windows always install.
   - Finding a Node or package manager installed with nvm or Volta from the desktop app started from Finder.
+- Python follow-ups:
+  - PDM, Pipenv, Hatch and conda, which today declare their installs as post-creation commands.
+  - Independent Python projects in subfolders, each with its own lockfile or requirements file.
+  - Showing the size of uv's, pip's and Poetry's caches next to the other shared caches.
+  - Cloning `.venv` from the base and rewriting its paths, if creating it with Poetry or pip proves too slow.
+  - Finding uv or a pyenv Python from the desktop app started from Finder.
 
 ### Every agent, not only Claude Code
 

@@ -17,12 +17,13 @@ Un provider añade soporte para un tipo de herramienta a los worktrees de un rep
 | [`desktop-app`](#app-de-compose-desktop) | Una app de Compose Desktop por worktree, ejecutada en segundo plano sin ocupar el escritorio. | macOS |
 | [`flutter`](#flutter) | Apps Flutter: `flutter pub get` en cada worktree nuevo, y agentes que ejecutan Flutter en los dispositivos de su worktree. | Todas, con Flutter |
 | [`node`](#node) | Repositorios Node: `node_modules` clonado de la base o instalado en cada worktree nuevo. | Todas, con Node; el clon en macOS |
+| [`python`](#python) | Repositorios Python: un entorno virtual en `.venv` creado con uv, Poetry o pip en cada worktree nuevo. | Todas, con Python |
 
 Para un recurso que ninguno cubre, un repositorio puede declarar sus propios [pools](#pools-propios).
 
 ## Detección de stacks
 
-No hace falta saber qué providers existen. ShogunAi mira los archivos de la carpeta principal del repositorio y de sus subcarpetas directas (nunca las ocultas, `build`, `node_modules` ni `Pods`) y reconoce siete stacks:
+No hace falta saber qué providers existen. ShogunAi mira los archivos de la carpeta principal del repositorio y de sus subcarpetas directas (nunca las ocultas, `build`, `node_modules` ni `Pods`) y reconoce ocho stacks:
 
 | Stack | Lo delatan | Sugiere |
 |---|---|---|
@@ -33,6 +34,7 @@ No hace falta saber qué providers existen. ShogunAi mira los archivos de la car
 | Docker Compose | `compose.yaml`, `compose.yml`, `docker-compose.yaml` o `docker-compose.yml` en la carpeta principal | `docker-compose` |
 | Flutter | un `pubspec.yaml` en la carpeta principal que depende del SDK de Flutter (`sdk: flutter`) | `flutter` |
 | Node | un `package.json` en la carpeta principal, con sus lockfiles como evidencia adicional | `node` |
+| Python | un `pyproject.toml` o `requirements.txt` en la carpeta principal, con `uv.lock` y `poetry.lock` como evidencia adicional | `python` |
 
 En los ajustes del proyecto, "Configuración del repositorio" lista los providers que el repositorio podría usar y aún no declara, con los archivos que los delataron, y "Activar" enciende el provider como un cambio sin guardar: no se escribe nada hasta que guardas y confirmas la vista previa. `shogun stacks` imprime lo mismo desde un terminal y no cambia nada. Una sugerencia es solo una pista (un `pom.xml` en una carpeta de pruebas también cuenta), por eso siempre se muestra la evidencia.
 
@@ -351,7 +353,7 @@ La carpeta `Pods` de un proyecto CocoaPods suele estar ignorada por Git, así qu
 { "providers": { "xcode": { "cocoaPods": true } } }
 ```
 
-Por cada `Podfile.lock` versionado en Git, a cualquier profundidad, cuyo worktree aún no tenga `Pods`, ShogunAi lo compara con el `Pods/Manifest.lock` de la base, la misma comprobación que hace la fase de build "Check Pods Manifest.lock" de CocoaPods. Si coinciden, el `Pods` de la base se clona en el worktree con copy-on-write de APFS (`cp -c`): es instantáneo y no ocupa disco hasta que cambia un fichero. Si no coinciden, la base nunca ejecutó `pod install` o el volumen no puede clonar, no se copia nada (nunca una copia completa lenta) y `shogun new`, `shogun provision` y el hook de creación de worktrees dicen qué carpetas necesitan `pod install` y por qué (`pods` en su JSON). Los pods se preparan después de copiar los ficheros y antes de los comandos post-creación, así que un `pod install` declarado ahí los encuentra en su sitio; un problema con los pods nunca hace fallar el worktree.
+Por cada `Podfile.lock` versionado en Git, a cualquier profundidad, cuyo worktree aún no tenga `Pods`, ShogunAi lo compara con el `Pods/Manifest.lock` de la base, la misma comprobación que hace la fase de build "Check Pods Manifest.lock" de CocoaPods. Si coinciden, el `Pods` de la base se clona en el worktree con copy-on-write de APFS (`cp -c`): es instantáneo y no ocupa disco hasta que cambia un fichero. Si no coinciden, la base nunca ejecutó `pod install` o el volumen no puede clonar, no se copia nada (nunca una copia completa lenta) y `shogun new`, `shogun provision` y el hook de creación de worktrees dicen qué carpetas necesitan `pod install` y por qué (`pods` en su JSON), y también lo dice el mensaje de la app de escritorio al crear un worktree o un cambio multirepo. Los pods se preparan después de copiar los ficheros y antes de los comandos post-creación, así que un `pod install` declarado ahí los encuentra en su sitio; un problema con los pods nunca hace fallar el worktree.
 
 ## Flutter
 
@@ -386,3 +388,21 @@ Un worktree recién creado de un repositorio Node no arranca: `node_modules` est
 - **Puertos.** Da a los servidores de desarrollo un puerto por worktree con `env`, como `"env": { "PORT": "${port}" }`, y arráncalos con esa variable en vez de con un puerto fijo.
 - **Después de un clon.** Los ficheros que generan en `node_modules` los propios scripts del repositorio (un cliente de Prisma, por ejemplo) vienen del checkout de la base; vuelve a ejecutar el generador cuando la rama cambió sus fuentes. El hook `SessionStart` le dice a Claude que reinstale con el gestor del repositorio cuando cambien `package.json` o el lockfile, y que nunca enlace ni copie `node_modules` de otro worktree.
 - `shogun doctor` comprueba `node` y el gestor del lockfile (solo `bun` con bun).
+
+## Python
+
+Un worktree recién creado de un repositorio Python no funciona: Git ignora su entorno virtual, así que los tests, los scripts y los servidores de desarrollo fallan hasta que alguien lo vuelve a crear. Activa el provider de Python y cada worktree nuevo o reaprovisionado tiene su propio `.venv`:
+
+```json
+{ "providers": { "python": {} } }
+```
+
+- **Herramienta según la carpeta principal.** `uv.lock` indica uv, `poetry.lock` indica Poetry y `requirements.txt` indica pip, en ese orden cuando hay varios (un repositorio Poetry que exporta un `requirements.txt` se instala con Poetry). Un repositorio sin ninguno se informa como pendiente de entorno, sin escribir ningún lockfile.
+- **Creado, nunca clonado.** Un entorno virtual guarda rutas absolutas a la carpeta que lo creó: `bin/activate`, la primera línea de los scripts y la instalación editable del propio proyecto apuntan allí. Una copia del `.venv` de la base haría que el worktree ejecutara el código de la base, así que la herramienta crea el entorno de cada worktree: `uv sync --locked`, `poetry install --no-interaction` con `POETRY_VIRTUALENVS_IN_PROJECT=true` para que Poetry lo deje en el worktree, o `python3 -m venv .venv` seguido de `.venv/bin/python -m pip install -r requirements.txt` (`python` y `.venv\Scripts\python.exe` en Windows). Ninguno reescribe el lockfile. uv llena el entorno desde su caché, así que un segundo worktree tarda segundos.
+- **Solo con el repositorio aprobado.** Instalar compila el proyecto y los paquetes de código fuente, lo que ejecuta sus scripts de compilación, así que solo ocurre cuando el repositorio está [aprobado](configuration.md#aprobar-un-repositorio): declarar `python` hace que la aprobación lo cubra, y los diálogos de aprobación y `shogun trust` lo dicen. Hasta entonces el informe dice que falta el entorno y qué comandos ejecutar.
+- **Ignorado y nunca a medias.** `.venv` recibe un `.gitignore` que ignora todo su contenido cuando la herramienta no lo escribe, así el worktree queda limpio. Cuando un paso falla, se borra el `.venv` que creó para que el siguiente `shogun provision` lo intente de nuevo; el worktree se conserva y el informe dice por qué (la herramienta no está en el `PATH`, el lockfile no coincide con `pyproject.toml`).
+- **Orden e informes.** El entorno se prepara después de las dependencias de Node y antes de los comandos post-creación, así un `uv run python manage.py migrate` declarado allí lo encuentra. Un worktree que ya tiene `.venv` se deja como está. `shogun new`, `shogun provision` y el hook de creación de worktrees informan del resultado (`python.environment` en su JSON).
+- **Tu propia configuración.** Si tu shell define `UV_PROJECT_ENVIRONMENT`, uv pone el entorno allí en lugar de en `.venv`, y cada provision vuelve a sincronizar. Un repositorio Poetry con `virtualenvs.create = false` instala en el Python que ejecuta Poetry; no declares el provider en él.
+- **Puertos.** Da a los servidores de desarrollo un puerto por worktree con `env`, como `"env": { "PORT": "${port}" }`, y arráncalos con esa variable en lugar de un puerto fijo.
+- El hook `SessionStart` indica a Claude que sincronice el entorno con la herramienta del repositorio cuando cambien sus archivos de dependencias, y que nunca enlace ni copie `.venv` de otro worktree.
+- `shogun doctor` comprueba `uv` en un repositorio uv, el intérprete de Python y `poetry` en Poetry, y el intérprete en pip.

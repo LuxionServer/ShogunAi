@@ -463,7 +463,13 @@ class MultirepoCommandsTest {
         val exitCode = cli(claudeSessions = sessions).run(listOf("open", "TASK-1", "--herdr", "--json"))
 
         assertEquals(0, exitCode, err.toString())
-        assertEquals(listOf("claude -n app-task-1", "claude -n api-task-1"), herdr.ran.map { it.second })
+        assertEquals(
+            listOf(
+                typedInHerdr("/home/dev/projects/product-worktrees/app/TASK-1", "claude -n app-task-1"),
+                typedInHerdr("/home/dev/projects/product-worktrees/api/TASK-1", "claude -n api-task-1"),
+            ),
+            herdr.ran.map { it.second },
+        )
         val repos = json()["repos"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listOf("app-task-1", "api-task-1"), repos.map { it["session_name"]!!.jsonPrimitive.content })
     }
@@ -561,7 +567,7 @@ class MultirepoCommandsTest {
 
         assertEquals(0, exitCode, err.toString())
         assertEquals(listOf(folder to "product"), herdr.createdWorkspaces)
-        assertEquals(listOf("plain1:p1" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("plain1:p1" to typedInHerdr("/home/dev/projects/product", "claude -n product")), herdr.ran)
         assertTrue(out.contains("opened $folder in Herdr with"), out.toString())
     }
 
@@ -576,7 +582,7 @@ class MultirepoCommandsTest {
         assertEquals("started-agent", json()["herdr"]!!.jsonPrimitive.content)
         assertEquals("w5:p1", json()["pane_id"]!!.jsonPrimitive.content)
         assertTrue(json()["opened"]!!.jsonPrimitive.content.toBoolean())
-        assertEquals(listOf("w5:p1" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("w5:p1" to typedInHerdr("/home/dev/projects/product", "claude -n product")), herdr.ran)
         assertTrue(herdr.splits.isEmpty())
     }
 
@@ -1199,7 +1205,7 @@ class MultirepoCommandsTest {
         assertEquals(listOf(folder), multirepos.known)
         out.clear()
         assertEquals(0, cli(multirepos = multirepos).run(listOf("open", "--herdr")))
-        assertEquals(listOf("plain1:p1" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("plain1:p1" to typedInHerdr("/home/dev/projects/product", "claude -n product")), herdr.ran)
     }
 
     @Test

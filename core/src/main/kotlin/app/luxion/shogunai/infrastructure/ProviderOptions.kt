@@ -25,6 +25,7 @@ internal fun editedProviders(config: JsonObject, providers: RepositoryProviders,
     updatedProviders.applyProvider(DOCKER_COMPOSE_PROVIDER, providers.dockerCompose?.let { composeOptions(it) })
     updatedProviders.applyProvider(FLUTTER_PROVIDER, providers.flutter?.let { emptyMap() })
     updatedProviders.applyProvider(NODE_PROVIDER, providers.node?.let { emptyMap() })
+    updatedProviders.applyProvider(PYTHON_PROVIDER, providers.python?.let { emptyMap() })
     return updatedProviders.takeIf { it.isNotEmpty() }?.let(::JsonObject)
 }
 

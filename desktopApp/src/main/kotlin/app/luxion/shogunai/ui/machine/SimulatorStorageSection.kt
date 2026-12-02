@@ -182,11 +182,13 @@ private fun ConfirmStorageDeletion(confirmation: StorageConfirmation, onConfirm:
     }
 }
 
-internal fun runtimeStatus(runtime: StoredRuntime, strings: Strings): String = when (runtime.refusal) {
-    null -> strings.runtimeUnused
-    RuntimeRefusal.BUNDLED -> strings.runtimeBundled
-    RuntimeRefusal.BOOTED -> strings.runtimeBooted
-    RuntimeRefusal.IN_USE -> strings.runtimeUsedBy(runtime.users.map { userLabel(it, strings) })
+internal fun runtimeStatus(runtime: StoredRuntime, strings: Strings): String {
+    val refusal = runtime.refusal ?: return strings.runtimeUnused
+    return when (refusal) {
+        RuntimeRefusal.BUNDLED -> strings.runtimeBundled
+        RuntimeRefusal.BOOTED -> strings.runtimeBooted
+        RuntimeRefusal.IN_USE -> strings.runtimeUsedBy(runtime.users.map { userLabel(it, strings) })
+    }
 }
 
 private fun userLabel(user: RuntimeUser, strings: Strings): String =

@@ -17,6 +17,7 @@ import app.luxion.shogunai.domain.model.EnvironmentDeclaration
 import app.luxion.shogunai.domain.model.HerdrOpening
 import app.luxion.shogunai.domain.model.HerdrOutcome
 import app.luxion.shogunai.domain.model.HerdrPane
+import app.luxion.shogunai.domain.model.HerdrShellDirectory
 import app.luxion.shogunai.domain.model.ProjectConfig
 import app.luxion.shogunai.domain.model.RepositoryProviders
 import app.luxion.shogunai.domain.model.RepositoryProvisioning
@@ -63,8 +64,10 @@ class OpenWorktreeInHerdrUseCaseTest {
         config,
         herdr,
         ResolveWorktreeEnvironmentUseCase(gitExecutor, source, store, FakePortProbe(), trust = FakeRepositoryTrust(approvesEverything = true)),
-        HerdrAgentLauncher(herdr, registry = registry, isClaudeProcessAlive = { true }),
+        HerdrAgentLauncher(herdr, registry = registry, isClaudeProcessAlive = { true }, usesPowerShell = false),
     )
+
+    private val inTask = "cd -- '/home/dev/projects/worktrees/TASK-8' && "
 
     @Test
     fun `opens the worktree under its repository with its environment and runs the agent`() = runTest {
@@ -79,7 +82,7 @@ class OpenWorktreeInHerdrUseCaseTest {
             herdr.splits.single(),
         )
         assertEquals(listOf("w1:p1"), herdr.closed)
-        assertEquals(listOf("w1:p2" to "headroom wrap claude -n main-repo-task-8"), herdr.ran)
+        assertEquals(listOf("w1:p2" to "${inTask}headroom wrap claude -n main-repo-task-8"), herdr.ran)
     }
 
     @Test
@@ -104,7 +107,7 @@ class OpenWorktreeInHerdrUseCaseTest {
 
         assertTrue(herdr.splits.isEmpty())
         assertTrue(herdr.closed.isEmpty())
-        assertEquals(listOf("w1:p1" to "headroom wrap claude -n main-repo-task-8"), herdr.ran)
+        assertEquals(listOf("w1:p1" to "${inTask}headroom wrap claude -n main-repo-task-8"), herdr.ran)
     }
 
     @Test
@@ -153,7 +156,7 @@ class OpenWorktreeInHerdrUseCaseTest {
         assertEquals(FakeHerdrClient.Split("w1:p1", task.path, listOf("PORT" to "20000")), herdr.splits.single())
         assertTrue(herdr.closed.isEmpty())
         assertTrue(herdr.focusedAgents.isEmpty())
-        assertEquals(listOf("w1:p2" to "headroom wrap claude -n main-repo-task-8"), herdr.ran)
+        assertEquals(listOf("w1:p2" to "${inTask}headroom wrap claude -n main-repo-task-8"), herdr.ran)
         assertTrue(herdr.processReads.isEmpty())
     }
 
@@ -170,7 +173,7 @@ class OpenWorktreeInHerdrUseCaseTest {
         assertEquals(HerdrOpening(HerdrOutcome.STARTED_AGENT, "w1:p1", config.agentLaunchConfig.displayName, "main-repo-task-8"), opening)
         assertTrue(herdr.splits.isEmpty())
         assertTrue(herdr.closed.isEmpty())
-        assertEquals(listOf("w1:p1" to "headroom wrap claude -n main-repo-task-8"), herdr.ran)
+        assertEquals(listOf("w1:p1" to "${inTask}headroom wrap claude -n main-repo-task-8"), herdr.ran)
         assertEquals(listOf("w1:p1"), herdr.processReads)
     }
 
@@ -187,7 +190,21 @@ class OpenWorktreeInHerdrUseCaseTest {
             assertEquals(HerdrOpening(HerdrOutcome.STARTED_AGENT, "w1:p2", config.agentLaunchConfig.displayName), opening)
             assertEquals(FakeHerdrClient.Split("w1:p1", task.path, listOf("PORT" to "20000")), herdr.splits.single())
             assertTrue(herdr.closed.isEmpty())
-            assertEquals(listOf("w1:p2" to "headroom wrap claude -n main-repo-task-8"), herdr.ran)
+            assertEquals(listOf("w1:p2" to "${inTask}headroom wrap claude -n main-repo-task-8"), herdr.ran)
+        }
+    }
+
+    @Test
+    fun `an already open worktree whose idle pane lost its folder gets a fresh pane and the stale one is closed`() = runTest {
+        listOf(HerdrShellDirectory.Lost, HerdrShellDirectory.At("/home/dev/projects/other")).forEach { shell ->
+            val herdr = FakeHerdrClient(alreadyOpen = setOf(task.path), shellDirectories = mapOf("w1:p1" to shell))
+
+            val opening = useCase(herdr, provisioning("PORT" to "\${port}"))(task).getOrThrow()
+
+            assertEquals(HerdrOpening(HerdrOutcome.STARTED_AGENT, "w1:p2", config.agentLaunchConfig.displayName), opening)
+            assertEquals(FakeHerdrClient.Split("w1:p1", task.path, listOf("PORT" to "20000")), herdr.splits.single())
+            assertEquals(listOf("w1:p1"), herdr.closed)
+            assertEquals(listOf("w1:p2" to "${inTask}headroom wrap claude -n main-repo-task-8"), herdr.ran)
         }
     }
 
@@ -229,7 +246,7 @@ class OpenWorktreeInHerdrUseCaseTest {
 
         useCase(herdr)(task, codex).getOrThrow()
 
-        assertEquals(listOf("w1:p1" to "codex"), herdr.ran)
+        assertEquals(listOf("w1:p1" to "${inTask}codex"), herdr.ran)
     }
 
     @Test
@@ -270,6 +287,6 @@ class OpenWorktreeInHerdrUseCaseTest {
 
         useCase(herdr)(Worktree(path = repository, branch = "main", isMain = true)).getOrThrow()
 
-        assertEquals(listOf("w1:p1" to "headroom wrap claude -n main-repo"), herdr.ran)
+        assertEquals(listOf("w1:p1" to "cd -- '$repository' && headroom wrap claude -n main-repo"), herdr.ran)
     }
 }

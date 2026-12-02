@@ -73,7 +73,7 @@ Implementación de `OrcaClient` sobre la línea de comandos de Orca, a través d
 
 ## `JsonOrcaWorkspaceStore`
 
-Implementación de `OrcaWorkspaceStore` en `~/.shogunai/orca.json`, escrita de forma atómica bajo un `LocalFileLock` y solo cuando cambian la carpeta o los estados del tablero recordados; ambos viven en el mismo archivo, así que los lee y escribe una sola clase. Un archivo ilegible no recuerda nada.
+Implementación de `OrcaWorkspaceStore` en `~/.shogunai/orca.json`, escrita de forma atómica bajo un `LocalFileLock` y solo cuando cambian la carpeta, los estados del tablero recordados o las horas de las últimas consultas a GitHub; viven en el mismo archivo, así que los lee y escribe una sola clase. Los estados y las horas se fusionan con lo que ya tiene el archivo bajo el cerrojo, así que las sincronizaciones que corren a la vez en varios procesos conservan las de las demás. Un archivo ilegible no recuerda nada.
 
 ## `CliGitHubClient`
 
