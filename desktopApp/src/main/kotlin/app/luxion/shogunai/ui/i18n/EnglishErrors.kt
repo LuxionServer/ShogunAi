@@ -2,6 +2,7 @@ package app.luxion.shogunai.ui.i18n
 
 import app.luxion.shogunai.domain.model.AGENT_START_SECONDS
 import app.luxion.shogunai.domain.model.ORCA_START_SECONDS
+import app.luxion.shogunai.domain.model.ShellQuoting
 import app.luxion.shogunai.domain.executor.CommandExecutionException
 import app.luxion.shogunai.domain.model.CustomPoolFailure
 import app.luxion.shogunai.domain.model.SimulatorRuntimeFailure
@@ -404,7 +405,12 @@ private fun englishWorktreeTexts(error: WorktreeError, gitCause: GitFailureCause
         "Herdr couldn't open the worktree.",
         "Check the technical details.",
     )
-    is WorktreeError.HerdrAgentNotStarted -> ErrorTexts(
+    is WorktreeError.HerdrAgentNotStarted -> error.lostFolder?.let { folder ->
+        ErrorTexts(
+            "The agent didn't start in Herdr: its pane's shell lost the worktree's folder.",
+            "The folder was deleted or its disk was mounted again. Run cd ${ShellQuoting.posix(folder)} in that pane and start the agent, or close the pane and open it in Herdr again.",
+        )
+    } ?: ErrorTexts(
         "The agent didn't start in Herdr within $AGENT_START_SECONDS seconds.",
         "Its pane is left open in Herdr: check it and run the agent there, or open it in Herdr again.",
     )

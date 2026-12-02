@@ -7,6 +7,7 @@ import app.luxion.shogunai.domain.model.HerdrPane
 import app.luxion.shogunai.domain.model.HerdrPaneProcesses
 import app.luxion.shogunai.domain.model.HerdrPlugin
 import app.luxion.shogunai.domain.model.HerdrPluginStep
+import app.luxion.shogunai.domain.model.HerdrShellDirectory
 import app.luxion.shogunai.domain.model.HerdrWorkspace
 import app.luxion.shogunai.domain.model.HerdrWorktreeOpening
 
@@ -26,6 +27,8 @@ class FakeHerdrClient(
     private val agentDetectedAfterListings: Int = 0,
     private val busyPanes: Set<String> = emptySet(),
     private val unknownProcessPanes: Set<String> = emptySet(),
+    private val shellDirectories: Map<String, HerdrShellDirectory> = emptyMap(),
+    private val paneOutputs: Map<String, String> = emptyMap(),
     plugins: List<HerdrPlugin> = emptyList(),
     private val pluginsFailure: Throwable? = null,
     private val pluginStepFailures: Map<HerdrPluginStep, Throwable> = emptyMap(),
@@ -45,6 +48,7 @@ class FakeHerdrClient(
     val ran = mutableListOf<Pair<String, String>>()
     val paneListings = mutableListOf<String?>()
     val processReads = mutableListOf<String>()
+    val paneReads = mutableListOf<String>()
     val pluginSteps = mutableListOf<HerdrPluginStep>()
     var installedPlugins: List<HerdrPlugin> = plugins
         private set
@@ -176,8 +180,18 @@ class FakeHerdrClient(
         return when (paneId) {
             in unknownProcessPanes -> null
             in busyPanes -> HerdrPaneProcesses(SHELL_PID, SHELL_PID + 1)
-            else -> HerdrPaneProcesses(SHELL_PID, SHELL_PID)
+            else -> HerdrPaneProcesses(SHELL_PID, SHELL_PID, shellDirectory(paneId))
         }
+    }
+
+    private fun shellDirectory(paneId: String): HerdrShellDirectory =
+        shellDirectories[paneId]
+            ?: (createdPanes + panes).firstOrNull { it.paneId == paneId }?.directory?.let(HerdrShellDirectory::At)
+            ?: HerdrShellDirectory.Unknown
+
+    override suspend fun readPane(paneId: String): String? {
+        paneReads += paneId
+        return paneOutputs[paneId]
     }
 
     override suspend fun listPlugins(): List<HerdrPlugin> {

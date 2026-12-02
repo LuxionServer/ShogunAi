@@ -35,6 +35,15 @@ class PortDefaultsTest {
     }
 
     @Test
+    fun `herdr reads no pane output unless told how`() = runTest {
+        val herdr = object : HerdrClient by FakeHerdrClient() {
+            override suspend fun readPane(paneId: String): String? = super<HerdrClient>.readPane(paneId)
+        }
+
+        assertNull(herdr.readPane("w1:p1"))
+    }
+
+    @Test
     fun `orca without a location isn't installed`() {
         val orca = object : OrcaClient by FakeOrcaClient() {
             override fun isInstalled(): Boolean = super<OrcaClient>.isInstalled()

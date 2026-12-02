@@ -1333,7 +1333,7 @@ class ShogunCli(
         ClaudeSessionNaming(claudeSessions, isClaudeProcessAlive, timeout, processEnvironment = SystemProcessEnvironmentReader(executor))
 
     private fun herdrLauncher() =
-        HerdrAgentLauncher(herdr, herdrAgentStartTimeout, registry = claudeSessions, isClaudeProcessAlive = isClaudeProcessAlive)
+        HerdrAgentLauncher(herdr, herdrAgentStartTimeout, registry = claudeSessions, isClaudeProcessAlive = isClaudeProcessAlive, usesPowerShell = environment.os.isWindows)
 
     private fun openingLine(path: String, opening: RunnerOpening): String {
         val agent = opening.agent

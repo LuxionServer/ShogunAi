@@ -101,7 +101,8 @@ private fun List<String>.option(name: String): String? = indexOf(name).takeIf { 
 
 private fun List<String>.startsWith(vararg words: String): Boolean = size >= words.size && words.indices.all { this[it] == words[it] }
 
-private fun agentOf(command: String): String = command.trim().substringBefore(' ').substringAfterLast('/').substringAfterLast('\\')
+private fun agentOf(command: String): String =
+    command.substringAfterLast("&& ").substringAfterLast("; ").trim().substringBefore(' ').substringAfterLast('/').substringAfterLast('\\')
 
 private class FakeHerdr(history: List<List<String>>) {
 

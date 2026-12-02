@@ -30,6 +30,10 @@ This alone fixes the reported failure, since a `cd` to an absolute path resolves
 
 `HerdrClient.readPane` returns the pane's recent text, or `null` when Herdr can't read it (default `null` for test doubles). On timeout the launcher reads the last 50 lines and, when they contain "current directory no longer exists" (Claude Code's message, matched ignoring case), sets `lostFolder` on `HerdrAgentNotStarted`. The message function lives in `domain/model/Herdr.kt` because `WorktreeError.kt` is at its length cap; the class keeps its two lines.
 
+## Manual check
+
+On macOS with Herdr 0.9.5, a throwaway worktree was opened with `shogun open --herdr`, its agent quit, and its folder copied, deleted and moved back, so the pane's shell kept a current directory on the deleted folder (its inode differed from the new folder's). Herdr and `lsof` still reported the old path for that shell, so the pane was reused rather than replaced, and the `cd` prefix is what made the agent start. Herdr only omits `cwd` when the system can't name the directory at all, as after the remount in the bug report; the replacement covers that case and the prefix covers both.
+
 ## Risks
 
 - Herdr changes `process-info` and starts omitting `cwd` for healthy shells: ShogunAi would replace an idle pane at each reopen. The pane is idle, so nothing is lost but its scrollback.
