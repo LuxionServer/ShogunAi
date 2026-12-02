@@ -250,6 +250,7 @@ class StringsTest {
         WorktreeError.HerdrNotInstalled,
         WorktreeError.HerdrCommandFailed(listOf("herdr", "pane", "list"), "no herdr server is running"),
         WorktreeError.HerdrAgentNotStarted("w1:p2", "headroom wrap claude"),
+        WorktreeError.HerdrAgentNotStarted("w1:p2", "claude", "~/projects/TASK-123"),
         WorktreeError.OrcaNotInstalled,
         WorktreeError.OrcaNotStarted,
         WorktreeError.OrcaCommandFailed(listOf("orca", "repo", "list", "--json"), "runtime_unavailable"),
@@ -446,6 +447,18 @@ class StringsTest {
         allStrings.forEach { strings ->
             val output = strings.describe(error).details?.output.orEmpty()
             assertTrue(output.contains("w1:p2") && output.contains("headroom wrap claude"), output)
+        }
+    }
+
+    @Test
+    fun `an agent whose Herdr shell lost its folder suggests changing into it`() {
+        val error = WorktreeError.HerdrAgentNotStarted("w1:p2", "claude", "~/projects/TASK-123")
+
+        allStrings.forEach { strings ->
+            val description = strings.describe(error)
+            assertTrue(description.summary.contains("Herdr"), description.summary)
+            assertTrue(description.nextStep.contains("cd '~/projects/TASK-123'"), description.nextStep)
+            assertTrue(description.details?.output.orEmpty().contains("lost folder: ~/projects/TASK-123"))
         }
     }
 

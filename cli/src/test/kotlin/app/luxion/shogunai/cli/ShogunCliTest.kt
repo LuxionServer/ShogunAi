@@ -3279,7 +3279,7 @@ class ShogunCliTest {
         assertEquals("opened $merged in Herdr with Claude (pane w1:p2)\n", out.toString())
         assertEquals(listOf(Triple(base, merged, "TASK-1")), herdr.opened)
         assertEquals(listOf(FakeHerdrClient.Split("w1:p1", merged, listOf("APP" to "app"))), herdr.splits)
-        assertEquals(listOf("w1:p2" to "claude -n main-repo-task-1"), herdr.ran)
+        assertEquals(listOf("w1:p2" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "claude -n main-repo-task-1")), herdr.ran)
     }
 
     @Test
@@ -3628,7 +3628,7 @@ class ShogunCliTest {
                 "focused $merged in Herdr (already open, pane w1:p1)\n",
             out.toString(),
         )
-        assertEquals(listOf("w1:p1" to "claude -n main-repo-task-1", "w1:p1" to "claude -n main-repo-task-1"), herdr.ran)
+        assertEquals(listOf("w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "claude -n main-repo-task-1"), "w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "claude -n main-repo-task-1")), herdr.ran)
         assertTrue(herdr.splits.isEmpty())
         assertTrue(herdr.closed.isEmpty())
     }
@@ -3655,7 +3655,7 @@ class ShogunCliTest {
             .run(listOf("open", "TASK-1", "--herdr", "--agent", "codex"))
 
         assertEquals(0, exitCode, err.toString())
-        assertEquals(listOf("w1:p1" to "codex"), herdr.ran)
+        assertEquals(listOf("w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "codex")), herdr.ran)
     }
 
     @Test
@@ -3722,7 +3722,7 @@ class ShogunCliTest {
         val exitCode = cli(repositoryExecutor(), herdr = herdr, claudeSessions = sessions).run(listOf("open", "TASK-1", "--herdr"))
 
         assertEquals(0, exitCode, err.toString())
-        assertEquals(listOf("w1:p1" to "claude -n main-repo-task-1"), herdr.ran)
+        assertEquals(listOf("w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "claude -n main-repo-task-1")), herdr.ran)
         assertEquals("opened $merged in Herdr with Claude (pane w1:p1) as session main-repo-task-1\n", out.toString())
     }
 
@@ -3761,7 +3761,7 @@ class ShogunCliTest {
         cli(repositoryExecutor(), projects = listOf(withCodex), herdr = herdr, claudeSessions = sessions)
             .run(listOf("open", "TASK-1", "--herdr", "--agent", "codex", "--json"))
 
-        assertEquals(listOf("w1:p1" to "codex"), herdr.ran)
+        assertEquals(listOf("w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "codex")), herdr.ran)
         assertEquals(JsonNull, Json.parseToJsonElement(out.toString()).jsonObject.getValue("session_name"))
     }
 

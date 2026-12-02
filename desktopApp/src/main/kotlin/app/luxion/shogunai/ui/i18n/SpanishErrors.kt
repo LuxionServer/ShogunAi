@@ -5,6 +5,7 @@ import app.luxion.shogunai.domain.model.SimulatorRuntimeFailure
 import app.luxion.shogunai.domain.model.SimulatorRuntimeProblem
 import app.luxion.shogunai.domain.model.AGENT_START_SECONDS
 import app.luxion.shogunai.domain.model.ORCA_START_SECONDS
+import app.luxion.shogunai.domain.model.ShellQuoting
 import app.luxion.shogunai.domain.model.MacPermission
 import app.luxion.shogunai.domain.executor.CommandExecutionException
 import app.luxion.shogunai.domain.model.WorktreeError
@@ -405,7 +406,12 @@ private fun spanishWorktreeTexts(error: WorktreeError, gitCause: GitFailureCause
         "Herdr no pudo abrir el worktree.",
         "Revisa los detalles técnicos.",
     )
-    is WorktreeError.HerdrAgentNotStarted -> ErrorTexts(
+    is WorktreeError.HerdrAgentNotStarted -> error.lostFolder?.let { folder ->
+        ErrorTexts(
+            "El agente no arrancó en Herdr: el shell de su panel perdió la carpeta del worktree.",
+            "La carpeta se borró o su disco se volvió a montar. Ejecuta cd ${ShellQuoting.posix(folder)} en ese panel y lanza el agente, o cierra el panel y vuelve a abrirlo en Herdr.",
+        )
+    } ?: ErrorTexts(
         "El agente no arrancó en Herdr en $AGENT_START_SECONDS segundos.",
         "Su panel sigue abierto en Herdr: revísalo y lanza allí el agente, o vuelve a abrirlo en Herdr.",
     )
