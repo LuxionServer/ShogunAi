@@ -27,6 +27,7 @@ import app.luxion.shogunai.domain.usecase.CommandLineToolStatus
 import app.luxion.shogunai.ui.shell.HooksAction
 import app.luxion.shogunai.domain.model.RepositoryConfigIssue
 import app.luxion.shogunai.domain.usecase.GitFailureCause
+import app.luxion.shogunai.domain.model.PodsInstallReason
 
 interface Strings : XcodeStrings {
     val language: AppLanguage
@@ -589,6 +590,10 @@ interface Strings : XcodeStrings {
     val copyLaunchCommand: String
     fun worktreeCreated(folder: String): String
     fun worktreeCreatedCommandsSkipped(folder: String): String
+    fun podInstallNeeded(folders: List<String>): String
+    val podInstallRoot: String
+    fun podInstallReason(reason: PodsInstallReason): String
+    fun podsPreparationFailed(detail: String): String
     val postCreateApprovalTitle: String
     val postCreateApprovalExplanation: String
     val runAndRemember: String

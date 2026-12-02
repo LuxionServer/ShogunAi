@@ -21,7 +21,6 @@ import app.luxion.shogunai.domain.model.HeadlessAppProcess
 import app.luxion.shogunai.domain.model.HerdrOpening
 import app.luxion.shogunai.domain.model.HerdrOutcome
 import app.luxion.shogunai.domain.model.ObservedPort
-import app.luxion.shogunai.domain.model.OrcaOutcome
 import app.luxion.shogunai.domain.usecase.OrcaOrigins
 import app.luxion.shogunai.domain.model.MainBranch
 import app.luxion.shogunai.domain.model.ProvisionDrift
@@ -755,10 +754,7 @@ class ProjectWorktrees(
                     .onSuccess { worktree ->
                         worktrees = worktrees.filterNot { it.path == worktree.path } + worktree
                         lastCreatedWorktree = worktree
-                        success = WorktreeSuccess.Created(
-                            worktree.path,
-                            worktree.skippedPostCreateCommands.isNotEmpty() || worktree.skippedVariables.isNotEmpty(),
-                        )
+                        success = WorktreeSuccess.Created.of(worktree)
                         loadStatusOf(worktree)
                         onUsed(worktree.path)
                         onCreated(worktree)
@@ -1332,35 +1328,3 @@ sealed interface WorktreeStatusState {
     data class Loaded(val status: WorktreeStatus) : WorktreeStatusState
     data object Unavailable : WorktreeStatusState
 }
-
-sealed interface WorktreeSuccess {
-    data class Created(val path: String, val commandsSkipped: Boolean = false) : WorktreeSuccess
-    data object RepairedAfterMove : WorktreeSuccess
-    data class OpenedInHerdr(val path: String, val outcome: HerdrOutcome) : WorktreeSuccess
-    data class OpenedInOrca(val path: String, val outcome: OrcaOutcome) : WorktreeSuccess
-    data class BranchDeleted(val branch: String) : WorktreeSuccess
-    data class CleanedUp(
-        val removedCount: Int,
-        val stoppedDaemons: Int = 0,
-        val keptDaemons: Int = 0,
-        val stoppedEmulators: Int = 0,
-        val deletedSimulators: Int = 0,
-        val deletedDerivedDataFolders: Int = 0,
-        val derivedDataBytesFreed: Long = 0,
-        val takenDownComposeProjects: Int = 0,
-        val removedComposeResources: Int = 0,
-    ) : WorktreeSuccess {
-        operator fun plus(other: CleanedUp) = CleanedUp(
-            removedCount = removedCount + other.removedCount,
-            stoppedDaemons = stoppedDaemons + other.stoppedDaemons,
-            keptDaemons = keptDaemons + other.keptDaemons,
-            stoppedEmulators = stoppedEmulators + other.stoppedEmulators,
-            deletedSimulators = deletedSimulators + other.deletedSimulators,
-            deletedDerivedDataFolders = deletedDerivedDataFolders + other.deletedDerivedDataFolders,
-            derivedDataBytesFreed = derivedDataBytesFreed + other.derivedDataBytesFreed,
-            takenDownComposeProjects = takenDownComposeProjects + other.takenDownComposeProjects,
-            removedComposeResources = removedComposeResources + other.removedComposeResources,
-        )
-    }
-}
-

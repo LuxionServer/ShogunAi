@@ -2,6 +2,10 @@ package app.luxion.shogunai.ui.worktree
 
 import app.luxion.shogunai.domain.model.HerdrOutcome
 import app.luxion.shogunai.domain.model.OrcaOutcome
+import app.luxion.shogunai.domain.model.PodsInstallNeeded
+import app.luxion.shogunai.domain.model.PodsInstallReason
+import app.luxion.shogunai.domain.model.PodsPreparation
+import app.luxion.shogunai.domain.model.Worktree
 import app.luxion.shogunai.ui.i18n.EnglishStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -40,6 +44,35 @@ class WorktreeSuccessMessageTest {
         assertEquals(strings.focusedInHerdr("TASK-123"), strings.successMessage(WorktreeSuccess.OpenedInHerdr(path, HerdrOutcome.FOCUSED)))
         assertEquals(strings.agentStartedInOrca("TASK-123"), strings.successMessage(WorktreeSuccess.OpenedInOrca(path, OrcaOutcome.STARTED_AGENT)))
         assertEquals(strings.focusedInOrca("TASK-123"), strings.successMessage(WorktreeSuccess.OpenedInOrca(path, OrcaOutcome.FOCUSED)))
+    }
+
+    @Test
+    fun `a created worktree that needs pod install says where`() {
+        val pods = PodsPreparation(installNeeded = listOf(PodsInstallNeeded("iosApp", PodsInstallReason.BASE_PODS_DIFFER)))
+
+        assertEquals(
+            "${strings.worktreeCreated("TASK-123")} · ${strings.podsNotice(pods)}",
+            strings.successMessage(WorktreeSuccess.Created(path, pods = pods)),
+        )
+        assertEquals(
+            "${strings.worktreeCreatedCommandsSkipped("TASK-123")} · ${strings.podsNotice(pods)}",
+            strings.successMessage(WorktreeSuccess.Created(path, commandsSkipped = true, pods = pods)),
+        )
+    }
+
+    @Test
+    fun `a created success takes the pods and skipped configuration of its worktree`() {
+        val pods = PodsPreparation(installNeeded = listOf(PodsInstallNeeded(".", PodsInstallReason.BASE_HAS_NO_PODS)))
+
+        assertEquals(WorktreeSuccess.Created(path, pods = pods), WorktreeSuccess.Created.of(Worktree(path, "feature/TASK-123", pods = pods)))
+        assertEquals(
+            WorktreeSuccess.Created(path, commandsSkipped = true),
+            WorktreeSuccess.Created.of(Worktree(path, "feature/TASK-123", skippedVariables = listOf("API_URL"))),
+        )
+        assertEquals(
+            WorktreeSuccess.Created(path, commandsSkipped = true),
+            WorktreeSuccess.Created.of(Worktree(path, "feature/TASK-123", skippedPostCreateCommands = listOf(listOf("npm", "install")))),
+        )
     }
 
     @Test

@@ -25,6 +25,7 @@ import app.luxion.shogunai.domain.model.CommandLineToolState
 import app.luxion.shogunai.domain.usecase.CommandLineToolStatus
 import app.luxion.shogunai.ui.shell.HooksAction
 import app.luxion.shogunai.domain.usecase.GitFailureCause
+import app.luxion.shogunai.domain.model.PodsInstallReason
 
 object EnglishStrings : Strings, XcodeStrings by EnglishXcodeStrings {
     override val language = AppLanguage.ENGLISH
@@ -701,6 +702,14 @@ object EnglishStrings : Strings, XcodeStrings by EnglishXcodeStrings {
     override fun worktreeCreated(folder: String) = "Worktree created: $folder"
     override fun worktreeCreatedCommandsSkipped(folder: String) =
         "Worktree created: $folder. The repository's configuration wasn't approved, so its post-creation commands and environment variables were skipped."
+    override fun podInstallNeeded(folders: List<String>) = "pod install needed in ${folders.joinToString(", ")}"
+    override val podInstallRoot = "the worktree's root"
+    override fun podInstallReason(reason: PodsInstallReason) = when (reason) {
+        PodsInstallReason.BASE_HAS_NO_PODS -> "the base has no pods"
+        PodsInstallReason.BASE_PODS_DIFFER -> "the base's pods differ from Podfile.lock"
+        PodsInstallReason.CLONE_FAILED -> "the base's pods couldn't be cloned"
+    }
+    override fun podsPreparationFailed(detail: String) = "couldn't prepare the pods: $detail"
     override val postCreateApprovalTitle = "Approve this repository's configuration"
     override val postCreateApprovalExplanation =
         "This repository asks ShogunAi to run these commands in the new worktree and to give these environment variables to its agent, terminals and environment file. Approve them only if you trust the repository."
