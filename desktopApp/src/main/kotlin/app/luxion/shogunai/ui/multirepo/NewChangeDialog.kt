@@ -187,4 +187,4 @@ private fun Result<RunnerOpening>.label(strings: Strings): String = fold(
     onFailure = { strings.runnerOpenFailed(strings.describe(it).summary) },
 )
 
-private fun RunnerId?.label(strings: Strings): String = this?.displayName ?: strings.dontOpen
+private fun RunnerId?.label(strings: Strings): String = if (this == null) strings.dontOpen else displayName

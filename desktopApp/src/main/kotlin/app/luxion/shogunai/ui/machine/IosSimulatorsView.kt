@@ -38,16 +38,12 @@ fun IosSimulatorsView(machine: MachineResources, onOpenWorktree: (String, String
         MachineErrorNotice(machine.error, machine::dismissError, machine.errorRetry?.let { { machine.retryError() } })
         if (machine.declaresSimulators) {
             PoolUsageSection(machine, MachineResource.IOS_SIMULATORS)
-            when (val state = machine.worktreeSimulators) {
-                MachineLoad.Loading -> InlineProgress()
-                MachineLoad.Unavailable -> MachineSecondaryText(strings.gradleDaemonsUnavailable)
-                is MachineLoad.Loaded -> {
-                    if (state.value.isEmpty() && machine.simulatorOrphans.isEmpty()) MachineSecondaryText(strings.noMachineSimulators)
-                    if (state.value.isNotEmpty()) MachineColumnHeader()
-                    state.value.forEach { entry ->
-                        HorizontalDivider()
-                        WorktreeSimulatorRow(entry, machine, onOpenWorktree)
-                    }
+            MachineLoadContent(machine.worktreeSimulators, unavailable = { MachineSecondaryText(strings.gradleDaemonsUnavailable) }) { simulators ->
+                if (simulators.isEmpty() && machine.simulatorOrphans.isEmpty()) MachineSecondaryText(strings.noMachineSimulators)
+                if (simulators.isNotEmpty()) MachineColumnHeader()
+                simulators.forEach { entry ->
+                    HorizontalDivider()
+                    WorktreeSimulatorRow(entry, machine, onOpenWorktree)
                 }
             }
             val orphans = machine.simulatorOrphans

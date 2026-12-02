@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.luxion.shogunai.domain.model.Multirepo
 import app.luxion.shogunai.domain.model.MultirepoRepository
 import app.luxion.shogunai.domain.model.RepositoryConfigIssue
 import app.luxion.shogunai.ui.components.ActionSlot
@@ -141,9 +142,9 @@ fun MultirepoSettingsView(
                     )
                 }
                 multirepo.declaredRepositories.forEach { repository -> RepositoryRow(state, repository) }
-                AddRepositoryRow(state, pickFolder)
+                AddRepositoryRow(state, multirepo, pickFolder)
             }
-            if (state.hasWorkspaceSection) WorkspaceSection(state)
+            if (state.hasWorkspaceSection) WorkspaceSection(state, multirepo)
             SettingsSection(strings.defaultRepositoriesTitle) {
                 Text(strings.defaultRepositoriesHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 state.aliases.forEach { alias ->
@@ -195,7 +196,7 @@ fun MultirepoSettingsView(
 }
 
 @Composable
-private fun WorkspaceSection(state: MultirepoSettingsState) {
+private fun WorkspaceSection(state: MultirepoSettingsState, multirepo: Multirepo) {
     val strings = LocalStrings.current
     SettingsSection(strings.workspaceRepositoryTitle) {
         Text(strings.workspaceRepositoryHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -208,7 +209,7 @@ private fun WorkspaceSection(state: MultirepoSettingsState) {
             Checkbox(
                 checked = state.workspaceDeclared,
                 onCheckedChange = { state.workspaceDeclared = it },
-                enabled = state.multirepo?.workspaceDeclared != true,
+                enabled = !multirepo.workspaceDeclared,
                 modifier = Modifier.handPointer(),
             )
             Text(strings.declareWorkspace, style = MaterialTheme.typography.bodyMedium)
@@ -347,7 +348,7 @@ private val RepositoryRenameColumn = ColumnSpec(width = 88.dp)
 private val RepositoryActionWidth = 40.dp
 
 @Composable
-private fun AddRepositoryRow(state: MultirepoSettingsState, pickFolder: suspend (String, String) -> String?) {
+private fun AddRepositoryRow(state: MultirepoSettingsState, multirepo: Multirepo, pickFolder: suspend (String, String) -> String?) {
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
     SettingsField(strings.addRepository) {
@@ -375,7 +376,7 @@ private fun AddRepositoryRow(state: MultirepoSettingsState, pickFolder: suspend 
                 modifier = Modifier.handPointer(),
             )
             Text(
-                strings.useWorktreesFolder(state.multirepo?.proposedWorktreesFolder(state.newAlias.ifBlank { "…" }).orEmpty()),
+                strings.useWorktreesFolder(multirepo.proposedWorktreesFolder(state.newAlias.ifBlank { "…" })),
                 style = ShogunTheme.typography.dataSmall,
             )
         }

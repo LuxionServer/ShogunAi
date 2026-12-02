@@ -17,14 +17,16 @@ import app.luxion.shogunai.ui.worktree.formatSize
 
 data class DeviceLabel(val data: String?, val note: String?)
 
-fun emulatorDeviceLabel(entry: MachineEmulator, project: Project?, strings: Strings): DeviceLabel =
-    (entry.emulator?.serial ?: project?.config?.emulator?.avd?.takeIf { it.isNotBlank() })
+fun emulatorDeviceLabel(entry: MachineEmulator, project: Project?, strings: Strings): DeviceLabel {
+    val emulator = entry.emulator ?: return project?.let { it.config.emulator.avd }?.takeIf { it.isNotBlank() }
         ?.let { DeviceLabel(data = it, note = null) }
         ?: DeviceLabel(data = null, note = strings.automaticAvd)
+    return DeviceLabel(data = emulator.serial, note = null)
+}
 
 fun simulatorDeviceLabel(entry: MachineSimulator, project: Project?, strings: Strings): DeviceLabel =
-    entry.simulator?.name?.let { DeviceLabel(data = it, note = null) }
-        ?: DeviceLabel(data = project?.config?.simulator?.device?.takeIf { it.isNotBlank() }, note = strings.simulatorNotCreated)
+    entry.simulator?.let { DeviceLabel(data = it.name, note = null) }
+        ?: DeviceLabel(data = project?.let { it.config.simulator.device }?.takeIf { it.isNotBlank() }, note = strings.simulatorNotCreated)
 
 fun MachineResource.title(strings: Strings): String = when (this) {
     MachineResource.GRADLE_DAEMONS -> strings.gradleDaemonsTitle

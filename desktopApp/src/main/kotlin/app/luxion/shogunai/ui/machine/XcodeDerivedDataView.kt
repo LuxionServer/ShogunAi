@@ -36,16 +36,12 @@ import java.time.Instant
 fun XcodeDerivedDataView(machine: MachineResources, onOpenWorktree: (String, String) -> Unit) {
     val strings = LocalStrings.current
     var confirmingDelete by remember { mutableStateOf(false) }
-    var confirmingSwiftBuilds by remember { mutableStateOf(false) }
+    var swiftBuildsToDelete by remember { mutableStateOf<List<MachineDerivedData>?>(null) }
     MachineViewFrame(strings.xcodeDerivedDataTitle) {
         MachineErrorNotice(machine.error, machine::dismissError, machine.errorRetry?.let { { machine.retryError() } })
-        when (val state = machine.derivedData) {
-            MachineLoad.Loading -> InlineProgress()
-            MachineLoad.Unavailable -> MachineSecondaryText(strings.xcodeDerivedDataUnavailable)
-            is MachineLoad.Loaded -> {
-                LoadedDerivedData(state.value, machine, onOpenWorktree) { confirmingDelete = true }
-                SwiftBuilds(state.value, machine.swiftBuilds) { confirmingSwiftBuilds = true }
-            }
+        MachineLoadContent(machine.derivedData, unavailable = { MachineSecondaryText(strings.xcodeDerivedDataUnavailable) }) { folders ->
+            LoadedDerivedData(folders, machine, onOpenWorktree) { confirmingDelete = true }
+            SwiftBuilds(folders, machine.swiftBuilds) { builds -> swiftBuildsToDelete = builds }
         }
         machine.derivedDataTrimReport?.let { report ->
             Notice(
@@ -54,7 +50,7 @@ fun XcodeDerivedDataView(machine: MachineResources, onOpenWorktree: (String, Str
                 onDismiss = machine::dismissDerivedDataTrimReport,
             )
             report.released.forEach { entry ->
-                val worktree = (entry.owner as? app.luxion.shogunai.domain.model.DerivedDataOwner.Worktree)?.path?.substringAfterLast('/')
+                val worktree = (entry.owner as? app.luxion.shogunai.domain.model.DerivedDataOwner.Worktree)?.let { it.path.substringAfterLast('/') }
                 MachineDataText(listOfNotNull(entry.folder.workspacePath.substringAfterLast('/'), worktree).joinToString(" · "))
             }
         }
@@ -84,15 +80,14 @@ fun XcodeDerivedDataView(machine: MachineResources, onOpenWorktree: (String, Str
             onDismiss = { confirmingDelete = false },
         )
     }
-    if (confirmingSwiftBuilds) {
-        val builds = swiftBuildsOf(machine.derivedData)
+    swiftBuildsToDelete?.let { builds ->
         ShogunDialog(
             title = strings.confirmDeleteUnusedSwiftBuildsTitle,
-            onDismissRequest = { confirmingSwiftBuilds = false },
+            onDismissRequest = { swiftBuildsToDelete = null },
             confirm = {
-                DangerButton(onClick = { confirmingSwiftBuilds = false; machine.swiftBuilds.deleteUnused() }) { Text(strings.deleteUnusedSwiftBuilds) }
+                DangerButton(onClick = { swiftBuildsToDelete = null; machine.swiftBuilds.deleteUnused() }) { Text(strings.deleteUnusedSwiftBuilds) }
             },
-            dismiss = { NeutralTextButton(onClick = { confirmingSwiftBuilds = false }) { Text(strings.cancel) } },
+            dismiss = { NeutralTextButton(onClick = { swiftBuildsToDelete = null }) { Text(strings.cancel) } },
         ) {
             Text(strings.confirmDeleteUnusedSwiftBuilds(builds.size, totalSize(builds.map { it.folder.sizeBytes })?.let(::formatSize)))
         }
@@ -100,7 +95,7 @@ fun XcodeDerivedDataView(machine: MachineResources, onOpenWorktree: (String, Str
 }
 
 @Composable
-private fun SwiftBuilds(folders: List<MachineDerivedData>, cleanup: SwiftBuildCleanup, onDelete: () -> Unit) {
+private fun SwiftBuilds(folders: List<MachineDerivedData>, cleanup: SwiftBuildCleanup, onDelete: (List<MachineDerivedData>) -> Unit) {
     val strings = LocalStrings.current
     val builds = folders.filter { it.folder.kind == DerivedDataKind.SWIFT_BUILD }
     if (builds.isEmpty()) return
@@ -113,14 +108,11 @@ private fun SwiftBuilds(folders: List<MachineDerivedData>, cleanup: SwiftBuildCl
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (cleanup.isDeleting) InlineProgress(modifier = Modifier.padding(end = Spacing.sm))
             ListActionReason(swiftBuildDeleteBlock(cleanup.isDeleting, strings), "swift-builds-reason") { enabled ->
-                DangerTextButton(onClick = onDelete, enabled = enabled) { Text(strings.deleteUnusedSwiftBuilds) }
+                DangerTextButton(onClick = { onDelete(builds) }, enabled = enabled) { Text(strings.deleteUnusedSwiftBuilds) }
             }
         }
     }
 }
-
-private fun swiftBuildsOf(state: MachineLoad<List<MachineDerivedData>>): List<MachineDerivedData> =
-    (state as? MachineLoad.Loaded)?.value.orEmpty().filter { it.folder.kind == DerivedDataKind.SWIFT_BUILD }
 
 @Composable
 private fun LoadedDerivedData(
@@ -155,10 +147,11 @@ private fun LoadedDerivedData(
                 MachineStateText(entry.folder.lastAccessed?.let { relativeTime(it, Instant.now(), strings) }.orEmpty())
             },
             machineCell(MachineOwnerColumn) {
-                when (val owner = entry.owner) {
-                    is MachineDerivedDataOwner.Project -> OwnerCell(owner.owner, machine::projectName, onOpenWorktree)
-                    MachineDerivedDataOwner.UnavailableVolume -> MachineStateText(strings.derivedDataKept)
-                    MachineDerivedDataOwner.Orphaned -> Unit
+                val owner = entry.owner
+                if (owner is MachineDerivedDataOwner.Project) {
+                    OwnerCell(owner.owner, machine::projectName, onOpenWorktree)
+                } else {
+                    MachineStateText(strings.derivedDataKept)
                 }
             },
         )
@@ -193,6 +186,6 @@ private fun folderLabel(folder: DerivedDataFolder, strings: Strings): String {
     return strings.derivedDataWithPackages(name, formatSize(packages))
 }
 
-private fun totalSize(sizes: List<Long?>): Long? = if (sizes.any { it == null }) null else sizes.sumOf { it ?: 0L }
+private fun totalSize(sizes: List<Long?>): Long? = if (sizes.any { it == null }) null else sizes.filterNotNull().sum()
 
 private val LastAccessColumn = ColumnSpec(width = 120.dp)
