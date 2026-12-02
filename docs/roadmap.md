@@ -117,7 +117,10 @@ A spike compared the two: Orca's repository hooks (`orca.yaml`) can provision it
 In order:
 
 - What only Orca offers:
-  - Orca's board beyond what ShogunAi already keeps in step (status, a summary comment and GitHub pull request or issue links, while the desktop app runs or on an open): syncing without the desktop app, e.g. from Claude Code's hooks, custom board statuses, and Linear or GitLab links.
+  - Custom board statuses on Orca's board, beyond the four default columns ShogunAi writes.
+    Orca 1.4.274 accepts a custom status id but its CLI doesn't list a board's configured statuses.
+  - Linear and GitLab links on Orca's board.
+    Orca 1.4.274 accepts them, but ShogunAi has no source for them yet.
   - A group's worktrees shown as children of the multirepo agent's workspace.
     Orca 1.4.243 accepts a Git or "Open as Folder" workspace as the parent of an existing worktree, but not a folder workspace.
   - A worktree running both its emulator and its simulator shown in Orca's emulator view.

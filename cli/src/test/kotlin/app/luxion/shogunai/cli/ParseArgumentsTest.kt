@@ -236,6 +236,17 @@ class ParseArgumentsTest {
     }
 
     @Test
+    fun `orca sync takes an optional target and json`() {
+        assertEquals(OrcaSyncCommand(), command("orca", "sync"))
+        assertEquals(OrcaSyncCommand("TASK-123", json = true), command("orca", "sync", "--json", "TASK-123"))
+        assertEquals(CliCommand.CommandHelp("orca"), command("orca", "--help"))
+        assertEquals("'orca' needs an action: sync", usageError("orca"))
+        assertEquals("unknown action 'pull' for 'orca', expected sync", usageError("orca", "pull"))
+        assertEquals("unknown option '--all' for 'orca sync'", usageError("orca", "sync", "--all"))
+        assertEquals("'orca sync' takes a single target, got 'TASK-1' and 'TASK-2'", usageError("orca", "sync", "TASK-1", "TASK-2"))
+    }
+
+    @Test
     fun `open takes an optional runner and knows its options`() {
         assertEquals(CliCommand.Open(null, runner = RunnerId.HERDR), command("open", "--herdr"))
         assertEquals(CliCommand.Open("TASK-123"), command("open", "TASK-123"))

@@ -958,6 +958,31 @@ class HookCommandsTest {
         assertEquals(AgentState.DONE, runNotifyingState("Stop", AgentState.WORKING, FakeNotificationSetup().also { it.preferences.stored = NotificationPreferences(false, false) }).records[linkedPath]?.single()?.state)
     }
 
+    private fun runOrcaSyncingState(event: String, cwd: String, orca: FakeOrcaClient, launches: Boolean = true): FakeNotificationSetup {
+        val setup = FakeNotificationSetup(appRunning = true)
+        val executor = Executor(porcelain(linkedPath to "feature/TASK-7")) { command ->
+            CommandResult(command, 0, "$base/.git\n$base/.git\n", "").takeIf { "--git-dir" in command }
+        }
+        val exitCode = cli(executor, stateInput(event, cwd = cwd), existing = listOf(base, linkedPath), orca = orca, notificationSetup = setup.takeIf { launches })
+            .run(listOf("hook", "agent-state"))
+        assertEquals(0, exitCode)
+        return setup
+    }
+
+    @Test
+    fun `agent-state starts a background sync of the worktree's card when Orca is installed`() {
+        val setup = runOrcaSyncingState("Stop", linkedPath, FakeOrcaClient())
+
+        assertEquals(listOf(listOf("orca", "sync", linkedPath)), setup.started)
+    }
+
+    @Test
+    fun `agent-state starts no sync for the main worktree or without Orca`() {
+        assertTrue(runOrcaSyncingState("SessionEnd", base, FakeOrcaClient()).started.isEmpty())
+        assertTrue(runOrcaSyncingState("UserPromptSubmit", linkedPath, FakeOrcaClient(installed = false)).started.isEmpty())
+        assertTrue(runOrcaSyncingState("Stop", linkedPath, FakeOrcaClient(), launches = false).started.isEmpty())
+    }
+
     @Test
     fun `a detached worktree is named after its folder`() {
         val setup = FakeNotificationSetup()
