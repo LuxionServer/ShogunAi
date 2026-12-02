@@ -3373,6 +3373,63 @@ class ShogunCliTest {
     }
 
     @Test
+    fun `orca sync updates the named worktree's card and says so`() {
+        val orca = FakeOrcaClient(psRows = listOf(OrcaWorktree(merged, false, comment = "", workspaceStatus = "in-review")))
+
+        val exitCode = cli(repositoryExecutor(), orca = orca).run(listOf("orca", "sync", "TASK-1"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertEquals("updated $merged in Orca\n", out.toString())
+        assertEquals("completed", orca.updates.single().second.workspaceStatus)
+    }
+
+    @Test
+    fun `orca sync without a target updates every worktree whose card is behind`() {
+        val inStep = OrcaWorktree(merged, false, comment = "ShogunAi: merged into main", workspaceStatus = "completed")
+        val orca = FakeOrcaClient(psRows = listOf(inStep, OrcaWorktree(dirty, false, comment = "", workspaceStatus = "todo")))
+
+        val exitCode = cli(repositoryExecutor(), orca = orca).run(listOf("orca", "sync"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertEquals("updated $dirty in Orca\n", out.toString())
+        assertEquals(listOf(dirty), orca.updates.map { it.first })
+    }
+
+    @Test
+    fun `orca sync says when Orca isn't running and starts nothing`() {
+        val orca = FakeOrcaClient(running = false, psRows = listOf(OrcaWorktree(merged, false, comment = "")))
+
+        val exitCode = cli(repositoryExecutor(), orca = orca).run(listOf("orca", "sync", "TASK-1"))
+
+        assertEquals(1, exitCode)
+        assertEquals("shogun: Orca isn't running, so its board wasn't updated\n", err.toString())
+        assertTrue(orca.updates.isEmpty())
+        assertEquals(0, orca.starts)
+    }
+
+    @Test
+    fun `orca sync fails when an update fails and reports it in JSON`() {
+        val orca = FakeOrcaClient(
+            psRows = listOf(OrcaWorktree(merged, false, comment = "")),
+            updateFailures = mapOf(merged to WorktreeError.OrcaCommandFailed(listOf("orca"), "selector_not_found")),
+        )
+
+        val exitCode = cli(repositoryExecutor(), orca = orca).run(listOf("orca", "sync", "TASK-1", "--json"))
+
+        assertEquals(1, exitCode)
+        assertEquals("""{"orcaRunning":true,"updated":[],"failures":[{"path":"$merged","message":"selector_not_found"}]}""" + "\n", out.toString())
+        assertEquals("shogun: couldn't update $merged in Orca: selector_not_found\n", err.toString())
+    }
+
+    @Test
+    fun `orca sync in JSON says when Orca isn't running`() {
+        val exitCode = cli(repositoryExecutor(), orca = FakeOrcaClient(running = false)).run(listOf("orca", "sync", "--json"))
+
+        assertEquals(1, exitCode)
+        assertEquals("""{"orcaRunning":false,"updated":[],"failures":[]}""" + "\n", out.toString())
+    }
+
+    @Test
     fun `open in orca shows the worktree's running emulator and reports it`() {
         environmentStore.portsByAdminDirectory["$base/.git/worktrees/TASK-1"] = mapOf("emulator" to 5556)
         androidSdk.states["emulator-5556"] = EmulatorState.RUNNING

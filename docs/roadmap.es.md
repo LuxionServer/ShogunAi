@@ -116,7 +116,10 @@ Un spike comparó los dos: los hooks de repositorio de Orca (`orca.yaml`) pueden
 Por orden:
 
 - Lo que solo ofrece Orca:
-  - El tablero de Orca más allá de lo que ShogunAi ya mantiene al día (el estado, un comentario de resumen y los enlaces a la pull request o la issue de GitHub, mientras la app de escritorio está abierta o al abrir): sincronizar sin la app de escritorio, por ejemplo desde los hooks de Claude Code, estados de tablero personalizados y enlaces de Linear o GitLab.
+  - Estados de tablero personalizados en el tablero de Orca, más allá de las cuatro columnas por defecto que escribe ShogunAi.
+    Orca 1.4.274 acepta el id de un estado personalizado, pero su CLI no lista los estados configurados de un tablero.
+  - Enlaces de Linear y GitLab en el tablero de Orca.
+    Orca 1.4.274 los acepta, pero ShogunAi aún no tiene de dónde sacarlos.
   - Los worktrees de un grupo mostrados como hijos del espacio del agente del multirepo.
     Orca 1.4.243 acepta como padre de un worktree existente un espacio Git o de «Abrir como carpeta», pero no un folder workspace.
   - Un worktree con su emulador y su simulador en marcha a la vez mostrado en la vista de emuladores de Orca.

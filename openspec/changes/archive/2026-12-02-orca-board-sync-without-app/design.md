@@ -30,7 +30,7 @@ What Orca 1.4.274 offers, read from `orca worktree set --help` and `orca agent-c
 ### The hook starts `shogun orca sync <worktree>` in the background
 After `hook agent-state` records the state, when the session runs in a worktree of a repository (not a multirepo folder), the worktree isn't the main one, and Orca is installed (`OrcaClient.isInstalled()`, a lookup on the `PATH`, no process), it starts `shogun orca sync <worktree path>` in the background and returns. Every event syncs, SessionEnd included, since the agent leaving changes the state.
 
-The background launcher is a new port `BackgroundCommandLauncher { fun start(arguments: List<String>) }` in `domain/io`; `NotificationSetup` extends it, so `HostNotificationSetup.startInBackground` becomes its `start` and both features share one implementation. The CLI gets it as `notificationSetup` already is (`null` in tests unless a fake is given).
+The background launcher is a new port `BackgroundCommandLauncher { fun startInBackground(arguments: List<String>) }` in `domain/io`; `NotificationSetup` extends it, so `HostNotificationSetup` implements both and the two features share one implementation. The CLI gets it as `notificationSetup` already is (`null` in tests unless a fake is given).
 
 *Alternatives:* sync inside the hook (rejected: `orca worktree ps`, Git reads and up to 10 s of `gh` on every prompt would slow Claude Code); Claude Code's `async` hook option (rejected: it changes how `shogun hooks install` writes and compares every installed hook, and older Claude Code versions ignore it); a new hook entry (rejected: everyone would have to reinstall hooks).
 

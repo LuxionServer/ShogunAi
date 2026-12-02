@@ -115,11 +115,7 @@ import app.luxion.shogunai.domain.usecase.GitFailureCause
 import app.luxion.shogunai.domain.usecase.resolveWorktreeTarget
 import app.luxion.shogunai.domain.usecase.herdrDetail
 import app.luxion.shogunai.domain.usecase.ClaudeSessionNaming
-import app.luxion.shogunai.domain.usecase.orcaDetail
 import app.luxion.shogunai.domain.usecase.OrcaAgentRunner
-import app.luxion.shogunai.domain.usecase.OrcaSyncItem
-import app.luxion.shogunai.domain.usecase.OrcaWorktreeSync
-import app.luxion.shogunai.domain.usecase.worktreeActivity
 import app.luxion.shogunai.domain.usecase.ResourceAcquisition
 import app.luxion.shogunai.domain.usecase.classifyOrigin
 import app.luxion.shogunai.domain.usecase.formatEnvironment
@@ -296,6 +292,7 @@ class ShogunCli(
     private val acquireDesktopTurn = engine.acquireDesktopTurn
     private val releaseDesktopTurn = engine.releaseDesktopTurn
     private val readDesktopTurn = engine.readDesktopTurn
+    private val orcaBoard = OrcaBoardCommands(engine, workingDirectory, { out.line(it) }, { err.line(it) }, ::configFor, ::canonical, now, notificationSetup)
     private val buildTurn = BuildTurnCommands(engine, workingDirectory, { out.line(it) }, { err.line(it) }, readInput, ::worktreeTopLevel)
     private val physicalDevices = engine.physicalDeviceLedger
     private val readPhysicalDevices = engine.readPhysicalDevices
@@ -346,6 +343,7 @@ class ShogunCli(
             is CliCommand.Status -> status(command)
             is CliCommand.Base -> base(command)
             is OverlapCommand -> overlap(command)
+            is OrcaSyncCommand -> orcaBoard.run(command)
             is CliCommand.Clean -> clean(command)
             CliCommand.HookWorktreeCreate -> hookWorktreeCreate()
             CliCommand.HookWorktreeRemove -> hookWorktreeRemove()
@@ -1307,7 +1305,7 @@ class ShogunCli(
         }
         val opening = runnerFor(command).openWorktree(config, worktree, agent).getOrThrow()
         reportSkippedDevices(worktree.path, opening)
-        if (opening.runner == RunnerId.ORCA) syncWithOrca(worktree, config)
+        if (opening.runner == RunnerId.ORCA) orcaBoard.syncAfterOpen(worktree, config)
         if (command.json) printJson(openJson(worktree.path, worktree.branch, opening)) else out.line(openingLine(worktree.path, opening))
         return EXIT_OK
     }
@@ -1568,12 +1566,6 @@ class ShogunCli(
 
     private fun groupFailureReason(error: Throwable): String =
         if (error is WorktreeError.LocalFilesUnavailable) error.message else failureReason(error)
-
-    private fun failureReason(error: Throwable): String {
-        val gitOutput = (error as? WorktreeError.GitCommandFailed)?.errorOutput.orEmpty()
-        val line = gitOutput.ifBlank { error.message.orEmpty() }.lineSequence().firstOrNull { it.isNotBlank() }
-        return if (line == null) error::class.simpleName.orEmpty() else line.trim()
-    }
 
     private data class SimulatorCleanup(
         val byWorktree: Map<String, WorktreeSimulator> = emptyMap(),
@@ -2883,6 +2875,7 @@ class ShogunCli(
             }
             if (folder == null && event in DESKTOP_RELEASING_EVENTS) releaseDesktopTurn.ifHeldBy(sessionPath)
             notify(state)
+            if (folder == null) orcaBoard.startSync(owner!!.second)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -3091,28 +3084,7 @@ class ShogunCli(
 
     private suspend fun noteOutsideWorktreesRootAndSyncWithOrca(worktree: Worktree, config: ProjectConfig) {
         noteOutsideWorktreesRoot(worktree, config)
-        syncWithOrca(worktree, config)
-    }
-
-    private suspend fun syncWithOrca(worktree: Worktree, config: ProjectConfig) {
-        val failures = try {
-            val agents = engine.detectRunningAgents(config, listOf(worktree))
-                .getOrNull().orEmpty()[worktree.path].orEmpty()
-            val rows = orcaReader.lastRows() ?: return
-            val mainBranch = engine.project(config).resolveMainBranch().getOrNull()
-            val base = worktree.branch?.let(engine.project(config).resolveRecordedBases()::get) ?: mainBranch
-            val status = engine.readWorktreeStatus(worktree, mainBranch, base).getOrNull()
-            val item = OrcaSyncItem(worktree, status, agents, worktreeActivity(worktree, status, agents, now()))
-            OrcaWorktreeSync(orca, orcaWorkspaces, gitHub).sync(listOf(item), rows).map { it.error }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            listOf(error)
-        }
-        failures.forEach { error ->
-            val reason = if (error is WorktreeError) error.orcaDetail() else failureReason(error)
-            err.line("shogun: couldn't update ${worktree.path} in Orca: $reason")
-        }
+        orcaBoard.syncAfterOpen(worktree, config)
     }
 
     private suspend fun repositoryOfOrcaWorktree(path: String): String {
