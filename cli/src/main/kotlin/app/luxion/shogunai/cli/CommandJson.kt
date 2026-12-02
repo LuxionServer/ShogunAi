@@ -33,8 +33,8 @@ import app.luxion.shogunai.domain.model.ProvisionDrift
 import app.luxion.shogunai.domain.model.ProvisionDriftState
 import app.luxion.shogunai.domain.model.ProvisionMode
 import app.luxion.shogunai.domain.model.FlutterPubGet
-import app.luxion.shogunai.domain.model.FlutterPubGetFailure
 import app.luxion.shogunai.domain.model.NodeDependencies
+import app.luxion.shogunai.domain.model.PythonEnvironment
 import app.luxion.shogunai.domain.model.PodsPreparation
 import app.luxion.shogunai.domain.model.ProvisionedFile
 import app.luxion.shogunai.domain.model.RepositoryApprovalSubject
@@ -92,6 +92,7 @@ fun newJson(
     pods: PodsPreparation = PodsPreparation(),
     flutter: FlutterPubGet? = null,
     node: NodeDependencies? = null,
+    python: PythonEnvironment? = null,
 ): JsonObject = buildJsonObject {
     put("path", path)
     put("branch", branch)
@@ -103,33 +104,7 @@ fun newJson(
     put("pods", podsJson(pods))
     flutter?.let { put("flutter", flutterJson(it)) }
     node?.let { put("node", nodeJson(it)) }
-}
-
-fun flutterJson(pubGet: FlutterPubGet): JsonObject = buildJsonObject {
-    put(
-        "pubGet",
-        buildJsonObject {
-            when (pubGet) {
-                FlutterPubGet.Resolved -> put("status", "resolved")
-                is FlutterPubGet.Needed -> {
-                    put("status", "needed")
-                    put("reason", flutterPubGetReason(pubGet.reason))
-                }
-            }
-        },
-    )
-}
-
-fun flutterPubGetReason(failure: FlutterPubGetFailure): String = when (failure) {
-    is FlutterPubGetFailure.NotFound -> "${failure.executable} wasn't found"
-    is FlutterPubGetFailure.Exited ->
-        "exited with code ${failure.exitCode}" + failure.errorLines.takeIf { it.isNotEmpty() }?.joinToString(" | ", prefix = ": ").orEmpty()
-    is FlutterPubGetFailure.Unexpected -> failure.message
-}
-
-fun flutterPubGetLine(pubGet: FlutterPubGet): String = when (pubGet) {
-    FlutterPubGet.Resolved -> "flutter pub get: packages resolved"
-    is FlutterPubGet.Needed -> "flutter pub get needed: ${flutterPubGetReason(pubGet.reason)}"
+    python?.let { put("python", pythonJson(it)) }
 }
 
 fun podsJson(pods: PodsPreparation): JsonObject = buildJsonObject {
@@ -159,6 +134,7 @@ fun provisionJson(
     pods: PodsPreparation = PodsPreparation(),
     flutter: FlutterPubGet? = null,
     node: NodeDependencies? = null,
+    python: PythonEnvironment? = null,
 ): JsonObject = buildJsonObject {
     put("path", path)
     put("copied", strings(files.filter { it.mode == ProvisionMode.COPIED }.map { it.path }))
@@ -172,6 +148,7 @@ fun provisionJson(
     put("pods", podsJson(pods))
     flutter?.let { put("flutter", flutterJson(it)) }
     node?.let { put("node", nodeJson(it)) }
+    python?.let { put("python", pythonJson(it)) }
 }
 
 fun provisionCheckJson(path: String, drift: List<ProvisionDrift>): JsonObject = buildJsonObject {
@@ -218,6 +195,7 @@ fun trustJson(repository: String, subject: RepositoryApprovalSubject, approved: 
     put("envFile", subject.envFile)
     put("pools", trustPoolsJson(subject.pools))
     put("nodeInstall", subject.nodeInstall)
+    put("pythonInstall", subject.pythonInstall)
     put("approved", approved)
     put("changed", changed)
 }
@@ -444,6 +422,7 @@ val Stack.jsonLabel: String
         Stack.DOCKER_COMPOSE -> "docker-compose"
         Stack.FLUTTER -> "flutter"
         Stack.NODE -> "node"
+        Stack.PYTHON -> "python"
     }
 
 fun composeJson(projects: List<WorktreeComposeProject>, leftovers: List<ComposeResource> = emptyList()): JsonObject = buildJsonObject {

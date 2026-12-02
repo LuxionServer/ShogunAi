@@ -232,6 +232,9 @@ private fun spanishProviderFix(tool: ProviderToolId, problem: ProviderToolProble
         ProviderToolId.NODE, ProviderToolId.NPM -> "Instala Node.js, que incluye npm (https://nodejs.org), y comprueba que está en tu PATH."
         ProviderToolId.PNPM, ProviderToolId.YARN -> "Actívalo con Corepack (corepack enable) o instálalo, y comprueba que está en tu PATH."
         ProviderToolId.BUN -> "Instala bun (https://bun.sh) y comprueba que está en tu PATH."
+        ProviderToolId.PYTHON -> "Instala Python 3 (https://www.python.org/downloads/) y comprueba que está en tu PATH."
+        ProviderToolId.UV -> "Instala uv (https://docs.astral.sh/uv/getting-started/installation/) y comprueba que está en tu PATH."
+        ProviderToolId.POETRY -> "Instala Poetry (https://python-poetry.org/docs/#installation) y comprueba que está en tu PATH."
         ProviderToolId.PROVIDERS -> "Corrige el .shogunai.json del repositorio para que sea válido."
     }
 }

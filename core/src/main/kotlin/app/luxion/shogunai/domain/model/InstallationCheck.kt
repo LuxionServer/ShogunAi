@@ -35,6 +35,9 @@ enum class ProviderToolId(val id: String, val displayName: String, val provider:
     PNPM("pnpm", "pnpm", "node"),
     YARN("yarn", "Yarn", "node"),
     BUN("bun", "bun", "node"),
+    PYTHON("python", "Python", "python"),
+    UV("uv", "uv", "python"),
+    POETRY("poetry", "Poetry", "python"),
 }
 
 sealed interface ProviderToolProblem {

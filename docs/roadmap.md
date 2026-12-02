@@ -57,6 +57,7 @@ Status: **Started**.
 - **Docker Compose**: JVM backends get a Docker Compose project and ports per worktree, started and built with `shogun compose up`, and cleaned up with the volumes, networks and images removed worktrees leave behind.
 - **Flutter**: repositories get `flutter pub get` in every new worktree, with their Gradle build in `android/` handled by the Gradle and emulator providers.
 - **Node**: web and backend repositories get `node_modules` in every new worktree, cloned from the base when its lockfile matches or installed with npm, pnpm, Yarn or bun once the repository is approved.
+- **Python**: Python repositories get their own virtual environment in `.venv` in every new worktree, created with uv, Poetry or pip once the repository is approved.
 - **Stack detection**: the app and `shogun stacks` detect a repository's stack and suggest the providers that fit, and the `local.properties`, keystores and Firebase files to link into every worktree.
 - **Local files**: they can be linked, matched by patterns and kept in sync when the base folder loses files.
 
@@ -156,13 +157,18 @@ Provisioning and bounded resources for the stacks where a fresh worktree is furt
 
 Preparing worktrees of web and non-JVM backend repositories, which the Node provider started:
 
-- Python virtual environments per worktree (venv, uv, Poetry), created or cloned from the base like `node_modules`.
 - A database per worktree, so parallel agents don't share or overwrite each other's data.
 - Showing the size of the package managers' caches (npm, the pnpm store, Yarn and bun) next to the other shared caches.
 - Node follow-ups:
   - Independent Node projects in subfolders, each with its own lockfile, which today declare their installs as post-creation commands.
   - Cloning `node_modules` on Linux with reflinks where the file system supports them; today Linux and Windows always install.
   - Finding a Node or package manager installed with nvm or Volta from the desktop app started from Finder.
+- Python follow-ups:
+  - PDM, Pipenv, Hatch and conda, which today declare their installs as post-creation commands.
+  - Independent Python projects in subfolders, each with its own lockfile or requirements file.
+  - Showing the size of uv's, pip's and Poetry's caches next to the other shared caches.
+  - Cloning `.venv` from the base and rewriting its paths, if creating it with Poetry or pip proves too slow.
+  - Finding uv or a pyenv Python from the desktop app started from Finder.
 
 ### Every agent, not only Claude Code
 

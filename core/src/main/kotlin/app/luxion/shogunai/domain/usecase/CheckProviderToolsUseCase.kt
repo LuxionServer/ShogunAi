@@ -44,6 +44,7 @@ class CheckProviderToolsUseCase(
             if (providers.dockerCompose != null) add(ProviderToolId.DOCKER_COMPOSE to ::dockerCompose)
             if (providers.flutter != null) add(ProviderToolId.FLUTTER to { commandOnPath(flutterCommand(fileManager, repository).first()) })
             if (providers.node != null) nodeTools(fileManager, repository).forEach { add(it to { commandOnPath(it.id) }) }
+            if (providers.python != null) pythonTools(fileManager, repository).forEach { add(it to { commandOnPath(pythonToolCommand(it, os)) }) }
         }
         return tools.flatMap { (tool, locate) ->
             val located = locateGuarded(locate)

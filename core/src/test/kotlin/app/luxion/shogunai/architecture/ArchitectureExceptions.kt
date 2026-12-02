@@ -34,7 +34,6 @@ val FILE_LENGTH_CAPS: Map<String, Int> = mapOf(
     cli("CommandJson.kt") to 948,
     cli("ShogunCli.kt") to 3363,
     core("domain/model/WorktreeError.kt") to 456,
-    core("domain/usecase/WorktreeCreation.kt") to 440,
     desktop("AppContainer.kt") to 1076,
     desktop("main.kt") to 453,
     desktop("ui/machine/MachineResources.kt") to 992,

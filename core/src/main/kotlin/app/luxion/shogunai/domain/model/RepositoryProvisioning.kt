@@ -30,6 +30,7 @@ data class RepositoryProviders(
     val desktopApp: DesktopAppProvider? = null,
     val flutter: FlutterProvider? = null,
     val node: NodeProvider? = null,
+    val python: PythonProvider? = null,
 )
 
 data class GradleProvider(
@@ -53,6 +54,8 @@ data class DockerComposeProvider(val portVariables: List<String> = emptyList())
 data object FlutterProvider
 
 data object NodeProvider
+
+data object PythonProvider
 
 data class DesktopAppProvider(val module: String, val isolatedHome: Boolean = true)
 

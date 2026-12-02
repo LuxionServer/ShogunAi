@@ -147,6 +147,7 @@ private fun ProvidersEditor(viewModel: ProjectConfigViewModel, strings: Strings)
         }
         ProviderSwitch(strings.providerFlutter, draft.flutter, viewModel::setFlutterEnabled)
         ProviderSwitch(strings.providerNode, draft.node, viewModel::setNodeEnabled)
+        ProviderSwitch(strings.providerPython, draft.python, viewModel::setPythonEnabled)
         if (viewModel.showsApplePlatformProviders) {
             ProviderSwitch(strings.providerIosSimulator, draft.iosSimulator != null, viewModel::setIosSimulatorEnabled)
             draft.iosSimulator?.let { simulator ->
@@ -224,6 +225,7 @@ internal fun SuggestedProvider.label(strings: Strings): String = when (this) {
     SuggestedProvider.DOCKER_COMPOSE -> strings.providerDockerCompose
     SuggestedProvider.FLUTTER -> strings.providerFlutter
     SuggestedProvider.NODE -> strings.providerNode
+    SuggestedProvider.PYTHON -> strings.providerPython
 }
 
 @Composable

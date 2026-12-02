@@ -4,6 +4,7 @@ import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.model.FlutterProvider
 import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
 import app.luxion.shogunai.domain.FakeAndroidSdk
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeDerivedDataSource
@@ -554,6 +555,15 @@ class GuideCommandsTest {
         assertEquals(0, cli(declaring(RepositoryProviders(node = NodeProvider)), input = """{"cwd": "$linked"}""").run(listOf("hook", "session-start")), err.toString())
 
         assertTrue(out.contains("run `pnpm install` after `package.json` or `pnpm-lock.yaml` change"), out.toString())
+    }
+
+    @Test
+    fun `session-start of a python repository names its tool`() {
+        files.writeText("$linked/uv.lock", "version = 1")
+
+        assertEquals(0, cli(declaring(RepositoryProviders(python = PythonProvider)), input = """{"cwd": "$linked"}""").run(listOf("hook", "session-start")), err.toString())
+
+        assertTrue(out.contains("run `uv sync` after `pyproject.toml` or `uv.lock` change"), out.toString())
     }
 
     @Test
