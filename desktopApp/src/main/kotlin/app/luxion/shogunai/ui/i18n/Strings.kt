@@ -604,6 +604,7 @@ interface Strings : XcodeStrings {
     val approvalPoolsTitle: String
     fun approvalPool(name: String, max: Int): String
     val approvalNodeInstall: String
+    val approvalPythonInstall: String
     fun variablesAwaitingApproval(names: List<String>): String
     val templateInvalidCharacters: String
     val envFileInvalidCharacters: String
@@ -665,6 +666,7 @@ interface Strings : XcodeStrings {
     val providerDockerCompose: String
     val providerFlutter: String
     val providerNode: String
+    val providerPython: String
     val mavenMaxHeapLabel: String
     val composePortVariablesLabel: String
     val composePortVariablesHelp: String

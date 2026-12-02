@@ -1,6 +1,7 @@
 package app.luxion.shogunai.domain.io
 
 import app.luxion.shogunai.domain.executor.ShellCommandExecutor
+import app.luxion.shogunai.domain.model.HostOs
 
 data class EnginePorts(
     val executor: ShellCommandExecutor,
@@ -46,4 +47,5 @@ data class EnginePorts(
     val deviceLeases: PhysicalDeviceLeaseStore,
     val poolLeases: CustomPoolLeaseStore,
     val dyldCaches: DyldCacheSource = DyldCacheSource.NONE,
+    val hostOs: HostOs = HostOs.MACOS,
 )

@@ -30,6 +30,7 @@ class ModelPredicatesTest {
             dockerCompose = DockerComposeProvider(),
             flutter = FlutterProvider,
             node = NodeProvider,
+            python = PythonProvider,
         )
 
         SuggestedProvider.entries.forEach { provider ->

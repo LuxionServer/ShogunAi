@@ -7,6 +7,7 @@ import app.luxion.shogunai.domain.io.RepositoryProvisioningSource
 import app.luxion.shogunai.domain.model.FlutterPubGet
 import app.luxion.shogunai.domain.model.NodeDependencies
 import app.luxion.shogunai.domain.model.PodsPreparation
+import app.luxion.shogunai.domain.model.PythonEnvironment
 import app.luxion.shogunai.domain.model.WorktreeEnvironment
 import app.luxion.shogunai.domain.model.WorktreeError
 import app.luxion.shogunai.domain.model.joinPath
@@ -16,6 +17,7 @@ data class PreparedWorktree(
     val pods: PodsPreparation = PodsPreparation(),
     val flutter: FlutterPubGet? = null,
     val node: NodeDependencies? = null,
+    val python: PythonEnvironment? = null,
 )
 
 fun interface WorktreeEnvironmentPreparer {
@@ -32,6 +34,7 @@ class PrepareWorktreeEnvironmentUseCase(
     private val pods: CocoaPodsPreparer = CocoaPodsPreparer.NONE,
     private val flutterPackages: FlutterPackagesPreparer = FlutterPackagesPreparer.NONE,
     private val nodeDependencies: NodeDependenciesPreparer = NodeDependenciesPreparer.NONE,
+    private val pythonEnvironment: PythonEnvironmentPreparer = PythonEnvironmentPreparer.NONE,
 ) : WorktreeEnvironmentPreparer {
 
     override suspend fun prepare(repositoryPath: String, worktreePath: String): PreparedWorktree {
@@ -41,6 +44,7 @@ class PrepareWorktreeEnvironmentUseCase(
             pods = pods.prepare(repositoryPath, worktreePath),
             flutter = flutterPackages.prepare(repositoryPath, worktreePath),
             node = nodeDependencies.prepare(repositoryPath, worktreePath, environment.declarationApproved),
+            python = pythonEnvironment.prepare(repositoryPath, worktreePath, environment.declarationApproved),
         )
     }
 }

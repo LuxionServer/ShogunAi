@@ -68,6 +68,7 @@ fun hostEnginePorts(
         deviceLeases = NioPhysicalDeviceLeaseStore(files.folder),
         poolLeases = NioCustomPoolLeaseStore(files.folder),
         dyldCaches = MacDyldCacheSource(executor),
+        hostOs = environment.os,
     )
 }
 

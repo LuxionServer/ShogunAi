@@ -159,6 +159,9 @@ fun ApprovalSubjectLines(subject: RepositoryApprovalSubject, strings: Strings) {
     if (subject.nodeInstall) {
         Text(strings.approvalNodeInstall, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = Spacing.xs))
     }
+    if (subject.pythonInstall) {
+        Text(strings.approvalPythonInstall, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = Spacing.xs))
+    }
 }
 
 @Composable
