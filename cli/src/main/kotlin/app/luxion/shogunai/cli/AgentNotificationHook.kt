@@ -21,6 +21,7 @@ class AgentNotificationHook(
     private val isClaudeAlive: (Long) -> Boolean,
     private val now: () -> Long,
     private val sameDirectory: (String, String) -> Boolean,
+    private val hasBackgroundShells: suspend (Long) -> Boolean,
 ) {
 
     fun before(owner: Pair<String, Worktree>?, sessionId: String): (AgentState?) -> Unit {
@@ -63,6 +64,7 @@ class AgentNotificationHook(
             language = setup.language::load,
             appRunning = appLock::isHeldByAnyInstance,
             now = now,
+            hasBackgroundShells = hasBackgroundShells,
         )
 
     private companion object {

@@ -530,7 +530,7 @@ class WorktreeBoardTest {
     @Test
     fun `active counts the working agents while nothing waits for the user`() = runTest(dispatcher) {
         agentResult = Result.success(
-            mapOf("/home/dev/projects/api-TASK-12" to listOf(RunningAgent("claude", AgentState.WORKING), RunningAgent("codex"))),
+            mapOf("/home/dev/projects/api-TASK-12" to listOf(RunningAgent("claude", AgentState.WORKING), RunningAgent("codex"), RunningAgent("gemini", AgentState.BACKGROUND))),
         )
         repositories = listOf(api)
         val board = board()
@@ -542,7 +542,7 @@ class WorktreeBoardTest {
 
         assertTrue(board.isNothingWaiting)
         assertFalse(board.isListEmpty)
-        assertEquals(2, board.workingAgentCount)
+        assertEquals(3, board.workingAgentCount)
     }
 
     @Test

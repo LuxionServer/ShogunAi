@@ -209,4 +209,40 @@ class AgentNotificationTrackerTest {
         assertEquals(AgentState.WORKING, changed.state.known[AgentKey(login.worktreePath, "claude")])
         assertNull(changed.nextCheckAtMillis)
     }
+
+    @Test
+    fun `a turn that ends with a background command doesn't arm the grace period`() {
+        val background = step(working(), 1_000, agent(AgentState.BACKGROUND))
+        val later = step(background.state, 1_000 + grace * 2, agent(AgentState.BACKGROUND))
+
+        assertTrue(background.state.pendingSince.isEmpty())
+        assertNull(background.nextCheckAtMillis)
+        assertNull(later.notification)
+    }
+
+    @Test
+    fun `an agent in background that becomes done or blocked notifies after the grace period`() {
+        listOf(AgentState.DONE, AgentState.BLOCKED).forEach { stopped ->
+            val inBackground = step(TrackerState(), 0, agent(AgentState.BACKGROUND)).state
+            val changed = step(inBackground, 1_000, agent(stopped))
+            val confirmed = step(changed.state, 1_000 + grace, agent(stopped))
+
+            assertEquals(1_000 + grace, changed.nextCheckAtMillis)
+            assertEquals(listOf(NotificationItem(login, "Claude", stopped)), confirmed.notification?.items)
+        }
+    }
+
+    @Test
+    fun `an agent found in background when the grace period ends is dropped silently`() {
+        val changed = step(working(), 1_000, agent(AgentState.DONE))
+        val background = step(changed.state, 1_000 + grace, agent(AgentState.BACKGROUND))
+
+        assertNull(background.notification)
+        assertTrue(background.state.pendingSince.isEmpty())
+    }
+
+    @Test
+    fun `running in background is never a state to notify`() {
+        assertEquals(false, NotificationPreferences(blocked = true, done = true).allows(AgentState.BACKGROUND))
+    }
 }

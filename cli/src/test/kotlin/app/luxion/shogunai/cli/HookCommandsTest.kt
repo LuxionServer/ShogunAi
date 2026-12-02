@@ -958,6 +958,29 @@ class HookCommandsTest {
     }
 
     @Test
+    fun `agent-state schedules a notification when an agent in background stops`() {
+        val setup = FakeNotificationSetup().also { it.preferences.stored = NotificationPreferences(blocked = true, done = true) }
+
+        runNotifyingState("Stop", AgentState.BACKGROUND, setup)
+
+        assertEquals(listOf(listOf("hook", "notify-pending")), setup.started)
+    }
+
+    @Test
+    fun `notify-pending leaves a done session with a background shell silent and marks it`() {
+        val setup = FakeNotificationSetup().also { it.preferences.stored = NotificationPreferences(blocked = true, done = true) }
+        val store = FakeAgentSessionStore().apply { write(linkedPath, AgentSessionRecord("963d9441", "claude", AgentState.DONE, 0, null, 4242L)) }
+        setup.stored += PendingSession("963d9441", NotifiedWorktree(project.id, project.name, linkedPath, "feature/TASK-7"), 0)
+        val shell = "4242 /bin/zsh -c source /home/dev/.claude/shell-snapshots/snapshot-zsh-1-a.sh && eval './gradlew test' < /dev/null\n"
+        val executor = Executor(porcelain()) { command -> CommandResult(command, 0, shell, "").takeIf { command.last() == "ppid=,command=" } }
+
+        cli(executor, "", sessionStore = store, notificationSetup = setup, claudeAlive = { it == 4242L }).run(listOf("hook", "notify-pending"))
+
+        assertTrue(setup.notifier.shown.isEmpty())
+        assertEquals(AgentState.BACKGROUND, store.records[linkedPath]?.single()?.state)
+    }
+
+    @Test
     fun `a detached worktree is named after its folder`() {
         val setup = FakeNotificationSetup()
         val store = FakeAgentSessionStore().apply { write(linkedPath, AgentSessionRecord("963d9441", "claude", AgentState.WORKING, 0, transcript, 4242L)) }

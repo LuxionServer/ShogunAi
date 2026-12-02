@@ -21,6 +21,8 @@ import app.luxion.shogunai.domain.model.approvalSubject
 import app.luxion.shogunai.domain.model.ANDROID_SERIAL
 import app.luxion.shogunai.domain.model.AgentSessionRecord
 import app.luxion.shogunai.domain.model.AgentState
+import app.luxion.shogunai.domain.usecase.ClaudeBackgroundShells
+import app.luxion.shogunai.domain.usecase.keepsWorktreeInUse
 import app.luxion.shogunai.domain.model.DerivedDataQuota
 import app.luxion.shogunai.domain.model.DerivedDataQuotaMode
 import app.luxion.shogunai.domain.model.DerivedDataTrim
@@ -251,7 +253,7 @@ class ShogunCli(
     private val gitHub = ports.gitHub
     private val orcaWorkspaces = ports.orcaWorkspaces
     private val sessionStore = ports.agentSessions
-    private val notificationHook by lazy { AgentNotificationHook(notificationSetup, sessionStore, herdr, projectRepository, appLock, isClaudeProcessAlive, { now().toEpochMilli() }, ::sameDirectory) }
+    private val notificationHook by lazy { AgentNotificationHook(notificationSetup, sessionStore, herdr, projectRepository, appLock, isClaudeProcessAlive, { now().toEpochMilli() }, ::sameDirectory, ClaudeBackgroundShells(executor)::hasAny) }
     private val claudeSessions = ports.claudeSessions
     private val mavenDaemonSource = ports.mavenDaemons
     private val composeSource = ports.composeProjects
@@ -2552,7 +2554,7 @@ class ShogunCli(
 
     private suspend fun activeWorktrees(searches: List<AgentSearch>): Set<String> {
         val agents = DetectRunningAgentsUseCase(executor, herdr, sessionStore, orca = orcaReader)(searches).getOrNull().orEmpty()
-        return agents.filterValues { running -> running.any { it.state == AgentState.WORKING || it.state == AgentState.BLOCKED } }.keys
+        return agents.filterValues { running -> running.any { it.keepsWorktreeInUse } }.keys
     }
 
     private suspend fun xcodeTrim(command: CliCommand.XcodeTrim): Int {

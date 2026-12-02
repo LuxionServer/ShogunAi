@@ -188,4 +188,90 @@ class PendingAgentNotificationsTest {
         assertTrue(stored.isEmpty())
         assertTrue(notifier.shown.isEmpty())
     }
+
+    private var backgroundPids = setOf<Long>()
+    private var onBackgroundCheck: () -> Unit = {}
+
+    private val withShells = PendingAgentNotifications(
+        store = store,
+        sessions = sessions,
+        sessionState = { it.state },
+        herdrAgents = { herdr },
+        runners = runners,
+        notifier = notifier,
+        images = NoNotificationImages,
+        preferences = { NotificationPreferences(blocked = true, done = true) },
+        language = { AppLanguage.ENGLISH },
+        appRunning = { appRunning },
+        now = { clock },
+        hasBackgroundShells = { pid -> onBackgroundCheck(); pid in backgroundPids },
+    )
+
+    @Test
+    fun `a change from in background to blocked or done is scheduled`() {
+        assertTrue(pending.shouldSchedule(AgentState.BACKGROUND, AgentState.DONE))
+        assertTrue(pending.shouldSchedule(AgentState.BACKGROUND, AgentState.BLOCKED))
+        assertFalse(pending.shouldSchedule(AgentState.DONE, AgentState.DONE))
+    }
+
+    @Test
+    fun `a done session with a background shell is not notified and is marked as in background`() = runTest {
+        backgroundPids = setOf(10)
+        record(login, "s1", AgentState.DONE)
+        withShells.schedule("s1", login)
+        clock += grace
+
+        assertNull(withShells.notifyDue())
+
+        assertTrue(notifier.shown.isEmpty())
+        assertTrue(stored.isEmpty())
+        assertEquals(AgentState.BACKGROUND, sessions.list(login.worktreePath).single().state)
+        assertEquals(1_000L, sessions.list(login.worktreePath).single().updatedAt)
+    }
+
+    @Test
+    fun `a session written again during the check keeps its new record`() = runTest {
+        backgroundPids = setOf(10)
+        record(login, "s1", AgentState.DONE)
+        withShells.schedule("s1", login)
+        clock += grace
+        onBackgroundCheck = { record(login, "s1", AgentState.WORKING) }
+
+        withShells.notifyDue()
+
+        assertEquals(AgentState.WORKING, sessions.list(login.worktreePath).single().state)
+        assertTrue(notifier.shown.isEmpty())
+    }
+
+    @Test
+    fun `blocked sessions, sessions without background shells and sessions without a pid are notified`() = runTest {
+        backgroundPids = setOf(10)
+        record(login, "s1", AgentState.BLOCKED)
+        sessions.write(search.worktreePath, AgentSessionRecord("s2", "claude", AgentState.DONE, clock, pid = null))
+        sessions.write(search.worktreePath, AgentSessionRecord("s3", "claude", AgentState.DONE, clock, pid = 11))
+        listOf("s1" to login, "s2" to search, "s3" to search).forEach { (id, worktree) -> withShells.schedule(id, worktree) }
+        clock += grace
+
+        withShells.notifyDue()
+
+        assertEquals("1 agent needs you, 2 are done", notifier.shown.single().title)
+    }
+
+    @Test
+    fun `a session whose state can't be read is not checked for background shells`() = runTest {
+        var checked = false
+        val unreadable = PendingAgentNotifications(
+            store, sessions, { null }, { herdr }, runners, notifier, NoNotificationImages,
+            { NotificationPreferences(blocked = true, done = true) }, { AppLanguage.ENGLISH }, { appRunning }, { clock },
+            hasBackgroundShells = { checked = true; true },
+        )
+        record(login, "s1", AgentState.DONE)
+        unreadable.schedule("s1", login)
+        clock += grace
+
+        unreadable.notifyDue()
+
+        assertFalse(checked)
+        assertTrue(notifier.shown.isEmpty())
+    }
 }

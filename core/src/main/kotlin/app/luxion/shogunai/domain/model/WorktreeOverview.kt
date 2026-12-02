@@ -2,7 +2,7 @@ package app.luxion.shogunai.domain.model
 
 enum class WorktreeOrigin { SHOGUNAI, CLAUDE_CODE, HERDR, ORCA, OTHER }
 
-enum class AgentState { WORKING, BLOCKED, DONE, IDLE }
+enum class AgentState { WORKING, BLOCKED, DONE, IDLE, BACKGROUND }
 
 enum class AgentStateSource { HERDR, ORCA, CLAUDE_CODE }
 
@@ -14,7 +14,10 @@ data class RunningAgent(
     val sessions: List<ClaudeSessionRef> = emptyList(),
     val activity: AgentActivity? = null,
     val focusedInRunner: Boolean = false,
+    val backgroundShells: List<BackgroundShell> = emptyList(),
 )
+
+data class BackgroundShell(val command: String?)
 
 data class AgentTool(val name: String, val input: String? = null)
 

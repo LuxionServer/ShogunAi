@@ -11,6 +11,7 @@ import app.luxion.shogunai.domain.model.TrackerStep
 
 object AgentNotificationTracker {
     const val GRACE_MILLIS = 8_000L
+    private val ACTIVE_STATES = setOf(AgentState.WORKING, AgentState.BACKGROUND)
 
     fun advance(
         state: TrackerState,
@@ -26,7 +27,7 @@ object AgentNotificationTracker {
             val since = state.pendingSince[agent.key]
             when {
                 since != null && agent.isStopped() -> if (nowMillis >= since + GRACE_MILLIS) confirmed += agent else pending[agent.key] = since
-                since == null && agent.isStopped() && state.known[agent.key] == AgentState.WORKING -> pending[agent.key] = nowMillis
+                since == null && agent.isStopped() && state.known[agent.key] in ACTIVE_STATES -> pending[agent.key] = nowMillis
             }
         }
         val known = state.known.filterKeys { it.worktreePath !in scope } +

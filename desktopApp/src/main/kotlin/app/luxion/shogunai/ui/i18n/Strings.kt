@@ -222,6 +222,7 @@ interface Strings : XcodeStrings {
     fun agentLabel(name: String, phase: AgentPhase): String = "$name · ${agentPhaseName(phase)}"
     fun agentPhaseName(phase: AgentPhase): String
     fun agentStateSource(source: AgentStateSource?): String
+    val backgroundStateSource: String
     fun agentInRunner(runner: RunnerId): String
     val clickToFocus: String
     fun agentsUpdated(relative: String): String

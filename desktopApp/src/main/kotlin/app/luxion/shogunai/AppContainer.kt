@@ -38,7 +38,7 @@ import app.luxion.shogunai.domain.model.ResourceSettings
 import app.luxion.shogunai.domain.usecase.DeviceStart
 import app.luxion.shogunai.domain.usecase.GradleTrim
 import app.luxion.shogunai.domain.usecase.AgentSearch
-import app.luxion.shogunai.domain.model.AgentState
+import app.luxion.shogunai.domain.usecase.keepsWorktreeInUse
 import app.luxion.shogunai.domain.model.DerivedDataTrim
 import app.luxion.shogunai.domain.model.SwiftBuildDeletion
 import app.luxion.shogunai.ui.machine.MachineProject
@@ -541,7 +541,7 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
 
     private suspend fun activeWorktrees(searches: List<AgentSearch>): Set<String> {
         val agents = detectRunningAgents(searches).getOrNull().orEmpty()
-        return agents.filterValues { running -> running.any { it.state == AgentState.WORKING || it.state == AgentState.BLOCKED } }.keys
+        return agents.filterValues { running -> running.any { it.keepsWorktreeInUse } }.keys
     }
 
     val repositoryApproval = DialogRepositoryApproval()
