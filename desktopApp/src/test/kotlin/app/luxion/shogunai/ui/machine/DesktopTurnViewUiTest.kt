@@ -18,14 +18,18 @@ import app.luxion.shogunai.domain.model.ResourceSettings
 import app.luxion.shogunai.domain.model.WaitTicket
 import app.luxion.shogunai.domain.model.Worktree
 import app.luxion.shogunai.domain.model.toLocalClockTime
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopTurnViewUiTest {
@@ -99,6 +103,31 @@ class DesktopTurnViewUiTest {
         runBlocking { watch.refresh() }
 
         waitUntil { onAllNodesWithText("Nobody holds the desktop.").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `a release in progress replaces the release action`() = runComposeUiTest {
+        val release = CompletableDeferred<Result<DesktopTurnRelease>>()
+        val slowWatch = DesktopTurnWatch(read = { Result.success(turn) }, forceRelease = { release.await() })
+        runBlocking { slowWatch.refresh() }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val machine = MachineResources(
+            scope = scope,
+            useCases = unusedMachineUseCases(),
+            projects = { listOf(MachineProject(project, listOf(Worktree(holderPath, "feature/TASK-1")), emptySet())) },
+            pathExists = { true },
+            desktopTurn = slowWatch,
+        )
+        setContent { MaterialTheme { DesktopTurnView(machine) { _, _ -> } } }
+        slowWatch.requestRelease()
+        scope.launch { slowWatch.confirmRelease() }
+        waitForIdle()
+
+        assertTrue(slowWatch.isReleasing)
+        assertTrue(onAllNodesWithText("Release").fetchSemanticsNodes().isEmpty())
+        release.complete(Result.success(DesktopTurnRelease.NobodyHolds))
+        waitUntil { !slowWatch.isReleasing }
+        scope.cancel()
     }
 
     private fun unusedMachineUseCases(): MachineUseCases {

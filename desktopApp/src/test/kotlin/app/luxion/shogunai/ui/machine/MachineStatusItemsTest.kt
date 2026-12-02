@@ -192,4 +192,70 @@ class MachineStatusItemsTest {
         assertNotEquals(EnglishStrings.notMeasuredYet, SpanishStrings.notMeasuredYet)
         assertNotEquals(EnglishStrings.overQuota, SpanishStrings.overQuota)
     }
+
+    @Test
+    fun `every resource has a status name and a figure`() {
+        val shown = items(MachineResource.entries, MachineResource.entries.associateWith { MachineSummary(2) })
+
+        assertEquals(
+            listOf("Desktop", "Devices", "Gradle", "Emulators", "Simulators", "DerivedData", "Maven", "Compose"),
+            shown.map { it.name },
+        )
+        assertEquals(
+            listOf(EnglishStrings.desktopTurnSummary(null, 2), "2", "2", "2", "2", null, "2", "2"),
+            shown.map { it.figure },
+        )
+    }
+
+    @Test
+    fun `a pool without a limit shows its count and derived data shows its size against its quota`() {
+        val shown = items(
+            listOf(MachineResource.GRADLE_DAEMONS, MachineResource.XCODE_DERIVED_DATA),
+            mapOf(
+                MachineResource.GRADLE_DAEMONS to MachineSummary(4, poolInUse = 2),
+                MachineResource.XCODE_DERIVED_DATA to MachineSummary(1, bytes = gigabyte, quotaBytes = 2 * gigabyte),
+            ),
+        )
+
+        assertEquals(listOf("4", "1.0 GB / 2.0 GB"), shown.map { it.figure })
+        assertEquals(listOf(null, null), shown.map { it.attention })
+        assertNull(items(listOf(MachineResource.XCODE_DERIVED_DATA), mapOf(MachineResource.XCODE_DERIVED_DATA to MachineSummary(1, bytes = 5, calculating = true))).single().figure)
+    }
+
+    @Test
+    fun `usage over a limit only warns for pools without running builds`() {
+        val over = MachineSummary(5, poolInUse = 5, poolLimit = 2)
+        val shown = items(
+            listOf(MachineResource.ANDROID_EMULATORS, MachineResource.IOS_SIMULATORS, MachineResource.MAVEN_DAEMONS),
+            mapOf(
+                MachineResource.ANDROID_EMULATORS to over.copy(poolHeldByBuilds = true),
+                MachineResource.IOS_SIMULATORS to over.copy(poolLimit = null),
+                MachineResource.MAVEN_DAEMONS to over,
+            ),
+        )
+
+        assertEquals(listOf(null, null, null), shown.map { it.attention })
+    }
+
+    @Test
+    fun `derived data only warns when its measured size is over a quota`() {
+        val derived = MachineResource.XCODE_DERIVED_DATA
+        val cases = listOf(
+            MachineSummary(1, bytes = 9, quotaBytes = 5, calculating = true),
+            MachineSummary(1, quotaBytes = 5),
+            MachineSummary(1, bytes = 9),
+            MachineSummary(1, bytes = 5, quotaBytes = 5),
+        )
+
+        assertEquals(List(cases.size) { null }, cases.map { items(listOf(derived), mapOf(derived to it)).single().attention })
+    }
+
+    @Test
+    fun `a failure with no summary shows only its reason, and a summary still calculating is not measured yet`() {
+        val failed = items(listOf(MachineResource.GRADLE_DAEMONS), failures = mapOf(MachineResource.GRADLE_DAEMONS to IllegalStateException("jps failed"))).single()
+        val calculating = items(listOf(MachineResource.GRADLE_DAEMONS), mapOf(MachineResource.GRADLE_DAEMONS to MachineSummary(1, calculating = true))).single()
+
+        assertTrue(EnglishStrings.notMeasuredYet !in failed.summary)
+        assertEquals(EnglishStrings.notMeasuredYet, calculating.summary)
+    }
 }

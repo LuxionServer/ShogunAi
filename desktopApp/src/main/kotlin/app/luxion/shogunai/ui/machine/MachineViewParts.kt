@@ -56,6 +56,15 @@ fun MachineViewFrame(title: String, content: @Composable ColumnScope.() -> Unit)
 }
 
 @Composable
+fun <T> MachineLoadContent(state: MachineLoad<T>, unavailable: @Composable () -> Unit, loaded: @Composable (T) -> Unit) {
+    when (state) {
+        MachineLoad.Loading -> InlineProgress()
+        MachineLoad.Unavailable -> unavailable()
+        is MachineLoad.Loaded -> loaded(state.value)
+    }
+}
+
+@Composable
 fun PoolUsageSection(machine: MachineResources, resource: MachineResource) {
     val strings = LocalStrings.current
     val usage = machine.poolOf(resource)

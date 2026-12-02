@@ -80,7 +80,7 @@ class PhysicalDevicesWatch(
         devices.mapNotNull { it.holder }.filter { samePath(it.lease.worktreePath, worktreePath) }.sortedBy { it.lease.platform }
 
     fun waitsOf(worktreePath: String): List<DeviceWaitPlace> = DevicePlatform.entries.mapNotNull { platform ->
-        val queue = state?.waiting?.get(platform).orEmpty()
+        val queue = waiting(platform)
         val index = queue.indexOfFirst { samePath(it.worktreePath, worktreePath) }
         if (index < 0) null else DeviceWaitPlace(platform, index + 1, queue[index])
     }
@@ -90,7 +90,7 @@ class PhysicalDevicesWatch(
         return state?.losses.orEmpty().filter { samePath(it.worktreePath, worktreePath) && it.platform !in held }
     }
 
-    fun waiting(platform: DevicePlatform): List<WaitTicket> = state?.waiting?.get(platform).orEmpty()
+    fun waiting(platform: DevicePlatform): List<WaitTicket> = state?.waiting.orEmpty()[platform].orEmpty()
 
     fun request(action: PendingDeviceAction) {
         pending = action
@@ -139,6 +139,6 @@ class PhysicalDevicesWatch(
 
     companion object {
         val NONE: PhysicalDevicesWatch
-            get() = PhysicalDevicesWatch(read = { Result.failure(IllegalStateException("no physical devices")) }, actions = PhysicalDeviceActions.NONE, shouldRead = { false })
+            get() = PhysicalDevicesWatch(read = { Result.failure(IllegalStateException("no physical devices")) }, actions = PhysicalDeviceActions.NONE, shouldRead = { true })
     }
 }

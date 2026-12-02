@@ -255,10 +255,10 @@ kover {
         }
         verify {
             rule("desktop app lines") {
-                minBound(96, CoverageUnit.LINE)
+                minBound(97, CoverageUnit.LINE)
             }
             rule("desktop app branches") {
-                minBound(90, CoverageUnit.BRANCH)
+                minBound(95, CoverageUnit.BRANCH)
             }
         }
     }

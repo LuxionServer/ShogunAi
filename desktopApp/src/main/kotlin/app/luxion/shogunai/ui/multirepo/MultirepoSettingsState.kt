@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.luxion.shogunai.domain.model.DEFAULT_WORKSPACE_ALIAS
 import app.luxion.shogunai.domain.model.InvalidEnvironmentTemplate
 import app.luxion.shogunai.domain.model.Multirepo
+import app.luxion.shogunai.domain.model.MultirepoRepository
 import app.luxion.shogunai.domain.model.RepositoryConfigIssue
 import app.luxion.shogunai.domain.model.isValidMultirepoAlias
 import app.luxion.shogunai.domain.model.parseSharedEnvironmentVariable
@@ -63,10 +64,10 @@ class MultirepoSettingsState(
         get() = multirepo?.approved == false
 
     val canReturnWorkspaceToDetection: Boolean
-        get() = hasWorkspaceSection && multirepo?.declaration?.workspace != null
+        get() = multirepo?.let { hasWorkspaceSection && it.declaration.workspace != null } == true
 
     val sharedVariablesProblem: String?
-        get() = multirepo?.declaration?.env?.problems?.firstOrNull()
+        get() = multirepo?.let { it.declaration.env?.problems }?.firstOrNull()
 
     fun sharedVariableIssue(draft: SharedVariableDraft): RepositoryConfigIssue? {
         val earlier = sharedVariables.takeWhile { it.id != draft.id }
@@ -110,13 +111,13 @@ class MultirepoSettingsState(
     fun reload() {
         val read = setup.read(folder)
         multirepo = read
-        defaults = read?.defaultRepos?.toSet().orEmpty()
+        defaults = read?.defaultRepos.orEmpty().toSet()
         workspaceDeclared = read?.workspaceDeclared == true
-        workspaceAlias = read?.workspaceRepository?.alias ?: read?.declaration?.workspace?.alias ?: DEFAULT_WORKSPACE_ALIAS
-        workspaceOff = read?.declaration?.workspace?.enabled == false
-        name = read?.declaration?.name.orEmpty()
+        workspaceAlias = read?.shownWorkspaceAlias() ?: DEFAULT_WORKSPACE_ALIAS
+        workspaceOff = read?.let { it.declaration.workspace?.enabled } == false
+        name = read?.let { it.declaration.name }.orEmpty()
         worktreesRoot = read?.worktreesRoot.orEmpty()
-        agent = read?.agent?.let(AgentDraft::from) ?: AgentDraft()
+        agent = if (read == null) AgentDraft() else AgentDraft.from(read.agent)
         sharedVariables = read?.sharedTemplates.orEmpty().map { (alias, name, template) -> SharedVariableDraft(nextSharedVariableId++, alias, name, template) }
     }
 
@@ -141,10 +142,15 @@ class MultirepoSettingsState(
 
     fun returnWorkspaceToDetection() = run { multirepo?.let { setup.detectWorkspace(it).getOrThrow() } }
 
+    private fun Multirepo.shownWorkspaceAlias(): String? {
+        val repository = workspaceRepository ?: return declaration.workspace?.alias
+        return repository.alias
+    }
+
     private fun workspaceChanged(current: Multirepo): Boolean {
         if (!hasWorkspaceSection) return false
         return workspaceDeclared != current.workspaceDeclared ||
-            (workspaceDeclared && workspaceAlias != current.workspaceRepository?.alias)
+            (workspaceDeclared && MultirepoRepository(workspaceAlias, current.folder) != current.workspaceRepository)
     }
 
     fun save() {

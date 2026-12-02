@@ -31,10 +31,8 @@ fun MavenDaemonsView(machine: MachineResources, onOpenWorktree: (String, String)
     val strings = LocalStrings.current
     MachineViewFrame(strings.mavenDaemonsTitle) {
         MachineErrorNotice(machine.error, machine::dismissError, machine.errorRetry?.let { { machine.retryError() } })
-        when (val state = machine.mavenDaemons) {
-            MachineLoad.Loading -> InlineProgress()
-            MachineLoad.Unavailable -> MachineSecondaryText(strings.mavenDaemonsUnavailable)
-            is MachineLoad.Loaded -> LoadedMavenDaemons(state.value, machine, onOpenWorktree)
+        MachineLoadContent(machine.mavenDaemons, unavailable = { MachineSecondaryText(strings.mavenDaemonsUnavailable) }) { daemons ->
+            LoadedMavenDaemons(daemons, machine, onOpenWorktree)
         }
         machine.mavenDaemonStopReport?.let { report ->
             MavenDaemonStopMessage(report, onDismiss = machine::dismissMavenDaemonStopReport)

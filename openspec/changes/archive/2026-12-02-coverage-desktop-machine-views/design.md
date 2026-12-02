@@ -55,15 +55,39 @@ Alternative considered: driving the views through the end-to-end tests with the 
 
 As in the earlier coverage changes, a branch the compiler generates but no input reaches is not excluded: the code is rewritten in an equivalent form whose branches all run, with the tests of both sides running. Each rewrite is listed here as it is made.
 
-`MachineResources.kt` is at its file length cap (992 lines), which is never raised: a rewrite there must not make the file longer, and code moved out goes to a file of its own.
+`MachineResources.kt` was at its file length cap (992 lines), which is never raised. The rewrites there made it shorter (980 lines), and its cap in `ArchitectureExceptions.kt` goes down to match. The rewrites made:
+
+- `MachineResources` read Compose projects into a separate `composeFailure` field that a failed read always set, so the summary's fallback for no projects and no failure was never reached. `readComposeProjects` returns a `Result` and the field is gone.
+- `MachineResources`' Compose, emulator and simulator loads filtered projects on `worktrees != null` and then read `worktrees.orEmpty()`; a `withWorktrees(resource)` helper returns them non-null. The emulator summary only runs for a project that declares emulators, where the running emulators' result is never `null`, so `record` takes a non-null `Result`; `loadEmulators` checks `isFailure` and uses `getOrThrow`.
+- `MachineResources.recordTrim` checked that the Gradle notice is a trim notice, but Gradle notices are only trim notices, so it looks the notice up by resource only.
+- `(load as? Loaded)?.value?…` chains on values never `null` once loaded (derived data orphans, usage, summary and quota; Compose projects; owned emulators) became a private `MachineLoad.loaded` extension.
+- `MachineResources.projectName` and `runDeviceAction`, `MachineLabels`' emulator and simulator labels, `MachineStatusItems`' measured summary and `PhysicalDevicesWatch.waiting` chained safe calls or elvis operators on values that are never `null` (a project's name and config, a serial, a simulator's name, a summary's text, the waiting map); they became one safe call or an `if`.
+- `PhysicalDevicesWatch.NONE` never read: its `shouldRead` is now `{ true }`, which gives the same result, since its read always fails and its state starts `null`, and lets a test run its read.
+- The Gradle, Maven, iOS simulators, Xcode derived data and Compose views did a `when` over `MachineLoad` inside their frame's slot lambda; it moved to a small composable, `MachineLoadContent`, as `coverage-desktop-worktrees` did, so the compiler's default branch isn't counted.
+- `XcodeDerivedDataView`'s owner cell had an `Orphaned -> Unit` branch, but owned rows never include orphans, so it is an `if`. Its Swift builds dialog re-read the state with `as? Loaded`, which is always loaded once the dialog is open; the button now hands the dialog the `.build` folders to delete. A chained safe call on a released entry's path and a `sumOf { it ?: 0L }` after returning on any unknown size became one safe call and `filterNotNull().sum()`.
+- `holdingBuildText` chained `client?.tasks?.takeIf` on non-null tasks, and `runtimeStatus` did a `when` over a nullable enum whose default branch was counted; they became one safe call and an early return for `null`.
+- `AddMultirepoState.aliasProblems` read `counts[alias] ?: 0`, but every included alias is counted, so it reads `counts.getValue(alias)`; `detectGroups` read `project?.config ?: …` on a config never `null`, now an `if`.
+- `MultirepoSettingsState`'s `canReturnWorkspaceToDetection`, `sharedVariablesProblem` and `reload` chained safe calls on a multirepo's declaration, defaults, workspace, name and agent, which are never `null` once a multirepo is read; they read them through one `let` or an `if`, and the shown workspace alias through `shownWorkspaceAlias()`.
+- `MultirepoSettingsState.workspaceChanged` compared the alias with `workspaceRepository?.alias`; inside the workspace section the workspace repository, when declared, is always the folder itself, so it compares `MultirepoRepository(workspaceAlias, folder)` with it.
+- `MultirepoSettingsView`'s workspace section and add repository row read `state.multirepo?.…` where the multirepo can't be `null`; they take the non-null multirepo.
+- `NewChangeDialog`'s runner label read `this?.displayName ?: dontOpen` on a name never `null`; it is an `if`.
+
+The tests found no defect, so no requirement changes.
 
 ### What is left
 
-Listed here once measured, with the change of the roadmap that owns each remaining line or branch.
+Nothing: every line and branch of `ui/machine` and `ui/multirepo` runs in a test.
 
 ### Floors
 
-Measured on macOS after this change, with the end-to-end tests, and recorded here; the desktop floors in `desktopApp/build.gradle.kts` (96 for lines, 90 for branches) go up to the whole percentages measured, and are measured again after bringing in `develop` before the pull request.
+Measured on macOS after this change, with the end-to-end tests:
+
+| Scope | Lines | Branches |
+|---|---|---|
+| `ui/machine` and `ui/multirepo` | 100% (0 uncovered of 1,805) | 100% (0 uncovered of 1,321) |
+| whole desktop app outside composables | 97.30% (356 uncovered of 13,186) | 95.37% (366 uncovered of 7,912) |
+
+The floors go from 96 to 97 (lines) and from 90 to 95 (branches).
 
 ## Risks / Trade-offs
 
