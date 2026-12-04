@@ -182,6 +182,8 @@ La vista de ShogunAi solo es neutral si ve a todos los agentes:
 
 - Estados de agente para agentes distintos de Claude Code (Codex, Gemini…), que hoy no tienen hooks equivalentes.
 - El estado «en segundo plano» para agentes distintos de Claude Code, cuando sus comandos en segundo plano tengan una firma de proceso reconocible; hoy solo se detectan los shells en segundo plano de Claude Code.
+- Un estado «sin cuota» para un agente parado porque ha agotado el límite de uso de su plan, distinto del de uno que espera o está inactivo, con la hora a la que se reinicia ese límite cuando el agente la informa, en `shogun status` (y su `--json`) y en la torre de control; hoy ShogunAi no tiene ese estado.
+  ShogunAi solo da la señal: retomar el trabajo sigue siendo cosa del agente o de su runner, porque ShogunAi no ejecuta agentes.
 - Notificar en la app de escritorio los turnos más cortos que su lectura de agentes (hasta un minuto con la ventana oculta), que pasan de inactivo a terminado sin verse trabajando, leyendo el contador de turnos completados de Herdr.
 - Notificaciones de agentes desde la línea de comandos en Windows, y una acción al pulsarlas en Linux; hoy las cubre la app de escritorio.
 - Comprobar que Herdr detecta un agente envuelto por Headroom (`headroom wrap claude`): abrir en Herdr espera a que Herdr detecte el agente que escribió, y si Herdr no ve a través del envoltorio la apertura falla aunque el agente esté en marcha.
@@ -300,6 +302,12 @@ Hay que pensarlo más antes de convertirlo en un cambio.
 
 Enviar errores y cuelgues anónimos a un servicio remoto, al estilo de los reporteros de fallos de las apps móviles.
 Solo existiría como opt-in explícito sobre el diagnóstico local, y hay que decidir adónde van los reportes y cómo garantizar que no se envían rutas, nombres de proyecto ni de rama, porque el repositorio es público y los usuarios son desarrolladores.
+
+### Enjoy como runner
+
+[Enjoy](https://enjoy.dev), una app de escritorio que ejecuta varios agentes de programación en una sola ventana, podría convertirse en un runner como Herdr y Orca: leer el estado de los agentes que corren en ella y abrir en ella los worktrees de ShogunAi con su entorno y su agente.
+Hoy no documenta ninguna interfaz para eso (ni CLI, ni hooks, ni protocolo), así que todavía no hay con qué integrarse.
+Pasará a ser un cambio cuando Enjoy publique una.
 
 ## Fuera de alcance por ahora
 

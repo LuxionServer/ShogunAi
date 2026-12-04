@@ -182,6 +182,8 @@ ShogunAi's view is only neutral if it sees every agent:
 
 - Agent states for agents other than Claude Code (Codex, Gemini…), which have no equivalent hooks today.
 - The "in background" state for agents other than Claude Code, once their background commands have a recognisable process signature; today only Claude Code's background shells are detected.
+- An "out of quota" state for an agent stopped because it used up its plan's usage limit, told apart from one that waits or is idle, with the time the limit resets when the agent reports it, in `shogun status` (and its `--json`) and the control tower; today ShogunAi has no such state.
+  ShogunAi only gives the signal: resuming the work is still up to the agent or its runner, since ShogunAi doesn't run agents.
 - Notifying in the desktop app the turns shorter than its agent check (up to a minute with the window hidden), which go from idle to done without being seen working, by reading Herdr's completion counter.
 - Agent notifications from the command line on Windows, and a click action for them on Linux; today the desktop app covers both.
 - Checking that Herdr detects an agent wrapped by Headroom (`headroom wrap claude`): opening in Herdr waits for Herdr to detect the agent it typed, and if Herdr doesn't see through the wrapper the open fails although the agent runs.
@@ -300,6 +302,12 @@ It needs more thought before becoming a change.
 
 Sending anonymous errors and crashes to a remote service, in the style of the crash reporters used in mobile apps.
 It would only exist as an explicit opt-in on top of the local diagnostics, and needs a decision on where reports go and how to guarantee that no paths, project names or branch names are sent, since the repository is public and the users are developers.
+
+### Enjoy as a runner
+
+[Enjoy](https://enjoy.dev), a desktop app that runs several coding agents in one window, could become a runner like Herdr and Orca: reading the state of the agents running in it and opening ShogunAi's worktrees in it with their environment and agent.
+It documents no interface for that today (no CLI, hooks or protocol), so there is nothing to integrate with yet.
+It becomes a change once Enjoy publishes one.
 
 ## Out of scope for now
 
