@@ -517,13 +517,13 @@ class CliHerdrClientTest {
 
         herdr.changePlugins(HerdrPluginStep.Unlink("shogunai.worktrees"))
         herdr.changePlugins(HerdrPluginStep.Uninstall("shogunai.worktrees"))
-        herdr.changePlugins(HerdrPluginStep.Install("LuxionServer/ShogunAi/integrations/herdr"))
+        herdr.changePlugins(HerdrPluginStep.Install("CiroFeliu/ShogunAi/integrations/herdr"))
 
         assertEquals(
             listOf(
                 listOf("herdr", "plugin", "unlink", "shogunai.worktrees"),
                 listOf("herdr", "plugin", "uninstall", "shogunai.worktrees"),
-                listOf("herdr", "plugin", "install", "LuxionServer/ShogunAi/integrations/herdr", "--yes"),
+                listOf("herdr", "plugin", "install", "CiroFeliu/ShogunAi/integrations/herdr", "--yes"),
             ),
             executor.executedCommands,
         )

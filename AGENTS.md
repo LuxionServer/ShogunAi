@@ -95,7 +95,7 @@ Branching model: `docs/process/branching.md`. `main` only receives releases and 
 
 ## Public repository
 
-This repository (`LuxionServer/ShogunAi`) is **public**: every commit, commit message, PR and issue comment is published permanently, and rewriting history doesn't unpublish it.
+This repository (`CiroFeliu/ShogunAi`) is **public**: every commit, commit message, PR and issue comment is published permanently, and rewriting history doesn't unpublish it.
 
 - Never commit secrets: the `HOMEBREW_TAP_TOKEN`, `SCOOP_BUCKET_TOKEN` and `WINGET_TOKEN` used by the release workflow (they live only in the repository's Actions secrets), any other token or key, signing material, `.env` files or `local.properties`.
 - Never commit a user's local app data: `~/.shogunai/projects.json` and `~/.shogunai/settings.json` contain real filesystem paths and project names. Tests and examples use generic placeholders (`~/projects/main-repo`, `TASK-123`).

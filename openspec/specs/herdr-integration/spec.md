@@ -67,7 +67,7 @@ The "Open in Herdr" action SHALL show a message instead of failing silently when
 - **THEN** the app shows that the worktree couldn't be opened in Herdr, with Herdr's error message
 
 ### Requirement: Ship a Herdr plugin for worktrees created from Herdr
-The repository SHALL ship a Herdr plugin manifest in `integrations/herdr/`, installable with `herdr plugin install LuxionServer/ShogunAi/integrations/herdr`, that declares support for macOS, Linux and Windows and runs `shogun hook herdr` on Herdr's `worktree.created` and `worktree.removed` events, passing it as an argument list without a shell.
+The repository SHALL ship a Herdr plugin manifest in `integrations/herdr/`, installable with `herdr plugin install CiroFeliu/ShogunAi/integrations/herdr`, that declares support for macOS, Linux and Windows and runs `shogun hook herdr` on Herdr's `worktree.created` and `worktree.removed` events, passing it as an argument list without a shell.
 
 #### Scenario: Plugin installed
 - **WHEN** the user installs the plugin and Herdr creates a worktree (from its UI, `herdr worktree create` or its socket API)

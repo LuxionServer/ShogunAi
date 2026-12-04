@@ -69,7 +69,7 @@ class RunnerEndToEndTest {
         assertEquals(
             listOf(
                 listOf("plugin", "unlink", "shogunai.worktrees"),
-                listOf("plugin", "install", "LuxionServer/ShogunAi/integrations/herdr", "--yes"),
+                listOf("plugin", "install", "CiroFeliu/ShogunAi/integrations/herdr", "--yes"),
             ),
             changes,
         )

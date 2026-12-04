@@ -137,7 +137,7 @@ Adapters of the `TerminalLauncher`, `EditorLauncher`, `FolderLauncher` and `Tool
 
 ## `GitHubReleaseSource`
 
-Implementation of `ReleaseSource` with `java.net.http.HttpClient` (no extra dependency): `GET https://api.github.com/repos/LuxionServer/ShogunAi/releases?per_page=30` with `Accept: application/vnd.github+json`, `User-Agent: ShogunAi/<version>` and a 10-second timeout, no token. One request brings the 30 most recent releases with their bodies, so the notes of every newer version come with it. For each release it skips drafts, pre-releases and tags that aren't a version, and reads `tag_name` (parsed by `AppVersion`), `html_url`, each asset's `name` and `browser_download_url` leniently, and `body` through `ReleaseNotes.parse`; another status or an answer that isn't a list of releases is `UpdateCheckFailed`.
+Implementation of `ReleaseSource` with `java.net.http.HttpClient` (no extra dependency): `GET https://api.github.com/repos/CiroFeliu/ShogunAi/releases?per_page=30` with `Accept: application/vnd.github+json`, `User-Agent: ShogunAi/<version>` and a 10-second timeout, no token. One request brings the 30 most recent releases with their bodies, so the notes of every newer version come with it. For each release it skips drafts, pre-releases and tags that aren't a version, and reads `tag_name` (parsed by `AppVersion`), `html_url`, each asset's `name` and `browser_download_url` leniently, and `body` through `ReleaseNotes.parse`; another status or an answer that isn't a list of releases is `UpdateCheckFailed`.
 
 ## `JsonRepositoryTrust`
 

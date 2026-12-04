@@ -137,7 +137,7 @@ Adaptadores de los puertos `TerminalLauncher`, `EditorLauncher`, `FolderLauncher
 
 ## `GitHubReleaseSource`
 
-Implementación de `ReleaseSource` con `java.net.http.HttpClient` (sin dependencias extra): `GET https://api.github.com/repos/LuxionServer/ShogunAi/releases?per_page=30` con `Accept: application/vnd.github+json`, `User-Agent: ShogunAi/<versión>` y un timeout de 10 segundos, sin token. Una sola petición trae las 30 releases más recientes con su cuerpo, así que las notas de cada versión más nueva llegan con ella. De cada release descarta los borradores, las pre-releases y las etiquetas que no son una versión, y lee de forma tolerante `tag_name` (interpretado por `AppVersion`), `html_url`, el `name` y `browser_download_url` de cada asset, y `body` con `ReleaseNotes.parse`; otro código de estado o una respuesta que no es una lista de releases es `UpdateCheckFailed`.
+Implementación de `ReleaseSource` con `java.net.http.HttpClient` (sin dependencias extra): `GET https://api.github.com/repos/CiroFeliu/ShogunAi/releases?per_page=30` con `Accept: application/vnd.github+json`, `User-Agent: ShogunAi/<versión>` y un timeout de 10 segundos, sin token. Una sola petición trae las 30 releases más recientes con su cuerpo, así que las notas de cada versión más nueva llegan con ella. De cada release descarta los borradores, las pre-releases y las etiquetas que no son una versión, y lee de forma tolerante `tag_name` (interpretado por `AppVersion`), `html_url`, el `name` y `browser_download_url` de cada asset, y `body` con `ReleaseNotes.parse`; otro código de estado o una respuesta que no es una lista de releases es `UpdateCheckFailed`.
 
 ## `JsonRepositoryTrust`
 

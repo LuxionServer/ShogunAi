@@ -25,7 +25,7 @@ import java.time.Duration
 
 class GitHubReleaseSource(
     private val appVersion: String,
-    private val endpoint: String = "https://api.github.com/repos/LuxionServer/ShogunAi/releases?per_page=30",
+    private val endpoint: String = "https://api.github.com/repos/CiroFeliu/ShogunAi/releases?per_page=30",
     private val timeout: Duration = Duration.ofSeconds(10),
     private val client: HttpClient = HttpClient.newBuilder().connectTimeout(timeout).build(),
 ) : ReleaseSource {
@@ -67,6 +67,6 @@ class GitHubReleaseSource(
     private fun JsonObject.flag(key: String): Boolean = runSuspendCatching { this[key]?.let { it.jsonPrimitive.booleanOrNull } }.getOrNull() == true
 
     private companion object {
-        const val DefaultReleasePage = "https://github.com/LuxionServer/ShogunAi/releases/latest"
+        const val DefaultReleasePage = "https://github.com/CiroFeliu/ShogunAi/releases/latest"
     }
 }

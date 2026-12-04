@@ -48,7 +48,7 @@ ShogunAi SHALL read Herdr's installed plugins and classify its plugin (`shogunai
 
 #### Scenario: Reinstall a broken linked plugin
 - **WHEN** the plugin is linked to a deleted folder and the user runs `shogun hooks install --herdr --yes`
-- **THEN** ShogunAi runs `herdr plugin unlink shogunai.worktrees` and then `herdr plugin install LuxionServer/ShogunAi/integrations/herdr --yes`, and afterwards the plugin is installed
+- **THEN** ShogunAi runs `herdr plugin unlink shogunai.worktrees` and then `herdr plugin install CiroFeliu/ShogunAi/integrations/herdr --yes`, and afterwards the plugin is installed
 
 #### Scenario: Reinstall a broken GitHub install
 - **WHEN** the plugin was installed from GitHub and Herdr reports a warning for it
@@ -56,7 +56,7 @@ ShogunAi SHALL read Herdr's installed plugins and classify its plugin (`shogunai
 
 #### Scenario: Install a missing plugin
 - **WHEN** the plugin is missing and the user confirms
-- **THEN** only `herdr plugin install LuxionServer/ShogunAi/integrations/herdr --yes` runs
+- **THEN** only `herdr plugin install CiroFeliu/ShogunAi/integrations/herdr --yes` runs
 
 #### Scenario: Not confirmed
 - **WHEN** the user answers anything but yes

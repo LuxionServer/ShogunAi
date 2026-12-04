@@ -43,8 +43,8 @@ The notice SHALL detect how the app was installed and remind the user of the mat
 - **THEN** the notice reminds the user to run `scoop update shogunai`
 
 #### Scenario: winget
-- **WHEN** the app runs on Windows, outside Scoop, and winget lists `LuxionServer.ShogunAi` as installed
-- **THEN** the notice reminds the user to run `winget upgrade LuxionServer.ShogunAi`
+- **WHEN** the app runs on Windows, outside Scoop, and winget lists `CiroFeliu.ShogunAi` as installed
+- **THEN** the notice reminds the user to run `winget upgrade CiroFeliu.ShogunAi`
 
 #### Scenario: Windows installer without winget
 - **WHEN** the app runs on Windows, outside Scoop, and winget isn't available or doesn't list it

@@ -23,7 +23,7 @@ import app.luxion.shogunai.ui.components.Spacing
 import app.luxion.shogunai.ui.i18n.LocalStrings
 import app.luxion.shogunai.ui.theme.ShogunTheme
 
-internal const val RepositoryUrl = "https://github.com/LuxionServer/ShogunAi"
+internal const val RepositoryUrl = "https://github.com/CiroFeliu/ShogunAi"
 private val AboutWindowSize = DpSize(360.dp, 340.dp)
 private val AboutIconSize = 72.dp
 

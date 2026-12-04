@@ -183,7 +183,7 @@ Cada vez que arranca, y después una vez al día mientras sigue abierta, la app 
 |---|---|
 | Homebrew | `brew upgrade --cask shogunai`, con un botón **Copiar** |
 | Scoop | `scoop update shogunai`, con un botón **Copiar** |
-| winget | `winget upgrade LuxionServer.ShogunAi`, con un botón **Copiar** |
+| winget | `winget upgrade CiroFeliu.ShogunAi`, con un botón **Copiar** |
 | El `.dmg`, `.msi` o `.deb` | Un botón **Descargar** para el nuevo instalador (con el `.deb`, también el comando `sudo apt install ./<archivo>` que ejecutar después) |
 | Otra forma | Un enlace a la página de la versión |
 
@@ -191,7 +191,7 @@ La app nunca descarga, instala ni ejecuta nada por sí sola. **Omitir esta versi
 
 **Buscar actualizaciones…** en el menú Ayuda comprueba al instante, sin tener en cuenta el horario ni las versiones omitidas, y te dice si ShogunAi está al día, qué versión hay disponible (con el mismo **Novedades**) o por qué falló la comprobación. Las compilaciones de desarrollo no comprueban por su cuenta.
 
-La única petición que la app hace por su cuenta es un `GET` anónimo a `https://api.github.com/repos/LuxionServer/ShogunAi/releases?per_page=30`, que trae las notas con ella y lleva la versión de la app en la cabecera `User-Agent` y nada más. Desactiva **Buscar actualizaciones automáticamente** en Preferencias y la app solo contactará con GitHub cuando elijas **Buscar actualizaciones…**.
+La única petición que la app hace por su cuenta es un `GET` anónimo a `https://api.github.com/repos/CiroFeliu/ShogunAi/releases?per_page=30`, que trae las notas con ella y lleva la versión de la app en la cabecera `User-Agent` y nada más. Desactiva **Buscar actualizaciones automáticamente** en Preferencias y la app solo contactará con GitHub cuando elijas **Buscar actualizaciones…**.
 
 ## Diagnóstico
 

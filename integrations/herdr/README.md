@@ -1,13 +1,13 @@
 # ShogunAi plugin for Herdr
 
-A rescue path for worktrees [Herdr](https://herdr.dev) creates in repositories managed by [ShogunAi](https://github.com/LuxionServer/ShogunAi). The recommended flow is to create worktrees from ShogunAi and open them with its "Open in Herdr" action; this plugin covers the ones created from Herdr's "New worktree", `herdr worktree create` or its API anyway.
+A rescue path for worktrees [Herdr](https://herdr.dev) creates in repositories managed by [ShogunAi](https://github.com/CiroFeliu/ShogunAi). The recommended flow is to create worktrees from ShogunAi and open them with its "Open in Herdr" action; this plugin covers the ones created from Herdr's "New worktree", `herdr worktree create` or its API anyway.
 
 ## Install
 
 The plugin calls the `shogun` command, so install ShogunAi first and check that `shogun` is on the `PATH` of the shell you start Herdr from (Herdr's server keeps that shell's environment; restart it with `herdr server stop` after installing `shogun`). Then:
 
 ```bash
-herdr plugin install LuxionServer/ShogunAi/integrations/herdr
+herdr plugin install CiroFeliu/ShogunAi/integrations/herdr
 ```
 
 ## What it does
@@ -22,4 +22,4 @@ Each run, with the files it copied or its error, shows up in:
 herdr plugin log
 ```
 
-See [Using with agents](https://github.com/LuxionServer/ShogunAi/blob/main/docs/agents.md#herdr) for the recommended flow and how the per-worktree environment reaches agents running in Herdr.
+See [Using with agents](https://github.com/CiroFeliu/ShogunAi/blob/main/docs/agents.md#herdr) for the recommended flow and how the per-worktree environment reaches agents running in Herdr.

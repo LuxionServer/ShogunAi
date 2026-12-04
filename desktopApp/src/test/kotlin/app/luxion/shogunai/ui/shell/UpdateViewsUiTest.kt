@@ -205,11 +205,11 @@ class UpdateViewsUiTest {
 
     @Test
     fun `the winget notice reminds its command`() = runComposeUiTest {
-        val winget = state(Result.success(available(InstallChannel.WINGET, UpdateAction.RunCommand("winget upgrade LuxionServer.ShogunAi"))))
+        val winget = state(Result.success(available(InstallChannel.WINGET, UpdateAction.RunCommand("winget upgrade CiroFeliu.ShogunAi"))))
         runBlocking { winget.checkInBackground() }
         show { UpdateNotice(winget) }
 
-        onNodeWithText("Installed with winget? Run winget upgrade LuxionServer.ShogunAi to update.").assertIsDisplayed()
+        onNodeWithText("Installed with winget? Run winget upgrade CiroFeliu.ShogunAi to update.").assertIsDisplayed()
     }
 
     @Test

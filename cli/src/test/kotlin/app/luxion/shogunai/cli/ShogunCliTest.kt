@@ -4897,7 +4897,7 @@ class ShogunCliTest {
         warnings = listOf("manifest unavailable: No such file or directory (os error 2)"),
     )
 
-    private val herdrInstall = HerdrPluginStep.Install("LuxionServer/ShogunAi/integrations/herdr")
+    private val herdrInstall = HerdrPluginStep.Install("CiroFeliu/ShogunAi/integrations/herdr")
 
     @Test
     fun `hooks status reports a broken Herdr plugin with its warning and the fix`() {
@@ -4966,7 +4966,7 @@ class ShogunCliTest {
         val lines = out.lines()
         assertTrue("Herdr's plugin is broken; ShogunAi will run:" in lines, out.toString())
         assertTrue("  $ herdr plugin unlink shogunai.worktrees" in lines, out.toString())
-        assertTrue("  $ herdr plugin install LuxionServer/ShogunAi/integrations/herdr --yes" in lines, out.toString())
+        assertTrue("  $ herdr plugin install CiroFeliu/ShogunAi/integrations/herdr --yes" in lines, out.toString())
         assertTrue(lines.any { it.startsWith("herdr plugin: installed") }, out.toString())
         assertTrue(err.contains("Run them? [y/N] "), err.toString())
     }
@@ -5053,7 +5053,7 @@ class ShogunCliTest {
         assertTrue(previewed.pluginSteps.isEmpty())
         assertEquals(false, preview.getValue("applied").jsonPrimitive.boolean)
         assertEquals(
-            listOf("herdr plugin unlink shogunai.worktrees", "herdr plugin install LuxionServer/ShogunAi/integrations/herdr --yes"),
+            listOf("herdr plugin unlink shogunai.worktrees", "herdr plugin install CiroFeliu/ShogunAi/integrations/herdr --yes"),
             preview.getValue("steps").jsonArray.map { it.jsonPrimitive.content },
         )
         assertEquals("broken", preview.getValue("herdr").jsonObject.getValue("state").jsonPrimitive.content)

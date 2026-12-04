@@ -1,11 +1,11 @@
 {
     "version": "@VERSION@",
     "description": "Worktree layer for AI agents: provision, inspect and clean Git worktrees",
-    "homepage": "https://github.com/LuxionServer/ShogunAi",
+    "homepage": "https://github.com/CiroFeliu/ShogunAi",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/LuxionServer/ShogunAi/releases/download/v@VERSION@/ShogunAi-@VERSION@.msi",
+            "url": "https://github.com/CiroFeliu/ShogunAi/releases/download/v@VERSION@/ShogunAi-@VERSION@.msi",
             "hash": "@SHA256_MSI@"
         }
     },

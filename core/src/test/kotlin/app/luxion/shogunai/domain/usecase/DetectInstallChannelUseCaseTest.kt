@@ -40,10 +40,10 @@ class DetectInstallChannelUseCaseTest {
 
     @Test
     fun `winget when it lists the app`() = runTest {
-        val executor = FakeShellCommandExecutor { FakeShellCommandExecutor.success(it, "ShogunAi LuxionServer.ShogunAi 1.2.0") }
+        val executor = FakeShellCommandExecutor { FakeShellCommandExecutor.success(it, "ShogunAi CiroFeliu.ShogunAi 1.2.0") }
 
         assertEquals(InstallChannel.WINGET, detect(HostOs.WINDOWS, executor = executor)())
-        assertEquals(listOf("winget", "list", "--id", "LuxionServer.ShogunAi", "--exact"), executor.executedCommands.single())
+        assertEquals(listOf("winget", "list", "--id", "CiroFeliu.ShogunAi", "--exact"), executor.executedCommands.single())
     }
 
     @Test

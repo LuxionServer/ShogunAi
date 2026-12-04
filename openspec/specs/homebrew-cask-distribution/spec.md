@@ -6,11 +6,11 @@ Lets macOS users install and update the app with Homebrew, with the Cask kept in
 ## Requirements
 
 ### Requirement: Actualización automática del Cask en cada release
-The system SHALL automatically update the Cask in the tap every time a new release of `LuxionServer/ShogunAi` is published, without manual intervention, writing the new version and one `sha256` per macOS architecture.
+The system SHALL automatically update the Cask in the tap every time a new release of `CiroFeliu/ShogunAi` is published, without manual intervention, writing the new version and one `sha256` per macOS architecture.
 
 #### Scenario: Release publicada con éxito
 - **WHEN** the release workflow publishes a new GitHub Release with its arm64 and x64 `.dmg` files
-- **THEN** a CI job reads the `sha256` of both `.dmg` files from the release's `SHA256SUMS`, regenerates `Casks/shogunai.rb` in the tap from the Cask template versioned in `LuxionServer/ShogunAi` with the new version and both checksums, and commits and pushes that change to the tap repository
+- **THEN** a CI job reads the `sha256` of both `.dmg` files from the release's `SHA256SUMS`, regenerates `Casks/shogunai.rb` in the tap from the Cask template versioned in `CiroFeliu/ShogunAi` with the new version and both checksums, and commits and pushes that change to the tap repository
 
 #### Scenario: A macOS installer is missing
 - **WHEN** the update job runs and either the arm64 or the x64 `.dmg` cannot be downloaded from the release
@@ -21,7 +21,7 @@ The system SHALL automatically update the Cask in the tap every time a new relea
 - **THEN** no new commit is created (there are no differences to commit) and the job finishes without error
 
 #### Scenario: Falla la autenticación contra el tap
-- **WHEN** the token used to write to `LuxionServer/homebrew-shogunai` is invalid or has expired
+- **WHEN** the token used to write to `CiroFeliu/homebrew-shogunai` is invalid or has expired
 - **THEN** the job fails visibly in GitHub Actions, without affecting the already completed release publication
 
 ### Requirement: Install the shogun command with the Cask
@@ -43,10 +43,10 @@ The cask rendered by each release SHALL download the `.dmg` names published by t
 - **THEN** `brew install --cask shogunai` downloads `ShogunAi-2.0.0-<arch>.dmg` and its checksum matches
 
 ### Requirement: Install via Homebrew Cask
-The system SHALL offer a Homebrew Cask in the `LuxionServer/homebrew-shogunai` tap that installs the latest published version of the app on macOS from the `.dmg` of the corresponding GitHub Release that matches the user's CPU architecture (arm64 or Intel x86_64), without the user choosing it manually.
+The system SHALL offer a Homebrew Cask in the `CiroFeliu/homebrew-shogunai` tap that installs the latest published version of the app on macOS from the `.dmg` of the corresponding GitHub Release that matches the user's CPU architecture (arm64 or Intel x86_64), without the user choosing it manually.
 
 #### Scenario: Fresh install
-- **WHEN** a user runs `brew tap LuxionServer/shogunai` followed by `brew install --cask shogunai`
+- **WHEN** a user runs `brew tap CiroFeliu/shogunai` followed by `brew install --cask shogunai`
 - **THEN** Homebrew downloads the `.dmg` of the latest release for the user's architecture and leaves the app installed in `/Applications`
 
 #### Scenario: Installation on an Apple Silicon Mac

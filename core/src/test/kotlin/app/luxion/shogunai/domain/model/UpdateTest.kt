@@ -60,7 +60,7 @@ class UpdateTest {
     fun `Scoop and winget remind their commands`() {
         assertEquals(UpdateAction.RunCommand("scoop update shogunai"), InstallChannel.SCOOP.updateAction(release, HostArchitecture.X64))
         assertEquals(
-            UpdateAction.RunCommand("winget upgrade LuxionServer.ShogunAi"),
+            UpdateAction.RunCommand("winget upgrade CiroFeliu.ShogunAi"),
             InstallChannel.WINGET.updateAction(release, HostArchitecture.X64),
         )
     }

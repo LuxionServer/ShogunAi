@@ -106,10 +106,10 @@ Don't use Herdr's "New worktree" (or `herdr worktree create`) for ShogunAi proje
 **Rescue path: the ShogunAi plugin for Herdr.** For worktrees created from Herdr anyway, by mistake or by an agent through Herdr's API, install the plugin once:
 
 ```bash
-herdr plugin install LuxionServer/ShogunAi/integrations/herdr
+herdr plugin install CiroFeliu/ShogunAi/integrations/herdr
 ```
 
-The plugin is installed from the repository's default branch, `main`, which only receives released code, so it matches the released `shogun`. The plugin's manifest and notes live in [`integrations/herdr/`](https://github.com/LuxionServer/ShogunAi/tree/main/integrations/herdr) in the repository. On every worktree Herdr creates, it runs `shogun hook herdr`, which provisions it like `shogun provision` does: files from `.shogunai.json` and `.worktreeinclude`, your project's local files, reserved ports and `envFile`. When the repository has a ShogunAi project and the worktree is outside its worktrees folder, it also shows a Herdr notification saying so and recommending creating worktrees from ShogunAi.
+The plugin is installed from the repository's default branch, `main`, which only receives released code, so it matches the released `shogun`. The plugin's manifest and notes live in [`integrations/herdr/`](https://github.com/CiroFeliu/ShogunAi/tree/main/integrations/herdr) in the repository. On every worktree Herdr creates, it runs `shogun hook herdr`, which provisions it like `shogun provision` does: files from `.shogunai.json` and `.worktreeinclude`, your project's local files, reserved ports and `envFile`. When the repository has a ShogunAi project and the worktree is outside its worktrees folder, it also shows a Herdr notification saying so and recommending creating worktrees from ShogunAi.
 
 The plugin also listens to `worktree.removed`: when you remove a worktree from Herdr ("Remove worktree" or `herdr worktree remove`) in a repository with a ShogunAi project, `shogun hook herdr` deletes its branch if Git considers it merged, and keeps it otherwise, the same as removing from ShogunAi does. Run `herdr plugin update` to get this on an existing install.
 

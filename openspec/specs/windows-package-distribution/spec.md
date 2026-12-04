@@ -6,14 +6,14 @@ Lets Windows users install and update the app with winget and Scoop, kept in syn
 ## Requirements
 
 ### Requirement: Install with winget
-The system SHALL publish ShogunAi in winget's community repository as `LuxionServer.ShogunAi`, installing the `.msi` of the corresponding GitHub Release.
+The system SHALL publish ShogunAi in winget's community repository as `CiroFeliu.ShogunAi`, installing the `.msi` of the corresponding GitHub Release.
 
 #### Scenario: Fresh install
-- **WHEN** a Windows user runs `winget install LuxionServer.ShogunAi`
+- **WHEN** a Windows user runs `winget install CiroFeliu.ShogunAi`
 - **THEN** winget downloads the latest release's `.msi`, verifies its `sha256` and installs the app
 
 #### Scenario: Upgrade
-- **WHEN** a user with an earlier version installed through winget or the `.msi` runs `winget upgrade LuxionServer.ShogunAi`
+- **WHEN** a user with an earlier version installed through winget or the `.msi` runs `winget upgrade CiroFeliu.ShogunAi`
 - **THEN** the newer version replaces the installed one, leaving a single ShogunAi in the installed apps list
 
 ### Requirement: Update the winget package on every release
@@ -21,17 +21,17 @@ The release workflow SHALL open a pull request to `microsoft/winget-pkgs` with t
 
 #### Scenario: Release published
 - **WHEN** the release workflow publishes a release with its `.msi`
-- **THEN** a job opens a pull request to `microsoft/winget-pkgs` updating `LuxionServer.ShogunAi` to that version and that `.msi`
+- **THEN** a job opens a pull request to `microsoft/winget-pkgs` updating `CiroFeliu.ShogunAi` to that version and that `.msi`
 
 #### Scenario: winget update fails
 - **WHEN** the winget job fails, e.g. because its token is invalid
 - **THEN** the job fails visibly in GitHub Actions, the release stays published and the Homebrew and Scoop updates still run
 
 ### Requirement: Install with Scoop
-The system SHALL offer a Scoop bucket `LuxionServer/scoop-shogunai` with a `shogunai` manifest that installs the app from the release's `.msi` without running the Windows installer, adds a Start menu shortcut, and provides a `shogun` command that runs the CLI with the runtime bundled in the app.
+The system SHALL offer a Scoop bucket `CiroFeliu/scoop-shogunai` with a `shogunai` manifest that installs the app from the release's `.msi` without running the Windows installer, adds a Start menu shortcut, and provides a `shogun` command that runs the CLI with the runtime bundled in the app.
 
 #### Scenario: Fresh install
-- **WHEN** a Windows user runs `scoop bucket add shogunai https://github.com/LuxionServer/scoop-shogunai` followed by `scoop install shogunai`
+- **WHEN** a Windows user runs `scoop bucket add shogunai https://github.com/CiroFeliu/scoop-shogunai` followed by `scoop install shogunai`
 - **THEN** Scoop downloads the latest release's `.msi`, verifies its `sha256`, extracts the app without administrator rights and adds a ShogunAi shortcut to the Start menu
 
 #### Scenario: Command without Java
@@ -43,7 +43,7 @@ The system SHALL offer a Scoop bucket `LuxionServer/scoop-shogunai` with a `shog
 - **THEN** the app, its shortcut and the `shogun` command are removed
 
 ### Requirement: Update the Scoop manifest on every release
-The release workflow SHALL regenerate `bucket/shogunai.json` in `LuxionServer/scoop-shogunai` from the manifest template versioned in `LuxionServer/ShogunAi` every time a release is published, with the new version and the `.msi`'s `sha256`, and commit and push it.
+The release workflow SHALL regenerate `bucket/shogunai.json` in `CiroFeliu/scoop-shogunai` from the manifest template versioned in `CiroFeliu/ShogunAi` every time a release is published, with the new version and the `.msi`'s `sha256`, and commit and push it.
 
 #### Scenario: Release published
 - **WHEN** the release workflow publishes a release with its `.msi`
