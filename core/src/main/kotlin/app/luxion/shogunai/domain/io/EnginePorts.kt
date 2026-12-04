@@ -46,6 +46,8 @@ data class EnginePorts(
     val deviceInventory: PhysicalDeviceInventoryStore,
     val deviceLeases: PhysicalDeviceLeaseStore,
     val poolLeases: CustomPoolLeaseStore,
+    val androidCli: AndroidCli,
+    val androidCliPreferences: AndroidCliPreferenceRepository,
     val dyldCaches: DyldCacheSource = DyldCacheSource.NONE,
     val hostOs: HostOs = HostOs.MACOS,
 )

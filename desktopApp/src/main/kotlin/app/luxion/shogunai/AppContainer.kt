@@ -95,6 +95,7 @@ import app.luxion.shogunai.infrastructure.ZellijTerminalLauncher
 import app.luxion.shogunai.domain.model.AgentLaunchConfig
 import app.luxion.shogunai.domain.model.WorktreeAgents
 import app.luxion.shogunai.ui.shell.AgentChoices
+import app.luxion.shogunai.ui.shell.AndroidCliPreferences
 import app.luxion.shogunai.ui.shell.ToolsPreferences
 import app.luxion.shogunai.domain.model.DaemonProcess
 import app.luxion.shogunai.domain.model.DaemonStopReport
@@ -102,7 +103,6 @@ import app.luxion.shogunai.domain.model.DerivedDataDeletion
 import app.luxion.shogunai.domain.model.DerivedDataFolder
 import app.luxion.shogunai.domain.model.DerivedDataListing
 import app.luxion.shogunai.domain.model.EmulatorState
-import app.luxion.shogunai.domain.model.GradleProvider
 import app.luxion.shogunai.domain.model.HeadlessAppProcess
 import app.luxion.shogunai.domain.model.HeadlessAppStop
 import app.luxion.shogunai.domain.model.HerdrOpening
@@ -120,13 +120,9 @@ import app.luxion.shogunai.domain.model.WorktreeSimulator
 import app.luxion.shogunai.domain.usecase.CleanUpWorktreesUseCase
 import app.luxion.shogunai.domain.usecase.ListLocalFileCandidatesUseCase
 import app.luxion.shogunai.domain.model.ComposeDownReport
-import app.luxion.shogunai.domain.model.DockerComposeProvider
-import app.luxion.shogunai.domain.model.MavenDaemon
 import app.luxion.shogunai.domain.model.MavenDaemonProcess
 import app.luxion.shogunai.domain.model.MavenDaemonStopReport
-import app.luxion.shogunai.domain.model.MavenProvider
 import app.luxion.shogunai.domain.model.WorktreeComposeProject
-import app.luxion.shogunai.domain.model.ComposeAction
 import app.luxion.shogunai.domain.model.ComposeLeftoversReport
 import app.luxion.shogunai.domain.model.ComposeResource
 import app.luxion.shogunai.domain.model.WorktreeComposeState
@@ -144,6 +140,7 @@ import app.luxion.shogunai.domain.usecase.CreateWorktreeFromBranchUseCase
 import app.luxion.shogunai.domain.usecase.CreateWorktreeUseCase
 import app.luxion.shogunai.domain.io.DiagnosticsLog
 import app.luxion.shogunai.domain.usecase.DerivedDataMeasure
+import app.luxion.shogunai.domain.usecase.AndroidSkillFolders
 import app.luxion.shogunai.domain.usecase.CheckInstallationUseCase
 import app.luxion.shogunai.domain.usecase.CheckMultireposUseCase
 import app.luxion.shogunai.domain.usecase.CheckProviderToolsUseCase
@@ -175,7 +172,6 @@ import app.luxion.shogunai.domain.usecase.WorktreeEnvironmentCache
 import app.luxion.shogunai.domain.usecase.ResolveRefreshCadenceUseCase
 import app.luxion.shogunai.domain.io.PowerSource
 import app.luxion.shogunai.domain.model.RefreshCadence
-import app.luxion.shogunai.domain.usecase.StopGradleDaemonsUseCase
 import app.luxion.shogunai.infrastructure.AwtClipboardWriter
 import app.luxion.shogunai.infrastructure.FileKmpTestWiring
 import app.luxion.shogunai.domain.usecase.HerdrPluginHealth
@@ -315,6 +311,7 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
     val tools = ToolsPreferences(
         JsonToolPreferenceRepository(settingsFile),
         LocalToolDetector(shellCommandExecutor, hostEnvironment.os, hostEnvironment.home, locator, editorResolver = editorResolver, isRunnerInstalled = ::isRunnerInstalled),
+        AndroidCliPreferences(ports.androidCli, ports.androidCliPreferences),
     )
     private val terminalLaunchers = listOf(
         MacTerminalLauncher(TerminalId.TERMINAL, shellCommandExecutor),
@@ -382,8 +379,9 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
             projects = projectRepository,
             fileManager = fileManager,
             provisioningSource = repositoryProvisioningSource,
-            providerTools = CheckProviderToolsUseCase(shellCommandExecutor, locator::find, fileManager, androidSdk, appleSimulators, hostEnvironment::variable, hostEnvironment.os, hostEnvironment.home),
+            providerTools = CheckProviderToolsUseCase(shellCommandExecutor, locator::find, fileManager, androidSdk, ports.androidCli, appleSimulators, hostEnvironment::variable, hostEnvironment.os, hostEnvironment.home),
             multirepos = CheckMultireposUseCase(multirepoSource, resolveMultirepo, engine.detectGroups, projectRepository),
+            androidSkillFolders = AndroidSkillFolders(fileManager, hostEnvironment.home, hostEnvironment.variable("CLAUDE_CONFIG_DIR"))::installed,
         )
     }
     val installationCheck = InstallationCheckState { withContext(Dispatchers.IO) { checkInstallation() } }
@@ -1044,33 +1042,5 @@ data class HeadlessAppUseCases(
             read = { Result.success(null) },
             stop = { Result.success(HeadlessAppStop(wasRunning = false, pid = null)) },
         )
-    }
-}
-
-data class GradleUseCases(
-    val provider: suspend () -> GradleProvider?,
-    val listDaemons: ListGradleDaemonsUseCase,
-    val stopDaemons: StopGradleDaemonsUseCase,
-    val isBuildCacheEnabled: suspend () -> Boolean,
-)
-
-data class MavenUseCases(
-    val provider: suspend () -> MavenProvider?,
-    val listDaemons: suspend (List<Worktree>) -> Result<List<MavenDaemon>> = { Result.success(emptyList()) },
-    val stopDaemons: suspend (List<Long>) -> Result<MavenDaemonStopReport> = { Result.success(MavenDaemonStopReport()) },
-) {
-    companion object {
-        val NONE = MavenUseCases(provider = { null })
-    }
-}
-
-data class ComposeUseCases(
-    val provider: suspend () -> DockerComposeProvider?,
-    val readStates: suspend (List<Worktree>) -> Result<Map<String, WorktreeComposeState>> = { Result.success(emptyMap()) },
-    val run: suspend (String, ComposeAction) -> Result<String> = { _, _ -> Result.failure(WorktreeError.DockerUnavailable(null)) },
-    val down: suspend (String) -> Result<Unit> = { Result.success(Unit) },
-) {
-    companion object {
-        val NONE = ComposeUseCases(provider = { null })
     }
 }

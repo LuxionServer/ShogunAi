@@ -56,6 +56,7 @@ Status: **Started**.
 - **Maven**: JVM backends get Maven builds bounded in memory, see their Maven daemons and can stop the idle ones.
 - **Docker Compose**: JVM backends get a Docker Compose project and ports per worktree, started and built with `shogun compose up`, and cleaned up with the volumes, networks and images removed worktrees leave behind.
 - **Flutter**: repositories get `flutter pub get` in every new worktree, with their Gradle build in `android/` handled by the Gradle and emulator providers.
+- **Google's Android CLI**: when `android` is installed, agents in repositories with the emulator provider are told to use it on their worktree's emulator and to keep its metrics off, and `shogun doctor` warns when its agent skill is installed.
 - **Node**: web and backend repositories get `node_modules` in every new worktree, cloned from the base when its lockfile matches or installed with npm, pnpm, Yarn or bun once the repository is approved.
 - **Python**: Python repositories get their own virtual environment in `.venv` in every new worktree, created with uv, Poetry or pip once the repository is approved.
 - **Stack detection**: the app and `shogun stacks` detect a repository's stack and suggest the providers that fit, and the `local.properties`, keystores and Firebase files to link into every worktree.
@@ -156,6 +157,7 @@ Provisioning and bounded resources for the stacks where a fresh worktree is furt
 - Simulator storage follow-ups:
   - A `shogun doctor` warning when simulator runtimes unused for a long time take a lot of disk.
   - A status bar item for the simulator storage, so its size is seen without opening the iOS simulators view.
+- Backing the emulator pool with `android emulator` if Google's Android CLI gains a console port and a read-only mode; today it offers neither, so the pool keeps the SDK's `emulator`.
 
 ### Web stacks
 

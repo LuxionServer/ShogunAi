@@ -240,6 +240,12 @@ internal object CliHelp {
                               Orca and every project's local files, with the fix for each problem; nothing
                               is changed; exit code 1 when a check failed
 """.trimIndent(),
+        "android" to """
+  android [--json]            Show Google's android CLI: where it is, its version, whether its usage metrics
+                              are on and which agents have its android-cli skill
+  android metrics on|off [--json]
+                              Allow its metrics, or keep them off (default): agents are told to pass --no-metrics
+""".trimIndent(),
         "guide" to """
   guide [<topic>] [--plain]   Print ShogunAi's workflow rules for agents that apply here (topics: worktrees,
                               parallel, resources, cleanup); the others are listed after them, marked with

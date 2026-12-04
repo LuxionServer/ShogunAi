@@ -67,6 +67,8 @@ fun hostEnginePorts(
         deviceInventory = NioPhysicalDeviceInventoryStore(files.folder),
         deviceLeases = NioPhysicalDeviceLeaseStore(files.folder),
         poolLeases = NioCustomPoolLeaseStore(files.folder),
+        androidCli = CliAndroidCli(executor, findExecutable),
+        androidCliPreferences = JsonAndroidCliPreferenceRepository(settings),
         dyldCaches = MacDyldCacheSource(executor),
         hostOs = environment.os,
     )

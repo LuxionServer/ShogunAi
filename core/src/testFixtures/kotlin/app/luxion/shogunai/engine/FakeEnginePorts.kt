@@ -1,7 +1,11 @@
 package app.luxion.shogunai.engine
 
 import app.luxion.shogunai.domain.FakeAgentSessionStore
+import app.luxion.shogunai.domain.FakeAndroidCli
+import app.luxion.shogunai.domain.FakeAndroidCliPreferences
 import app.luxion.shogunai.domain.FakeAndroidSdk
+import app.luxion.shogunai.domain.io.AndroidCli
+import app.luxion.shogunai.domain.io.AndroidCliPreferenceRepository
 import app.luxion.shogunai.domain.FakeAppWindowService
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeClaudeSessionRegistry
@@ -119,6 +123,8 @@ fun fakeEnginePorts(
     deviceInventory: PhysicalDeviceInventoryStore = FakePhysicalDeviceInventoryStore(),
     deviceLeases: PhysicalDeviceLeaseStore = FakePhysicalDeviceLeaseStore(),
     poolLeases: CustomPoolLeaseStore = FakeCustomPoolLeaseStore(),
+    androidCli: AndroidCli = FakeAndroidCli(),
+    androidCliPreferences: AndroidCliPreferenceRepository = FakeAndroidCliPreferences(),
     dyldCaches: DyldCacheSource = DyldCacheSource.NONE,
 ): EnginePorts = EnginePorts(
     executor = executor,
@@ -163,5 +169,7 @@ fun fakeEnginePorts(
     deviceInventory = deviceInventory,
     deviceLeases = deviceLeases,
     poolLeases = poolLeases,
+    androidCli = androidCli,
+    androidCliPreferences = androidCliPreferences,
     dyldCaches = dyldCaches,
 )

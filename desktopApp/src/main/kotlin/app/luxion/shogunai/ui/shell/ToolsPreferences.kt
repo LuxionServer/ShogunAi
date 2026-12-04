@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 class ToolsPreferences(
     private val repository: ToolPreferenceRepository,
     private val detector: ToolDetector,
+    val android: AndroidCliPreferences = AndroidCliPreferences.NONE,
 ) {
     var detected by mutableStateOf<DetectedTools?>(null)
         private set
@@ -46,6 +47,7 @@ class ToolsPreferences(
 
     suspend fun refresh() {
         detected = withContext(Dispatchers.IO) { detector.detect() }
+        android.refresh()
     }
 
     fun chooseTerminal(terminal: TerminalId) {

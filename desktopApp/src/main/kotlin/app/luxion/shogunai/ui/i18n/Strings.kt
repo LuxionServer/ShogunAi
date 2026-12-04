@@ -628,6 +628,11 @@ interface Strings : XcodeStrings {
     val editorToolLabel: String
     val noTerminalFound: String
     val noEditorFound: String
+    val androidCliLabel: String
+    val androidCliNotInstalled: String
+    fun androidCliFound(version: String?, location: String): String
+    val androidCliMetrics: String
+    val androidCliMetricsHint: String
     fun openInTool(name: String): String
     val claudeDesktopName: String
     val openFolder: String

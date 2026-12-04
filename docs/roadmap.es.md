@@ -56,6 +56,7 @@ Estado: **Empezado**.
 - **Maven**: los backends JVM obtienen compilaciones de Maven acotadas en memoria, ven sus daemons de Maven y pueden parar los ociosos.
 - **Docker Compose**: los backends JVM obtienen un proyecto de Docker Compose y puertos por worktree, que se arrancan y construyen con `shogun compose up` y se limpian junto con los volúmenes, redes e imágenes que dejan los worktrees eliminados.
 - **Flutter**: los repositorios reciben `flutter pub get` en cada worktree nuevo, con su build de Gradle en `android/` gestionado por los providers de Gradle y del emulador.
+- **CLI de Android de Google**: cuando `android` está instalado, a los agentes de repositorios con el provider del emulador se les indica que lo usen sobre el emulador de su worktree y que mantengan sus métricas desactivadas, y `shogun doctor` avisa cuando su skill para agentes está instalada.
 - **Node**: los repositorios web y de backend reciben `node_modules` en cada worktree nuevo, clonado de la base cuando su lockfile coincide o instalado con npm, pnpm, Yarn o bun una vez aprobado el repositorio.
 - **Python**: los repositorios Python reciben su propio entorno virtual en `.venv` en cada worktree nuevo, creado con uv, Poetry o pip una vez aprobado el repositorio.
 - **Detección del stack**: la app y `shogun stacks` detectan el stack de un repositorio y sugieren los providers que encajan, y los `local.properties`, keystores y archivos de Firebase que enlazar en cada worktree.
@@ -156,6 +157,7 @@ Provisionado y recursos acotados para los stacks en los que un worktree recién 
 - Seguimientos del almacenamiento de simuladores:
   - Un aviso de `shogun doctor` cuando runtimes de simulador sin usar desde hace tiempo ocupan mucho disco.
   - Un elemento de la barra de estado para el almacenamiento de simuladores, para ver su tamaño sin abrir la vista de simuladores de iOS.
+- Respaldar el pool de emuladores con `android emulator` si el CLI de Android de Google llega a aceptar un puerto de consola y un modo de solo lectura; hoy no ofrece ninguno de los dos, así que el pool sigue usando el `emulator` del SDK.
 
 ### Stacks web
 

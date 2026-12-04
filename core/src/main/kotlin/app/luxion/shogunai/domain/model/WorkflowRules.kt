@@ -26,6 +26,7 @@ enum class WorkflowCondition(val label: String) {
     PYTHON_PROVIDER("when the repository declares the python provider"),
     MOBILE_PROVIDER("when the repository declares the emulator or ios-simulator provider"),
     CUSTOM_POOLS("when the repository declares pools in .shogunai.json"),
+    ANDROID_CLI("when the repository declares the emulator provider and Google's `android` CLI is installed"),
 }
 
 data class WorkflowRule(
@@ -53,6 +54,8 @@ data class WorkflowContext(
     val nodeProject: NodeProject? = null,
     val pythonProvider: Boolean = false,
     val pythonProject: PythonProject? = null,
+    val androidCliInstalled: Boolean = false,
+    val androidCliMetrics: Boolean = false,
 ) {
     fun holds(condition: WorkflowCondition): Boolean = when (condition) {
         WorkflowCondition.ALWAYS -> true
@@ -68,6 +71,7 @@ data class WorkflowContext(
         WorkflowCondition.PYTHON_PROVIDER -> pythonProvider
         WorkflowCondition.MOBILE_PROVIDER -> emulatorProvider || simulatorProvider
         WorkflowCondition.CUSTOM_POOLS -> customPools.isNotEmpty()
+        WorkflowCondition.ANDROID_CLI -> emulatorProvider && androidCliInstalled
     }
 }
 
@@ -87,6 +91,7 @@ object WorkflowRules {
     private const val CUSTOM_POOLS_RULE_ID = "resources.custom-pools"
     private const val NODE_RULE_ID = "resources.node"
     private const val PYTHON_RULE_ID = "resources.python"
+    private const val ANDROID_CLI_RULE_ID = "resources.android-cli"
 
     val all: List<WorkflowRule> = listOf(
         WorkflowRule(
@@ -170,6 +175,7 @@ object WorkflowRules {
             WorkflowCondition.EMULATOR_PROVIDER,
             inSessionStart = true,
         ),
+        WorkflowRule(ANDROID_CLI_RULE_ID, WorkflowTopic.RESOURCES, androidCliRuleText(false), WorkflowCondition.ANDROID_CLI, inSessionStart = true),
         WorkflowRule(
             "resources.simulator",
             WorkflowTopic.RESOURCES,
@@ -276,6 +282,7 @@ object WorkflowRules {
         CUSTOM_POOLS_RULE_ID -> copy(text = customPoolsRuleText(context.customPools), sessionStartText = customPoolsSessionText(context.customPools))
         NODE_RULE_ID -> copy(text = nodeRuleText(context.nodeProject))
         PYTHON_RULE_ID -> copy(text = pythonRuleText(context.pythonProject))
+        ANDROID_CLI_RULE_ID -> copy(text = androidCliRuleText(context.androidCliMetrics))
         else -> this
     }
 

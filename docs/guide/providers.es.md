@@ -156,6 +156,16 @@ shogun emulator stop
 - El SDK se busca en `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `sdk.dir` de `local.properties` (el de la carpeta principal o, si no, el de una build de Gradle en una subcarpeta como `android/`) o la ubicación por defecto de Android Studio.
 - Todos los worktrees comparten el servidor de adb: los agentes nunca deben reiniciarlo (`adb kill-server`) ni forzar un dispositivo con `-s`, `-e` o `-d`. El hook `SessionStart` se lo dice a Claude.
 
+### El CLI de Android de Google
+
+Cuando el [CLI `android`](https://developer.android.com/tools/agents/android-cli) de Google está en el `PATH`, los agentes lo usan con el emulador del propio worktree, sin saltarse el pool:
+
+- El hook `SessionStart` y `shogun guide resources` le dicen a Claude que arranque el emulador del worktree con `shogun emulator start` y pase `--device "$ANDROID_SERIAL"` a `android run`, `install`, `layout`, `screen` e `input`, porque `android` no lee `ANDROID_SERIAL` y los emuladores de otros worktrees también están conectados.
+- También le dicen que nunca arranque ni pare emuladores con `android emulator start` o `stop`. No admiten puerto ni modo de solo lectura, así que lanzarían un emulador fuera del pool de ShogunAi. El pool sigue arrancando los emuladores con el `emulator` del SDK, esté o no instalado `android`.
+- `android` envía métricas de uso a Google salvo que reciba `--no-metrics`. ShogunAi lo pasa en cada llamada que hace y les dice a los agentes que hagan lo mismo. Si quieres enviarlas, actívalas con `shogun android metrics on` o en Preferencias › Herramientas de la app de escritorio; entonces la regla deja de pedir la opción.
+- `android init` copia la skill `android-cli` de Google en la carpeta de skills de todos los agentes que encuentra en el equipo (`~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` y otras). Esa skill gestiona los emuladores con `android emulator` y saca los serials de `adb devices`. ShogunAi nunca ejecuta ni sugiere `android init`, les dice a los agentes que sus reglas mandan sobre la skill para emuladores y dispositivos, y `shogun doctor` avisa cuando la skill está instalada.
+- `shogun android` muestra dónde está `android`, su versión, el ajuste de métricas y las carpetas que tienen la skill ([`android`](cli.md#android)).
+
 ## App de Compose Desktop
 
 Un agente que comprueba una app de Compose Desktop con computer use te quita la pantalla, el ratón y el teclado, y solo un agente puede hacerlo a la vez. Activa el provider de app de escritorio para que el agente de cada worktree ejecute su app en segundo plano:

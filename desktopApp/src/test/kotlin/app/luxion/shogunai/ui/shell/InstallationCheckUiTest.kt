@@ -72,6 +72,14 @@ class InstallationCheckUiTest {
         InstallationCheck(CheckState.FAILED, InstallationFinding.Hooks(settings, null, invalidDetail = "Unexpected JSON token")),
         InstallationCheck(CheckState.PASSED, InstallationFinding.AgentTool(AgentToolId.HERDR, "/opt/homebrew/bin/herdr")),
         InstallationCheck(CheckState.NOT_FOUND, InstallationFinding.AgentTool(AgentToolId.ORCA, null)),
+        InstallationCheck(CheckState.PASSED, InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, "/opt/homebrew/bin/android", version = "1.1.16919734")),
+        InstallationCheck(CheckState.PASSED, InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, "/opt/homebrew/bin/android")),
+        InstallationCheck(
+            CheckState.NOT_FOUND,
+            InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, null, ProviderToolProblem.NotFound(emptyList(), listOf("android"))),
+        ),
+        InstallationCheck(CheckState.PASSED, InstallationFinding.AndroidSkill(emptyList())),
+        InstallationCheck(CheckState.WARNING, InstallationFinding.AndroidSkill(listOf("/home/dev/.claude/skills"))),
         InstallationCheck(CheckState.PASSED, InstallationFinding.ProjectFiles("main-repo", base, false, 0, emptyList())),
         InstallationCheck(CheckState.PASSED, InstallationFinding.ProjectFiles("main-repo", base, false, 1, emptyList())),
         InstallationCheck(CheckState.PASSED, InstallationFinding.ProjectFiles("main-repo", base, false, 3, emptyList())),
@@ -382,5 +390,23 @@ class InstallationCheckUiTest {
         show { InstallationCheckContent(InstallationCheckResult.Failed(IllegalStateException("projects.json is unreadable")), copied = false, onCheckAgain = {}, onCopyReport = {}) }
 
         onNodeWithText("Couldn't run the check: projects.json is unreadable").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the android cli and its skill read in both languages`() {
+        val missing = InstallationCheck(
+            CheckState.NOT_FOUND,
+            InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, null, ProviderToolProblem.NotFound(emptyList(), listOf("android"))),
+        )
+        assertEquals("main-repo: Android CLI isn't installed (optional)", EnglishStrings.installationSummary(missing))
+        assertEquals("main-repo: CLI de Android no está instalado (opcional)", SpanishStrings.installationSummary(missing))
+
+        val unreadable = InstallationCheck(CheckState.PASSED, InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, "/opt/homebrew/bin/android"))
+        assertEquals("main-repo: Android CLI is at /opt/homebrew/bin/android, but its version couldn't be read", EnglishStrings.installationSummary(unreadable))
+
+        val skill = InstallationCheck(CheckState.WARNING, InstallationFinding.AndroidSkill(listOf("/home/dev/.claude/skills")))
+        assertTrue(SpanishStrings.installationSummary(skill).startsWith("La skill android-cli de Google está instalada en /home/dev/.claude/skills"))
+        assertTrue(EnglishStrings.installationFix(skill)!!.contains("android --no-metrics skills remove android-cli"))
+        assertTrue("android init" !in EnglishStrings.installationFix(skill)!! + SpanishStrings.installationFix(skill)!!)
     }
 }

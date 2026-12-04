@@ -404,4 +404,34 @@ class InstallationReportTextTest {
     fun `a provider tool without a problem has no fix`() {
         assertNull(fix(CheckState.WARNING, tool(ProviderToolId.GRADLE, "/home/dev/projects/main-repo/gradlew")))
     }
+
+    @Test
+    fun `android cli texts`() {
+        val installed = InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, "/opt/homebrew/bin/android", version = "1.1.16919734")
+        assertEquals("main-repo: Android CLI 1.1.16919734 at /opt/homebrew/bin/android", summary(CheckState.PASSED, installed))
+        assertNull(fix(CheckState.PASSED, installed))
+
+        val unreadable = InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, "/opt/homebrew/bin/android")
+        assertEquals("main-repo: Android CLI at /opt/homebrew/bin/android (couldn't read its version)", summary(CheckState.PASSED, unreadable))
+
+        val missing = InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, null, ProviderToolProblem.NotFound(emptyList(), listOf("android")))
+        assertEquals("main-repo: Android CLI not found (optional)", summary(CheckState.NOT_FOUND, missing))
+        assertEquals("Install Google's Android CLI if you use it: https://developer.android.com/tools/agents/android-cli", fix(CheckState.NOT_FOUND, missing))
+    }
+
+    @Test
+    fun `android skill texts`() {
+        val absent = InstallationFinding.AndroidSkill(emptyList())
+        assertEquals("Google's android-cli agent skill isn't installed", summary(CheckState.PASSED, absent))
+        assertNull(fix(CheckState.PASSED, absent))
+
+        val installed = InstallationFinding.AndroidSkill(listOf("/home/dev/.claude/skills", "/home/dev/.agents/skills"))
+        assertEquals(
+            "Google's android-cli agent skill is installed in /home/dev/.claude/skills, /home/dev/.agents/skills; it manages emulators outside ShogunAi's pool",
+            summary(CheckState.WARNING, installed),
+        )
+        val skillFix = checkNotNull(fix(CheckState.WARNING, installed))
+        assertTrue("take precedence" in skillFix && "android --no-metrics skills remove android-cli" in skillFix, skillFix)
+        assertTrue("android init" !in skillFix, skillFix)
+    }
 }

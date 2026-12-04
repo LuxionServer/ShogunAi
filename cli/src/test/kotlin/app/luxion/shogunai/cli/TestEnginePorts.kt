@@ -2,7 +2,12 @@ package app.luxion.shogunai.cli
 
 import app.luxion.shogunai.domain.executor.ShellCommandExecutor
 import app.luxion.shogunai.domain.io.AgentSessionStore
+import app.luxion.shogunai.domain.FakeAndroidCli
+import app.luxion.shogunai.domain.io.AndroidCli
+import app.luxion.shogunai.domain.io.AndroidCliPreferenceRepository
 import app.luxion.shogunai.domain.io.AndroidSdk
+import app.luxion.shogunai.infrastructure.JsonAndroidCliPreferenceRepository
+import app.luxion.shogunai.infrastructure.JsonSettingsFile
 import app.luxion.shogunai.domain.io.AppWindowService
 import app.luxion.shogunai.domain.io.AppleSimulators
 import app.luxion.shogunai.domain.io.ClaudeSessionRegistry
@@ -118,6 +123,8 @@ fun cliEnginePorts(
     deviceInventory: PhysicalDeviceInventoryStore = NioPhysicalDeviceInventoryStore(files.folder),
     deviceLeases: PhysicalDeviceLeaseStore = NioPhysicalDeviceLeaseStore(files.folder),
     poolLeases: CustomPoolLeaseStore = NioCustomPoolLeaseStore(files.folder),
+    androidCli: AndroidCli = FakeAndroidCli(),
+    androidCliPreferences: AndroidCliPreferenceRepository = JsonAndroidCliPreferenceRepository(JsonSettingsFile(files.settings)),
     dyldCaches: DyldCacheSource = DyldCacheSource.NONE,
     claudeSessions: ClaudeSessionRegistry = FileClaudeSessionRegistry(
         claudeSessionsDirectory(environment.variable("CLAUDE_CONFIG_DIR"), environment.home),
@@ -165,5 +172,7 @@ fun cliEnginePorts(
     deviceInventory = deviceInventory,
     deviceLeases = deviceLeases,
     poolLeases = poolLeases,
+    androidCli = androidCli,
+    androidCliPreferences = androidCliPreferences,
     dyldCaches = dyldCaches,
 )

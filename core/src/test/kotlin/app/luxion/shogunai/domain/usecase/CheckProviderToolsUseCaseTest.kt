@@ -1,5 +1,7 @@
 package app.luxion.shogunai.domain.usecase
 
+import app.luxion.shogunai.domain.io.AndroidCli
+import app.luxion.shogunai.domain.FakeAndroidCli
 import app.luxion.shogunai.domain.FakeAndroidSdk
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeFileManager
@@ -38,6 +40,7 @@ class CheckProviderToolsUseCaseTest {
         executables: Map<String, String> = emptyMap(),
         files: List<String> = emptyList(),
         androidSdk: FakeAndroidSdk = FakeAndroidSdk(),
+        androidCli: AndroidCli = FakeAndroidCli(),
         simulators: FakeAppleSimulators = FakeAppleSimulators(),
         run: (List<String>) -> CommandResult = { FakeShellCommandExecutor.success(it) },
         executor: FakeShellCommandExecutor = FakeShellCommandExecutor(run),
@@ -49,7 +52,7 @@ class CheckProviderToolsUseCaseTest {
     ): List<InstallationCheck> {
         val fileManager = FakeFileManager(existing = files, properties = properties, directories = directories)
         texts.forEach { (path, text) -> fileManager.writeText(path, text) }
-        return CheckProviderToolsUseCase(executor, { executables[it] }, fileManager, androidSdk, simulators, { variables[it] }, os, home)(
+        return CheckProviderToolsUseCase(executor, { executables[it] }, fileManager, androidSdk, androidCli, simulators, { variables[it] }, os, home)(
             "main-repo",
             repository,
             providers,
@@ -82,7 +85,7 @@ class CheckProviderToolsUseCaseTest {
         val checks = check(providers)
 
         assertEquals(
-            listOf("gradle", "maven", "android-sdk", "ios-simulator", "xcode", "cocoapods", "docker-compose", "flutter").map { "provider:main-repo:$it" },
+            listOf("gradle", "maven", "android-sdk", "android-cli", "ios-simulator", "xcode", "cocoapods", "docker-compose", "flutter").map { "provider:main-repo:$it" },
             checks.map { it.finding.id },
         )
     }
@@ -114,7 +117,7 @@ class CheckProviderToolsUseCaseTest {
     fun `an Android SDK with virtual devices passes, counting them`() = runTest {
         val checks = check(RepositoryProviders(emulator = EmulatorProvider()), androidSdk = FakeAndroidSdk(avds = listOf("Pixel", "Tablet")))
 
-        assertEquals(CheckState.PASSED, checks.single().state)
+        assertEquals(CheckState.PASSED, checks.first().state)
         assertEquals("/home/dev/Android/sdk", checks.finding().location)
         assertEquals(2, checks.finding().installed)
     }
@@ -123,7 +126,7 @@ class CheckProviderToolsUseCaseTest {
     fun `a missing Android SDK warns, naming where it looked`() = runTest {
         val checks = check(RepositoryProviders(emulator = EmulatorProvider()), androidSdk = FakeAndroidSdk(missing = true))
 
-        assertEquals(CheckState.WARNING, checks.single().state)
+        assertEquals(CheckState.WARNING, checks.first().state)
         assertEquals(ProviderToolProblem.NotFound(listOf("ANDROID_HOME", "/home/dev/Android/sdk")), checks.finding().problem)
     }
 
@@ -262,7 +265,7 @@ class CheckProviderToolsUseCaseTest {
 
     @Test
     fun `unreadable providers warn with the reason`() {
-        val check = CheckProviderToolsUseCase(FakeShellCommandExecutor(), { null }, FakeFileManager(), FakeAndroidSdk(), FakeAppleSimulators(), { null }, HostOs.MACOS, home)
+        val check = CheckProviderToolsUseCase(FakeShellCommandExecutor(), { null }, FakeFileManager(), FakeAndroidSdk(), FakeAndroidCli(), FakeAppleSimulators(), { null }, HostOs.MACOS, home)
             .unreadable("main-repo", "malformed")
 
         assertEquals(CheckState.WARNING, check.state)
@@ -617,5 +620,60 @@ class CheckProviderToolsUseCaseTest {
         )
 
         assertEquals(1, checks.size)
+    }
+
+    @Test
+    fun `an installed Android CLI passes after the SDK, naming its path and version`() = runTest {
+        val androidCli = FakeAndroidCli(location = "/home/dev/tools/bin/android", version = "1.1.16919734")
+
+        val checks = check(RepositoryProviders(emulator = EmulatorProvider()), androidSdk = FakeAndroidSdk(avds = listOf("Pixel")), androidCli = androidCli)
+
+        val cli = checks[1]
+        assertEquals(CheckState.PASSED, cli.state)
+        val finding = cli.finding as InstallationFinding.ProviderTool
+        assertEquals(ProviderToolId.ANDROID_CLI, finding.tool)
+        assertEquals("/home/dev/tools/bin/android", finding.location)
+        assertEquals("1.1.16919734", finding.version)
+    }
+
+    @Test
+    fun `an Android CLI whose version can't be read still passes`() = runTest {
+        val androidCli = FakeAndroidCli(location = "/home/dev/tools/bin/android", version = null)
+
+        val cli = check(RepositoryProviders(emulator = EmulatorProvider()), androidCli = androidCli)[1]
+
+        assertEquals(CheckState.PASSED, cli.state)
+        assertEquals(null, (cli.finding as InstallationFinding.ProviderTool).version)
+    }
+
+    @Test
+    fun `an Android CLI that fails to be read is a warning, not an optional tool that isn't installed`() = runTest {
+        val androidCli = object : AndroidCli {
+            override fun location(): String = error("PATH unreadable")
+            override suspend fun version(location: String): String? = null
+        }
+
+        val cli = check(RepositoryProviders(emulator = EmulatorProvider()), androidCli = androidCli)[1]
+
+        assertEquals(CheckState.WARNING, cli.state)
+        assertEquals(ProviderToolProblem.Unusable("PATH unreadable"), (cli.finding as InstallationFinding.ProviderTool).problem)
+    }
+
+    @Test
+    fun `a missing Android CLI is an optional tool that isn't installed, not a warning`() = runTest {
+        val cli = check(RepositoryProviders(emulator = EmulatorProvider()), androidSdk = FakeAndroidSdk(avds = listOf("Pixel")))[1]
+
+        assertEquals(CheckState.NOT_FOUND, cli.state)
+        assertEquals(ProviderToolProblem.NotFound(emptyList(), listOf("android")), (cli.finding as InstallationFinding.ProviderTool).problem)
+    }
+
+    @Test
+    fun `the Android CLI isn't checked without the emulator provider`() = runTest {
+        val androidCli = FakeAndroidCli(location = "/home/dev/tools/bin/android")
+
+        val checks = check(RepositoryProviders(gradle = GradleProvider()), androidCli = androidCli, files = listOf("$repository/gradlew"))
+
+        assertTrue(checks.none { (it.finding as? InstallationFinding.ProviderTool)?.tool == ProviderToolId.ANDROID_CLI })
+        assertEquals(emptyList(), androidCli.versionReads)
     }
 }

@@ -1,5 +1,6 @@
 package app.luxion.shogunai.domain.usecase
 
+import app.luxion.shogunai.domain.FakeAndroidCli
 import app.luxion.shogunai.domain.FakeAndroidSdk
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeFileManager
@@ -65,7 +66,7 @@ class CheckGradleBuildJavaTest {
         }
         val executor = FakeShellCommandExecutor { executed += it; run(it) }
         val executables = mapOf("java" to CLIENT_JAVA)
-        return CheckProviderToolsUseCase(executor, { executables[it] }, fileManager, FakeAndroidSdk(), FakeAppleSimulators(), { build.variables[it] }, build.os, home)(
+        return CheckProviderToolsUseCase(executor, { executables[it] }, fileManager, FakeAndroidSdk(), FakeAndroidCli(), FakeAppleSimulators(), { build.variables[it] }, build.os, home)(
             "main-repo",
             repository,
             RepositoryProviders(gradle = GradleProvider()),

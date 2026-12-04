@@ -16,6 +16,7 @@ import app.luxion.shogunai.domain.model.InstallationCheck
 import app.luxion.shogunai.domain.model.InstallationFinding
 import app.luxion.shogunai.domain.model.InstallationReport
 import app.luxion.shogunai.domain.model.Project
+import app.luxion.shogunai.domain.model.ProviderToolId
 import app.luxion.shogunai.domain.model.WorktreeError
 import app.luxion.shogunai.domain.model.runSuspendCatching
 
@@ -34,6 +35,7 @@ class CheckInstallationUseCase(
     private val provisioningSource: RepositoryProvisioningSource,
     private val providerTools: CheckProviderToolsUseCase,
     private val multirepos: CheckMultireposUseCase,
+    private val androidSkillFolders: () -> List<String> = { emptyList() },
 ) {
 
     suspend operator fun invoke(): InstallationReport {
@@ -51,7 +53,8 @@ class CheckInstallationUseCase(
             listOf(guarded({ projectFailure(project, it) }) { projectFiles(project) }) + projectProviders(project)
         }
         val multirepoChecks = runSuspendCatching { multirepos() }.getOrDefault(emptyList())
-        return InstallationReport(listOf(git, pathSource, shogun, hooksCheck) + tools + projectChecks + multirepoChecks)
+        val skill = listOfNotNull(androidSkill(projectChecks))
+        return InstallationReport(listOf(git, pathSource, shogun, hooksCheck) + tools + projectChecks + skill + multirepoChecks)
     }
 
     private suspend fun git(): InstallationCheck {
@@ -109,6 +112,12 @@ class CheckInstallationUseCase(
     private suspend fun agentTool(tool: AgentToolId, locate: () -> String?): InstallationCheck {
         val location = runSuspendCatching { locate() }.getOrNull()
         return InstallationCheck(if (location == null) CheckState.NOT_FOUND else CheckState.PASSED, InstallationFinding.AgentTool(tool, location))
+    }
+
+    private suspend fun androidSkill(projectChecks: List<InstallationCheck>): InstallationCheck? {
+        if (projectChecks.none { (it.finding as? InstallationFinding.ProviderTool)?.tool == ProviderToolId.ANDROID_SDK }) return null
+        val folders = runSuspendCatching { androidSkillFolders() }.getOrDefault(emptyList())
+        return InstallationCheck(if (folders.isEmpty()) CheckState.PASSED else CheckState.WARNING, InstallationFinding.AndroidSkill(folders))
     }
 
     private suspend fun projectFiles(project: Project): InstallationCheck {
