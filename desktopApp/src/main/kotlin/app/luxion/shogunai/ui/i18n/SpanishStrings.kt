@@ -293,6 +293,7 @@ object SpanishStrings : Strings, XcodeStrings by SpanishXcodeStrings {
         AgentPhase.NEEDS_YOU -> "te necesita"
         AgentPhase.DONE -> "terminado"
         AgentPhase.WORKING -> "trabajando"
+        AgentPhase.BACKGROUND -> "en segundo plano"
         AgentPhase.RUNNING -> "en ejecución"
         AgentPhase.IDLE -> "inactivo"
     }
@@ -308,6 +309,7 @@ object SpanishStrings : Strings, XcodeStrings by SpanishXcodeStrings {
         AgentStateSource.ORCA -> "Estado de Orca"
         AgentStateSource.CLAUDE_CODE -> "Estado de los hooks de Claude Code"
     }
+    override val backgroundStateSource = "Estado de los procesos en segundo plano de Claude Code"
     override fun agentsUpdated(relative: String) = "Actualizado $relative"
     override fun noAgentRunningRunsWith(runsWith: String) = "Ningún agente en ejecución · se ejecuta con $runsWith"
     override val runsWithKey = "Se ejecuta con"

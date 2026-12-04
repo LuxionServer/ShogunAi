@@ -179,6 +179,7 @@ Preparing worktrees of web and non-JVM backend repositories, which the Node prov
 ShogunAi's view is only neutral if it sees every agent:
 
 - Agent states for agents other than Claude Code (Codex, Gemini…), which have no equivalent hooks today.
+- The "in background" state for agents other than Claude Code, once their background commands have a recognisable process signature; today only Claude Code's background shells are detected.
 - Notifying in the desktop app the turns shorter than its agent check (up to a minute with the window hidden), which go from idle to done without being seen working, by reading Herdr's completion counter.
 - Agent notifications from the command line on Windows, and a click action for them on Linux; today the desktop app covers both.
 - Checking that Herdr detects an agent wrapped by Headroom (`headroom wrap claude`): opening in Herdr waits for Herdr to detect the agent it typed, and if Herdr doesn't see through the wrapper the open fails although the agent runs.

@@ -3,6 +3,7 @@ package app.luxion.shogunai.domain.usecase
 import app.luxion.shogunai.domain.io.AgentSessionStore
 import app.luxion.shogunai.domain.model.AgentSessionRecord
 import app.luxion.shogunai.domain.model.AgentState
+import app.luxion.shogunai.domain.model.withoutBackgroundMarker
 
 class ReadAgentActivityUseCase(
     private val sessionStore: AgentSessionStore,
@@ -22,9 +23,10 @@ class ReadAgentActivityUseCase(
         record.pid?.let(isAlive) ?: (now() - record.updatedAt < UNKNOWN_PID_MAX_AGE_MILLIS)
 
     private fun effectiveState(record: AgentSessionRecord): AgentState {
-        val resumed = record.state in setOf(AgentState.BLOCKED, AgentState.DONE) &&
+        val state = record.state.withoutBackgroundMarker()
+        val resumed = state in setOf(AgentState.BLOCKED, AgentState.DONE) &&
             record.transcriptPath?.let(transcriptModifiedAt)?.let { it > record.updatedAt + TRANSCRIPT_GRACE_MILLIS } == true
-        return if (resumed) AgentState.WORKING else record.state
+        return if (resumed) AgentState.WORKING else state
     }
 
     private companion object {

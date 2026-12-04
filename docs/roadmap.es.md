@@ -179,6 +179,7 @@ Preparar los worktrees de repositorios web y de backend no JVM, que empezó el p
 La vista de ShogunAi solo es neutral si ve a todos los agentes:
 
 - Estados de agente para agentes distintos de Claude Code (Codex, Gemini…), que hoy no tienen hooks equivalentes.
+- El estado «en segundo plano» para agentes distintos de Claude Code, cuando sus comandos en segundo plano tengan una firma de proceso reconocible; hoy solo se detectan los shells en segundo plano de Claude Code.
 - Notificar en la app de escritorio los turnos más cortos que su lectura de agentes (hasta un minuto con la ventana oculta), que pasan de inactivo a terminado sin verse trabajando, leyendo el contador de turnos completados de Herdr.
 - Notificaciones de agentes desde la línea de comandos en Windows, y una acción al pulsarlas en Linux; hoy las cubre la app de escritorio.
 - Comprobar que Herdr detecta un agente envuelto por Headroom (`headroom wrap claude`): abrir en Herdr espera a que Herdr detecte el agente que escribió, y si Herdr no ve a través del envoltorio la apertura falla aunque el agente esté en marcha.

@@ -37,10 +37,11 @@ class PendingAgentNotifications(
     private val language: () -> AppLanguage,
     private val appRunning: () -> Boolean,
     private val now: () -> Long,
+    private val hasBackgroundShells: suspend (claudePid: Long) -> Boolean = { false },
 ) {
 
     fun shouldSchedule(previous: AgentState?, next: AgentState?): Boolean =
-        previous == AgentState.WORKING && next in RunnerNotifications.STOPPED_STATES && preferences().anyOn && !appRunning()
+        previous in setOf(AgentState.WORKING, AgentState.BACKGROUND) && next in RunnerNotifications.STOPPED_STATES && preferences().anyOn && !appRunning()
 
     fun schedule(sessionId: String, worktree: NotifiedWorktree) {
         store.update { pending -> (pending.filterNot { it.sessionId == sessionId } + PendingSession(sessionId, worktree, now())) to Unit }
@@ -68,18 +69,29 @@ class PendingAgentNotifications(
         return next
     }
 
-    private fun observe(session: PendingSession, herdr: List<HerdrAgent>): ObservedAgent? {
+    private suspend fun observe(session: PendingSession, herdr: List<HerdrAgent>): ObservedAgent? {
         val record = sessions.list(session.worktree.worktreePath).firstOrNull { it.sessionId == session.sessionId } ?: return null
+        val state = inBackground(session, record, sessionState(record))
         val worktree = listOf(Worktree(path = session.worktree.worktreePath, branch = null))
         val inHerdr = herdr.filter { it.name == record.agent && owningWorktree(it.directory, worktree) != null }
         return ObservedAgent(
             worktree = session.worktree,
             agentId = session.sessionId,
             agentName = agentDisplayName(record.agent),
-            state = sessionState(record),
+            state = state,
             runner = AgentRunner.HERDR.takeIf { inHerdr.isNotEmpty() },
             focused = inHerdr.any { it.focused },
         )
+    }
+
+    private suspend fun inBackground(session: PendingSession, record: AgentSessionRecord, reported: AgentState?): AgentState? {
+        val pid = record.pid
+        if (reported != AgentState.DONE || pid == null || !hasBackgroundShells(pid)) return reported
+        val path = session.worktree.worktreePath
+        if (sessions.list(path).firstOrNull { it.sessionId == record.sessionId } == record) {
+            sessions.write(path, record.copy(state = AgentState.BACKGROUND))
+        }
+        return AgentState.BACKGROUND
     }
 
     private suspend fun show(notification: AgentNotification) {

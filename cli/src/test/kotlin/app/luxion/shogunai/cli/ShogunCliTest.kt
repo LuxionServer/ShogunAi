@@ -1871,7 +1871,7 @@ class ShogunCliTest {
         val worktrees = Json.parseToJsonElement(out.toString()).jsonObject.getValue("worktrees").jsonArray
         assertEquals(
             Json.parseToJsonElement(
-                """[{"name": "claude", "state": "blocked", "stateSource": "claude-code", "herdrState": null,
+                """[{"name": "claude", "state": "blocked", "stateSource": "claude-code", "herdrState": null, "background": [],
                     "sessions": [{"name": "main-repo-task-1", "pid": 4242}, {"name": "main-repo-task-1-2", "pid": 4243}], "activity": null}]""",
             ),
             worktrees[1].jsonObject.getValue("agents"),
@@ -1884,7 +1884,7 @@ class ShogunCliTest {
 
         val worktrees = Json.parseToJsonElement(out.toString()).jsonObject.getValue("worktrees").jsonArray
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "claude-code", "herdrState": null, "sessions": [], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "claude-code", "herdrState": null, "background": [], "sessions": [], "activity": null}]"""),
             worktrees[1].jsonObject.getValue("agents"),
         )
     }
@@ -1971,7 +1971,7 @@ class ShogunCliTest {
         assertEquals(0, exitCode, err.toString())
         val worktrees = Json.parseToJsonElement(out.toString()).jsonObject.getValue("worktrees").jsonArray
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "orca", "herdrState": null, "sessions": [], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "orca", "herdrState": null, "background": [], "sessions": [], "activity": null}]"""),
             worktrees[1].jsonObject.getValue("agents"),
         )
         assertEquals("orca", worktrees[1].jsonObject.getValue("origin").jsonPrimitive.content)
@@ -1991,11 +1991,11 @@ class ShogunCliTest {
         assertEquals(0, exitCode, err.toString())
         val worktrees = Json.parseToJsonElement(out.toString()).jsonObject.getValue("worktrees").jsonArray
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "herdr", "herdrState": "blocked", "sessions": [], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "herdr", "herdrState": "blocked", "background": [], "sessions": [], "activity": null}]"""),
             worktrees[1].jsonObject.getValue("agents"),
         )
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "aider", "state": null, "stateSource": null, "herdrState": null, "sessions": [], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "aider", "state": null, "stateSource": null, "herdrState": null, "background": [], "sessions": [], "activity": null}]"""),
             worktrees[2].jsonObject.getValue("agents"),
         )
     }

@@ -96,4 +96,13 @@ class ReadAgentActivityUseCaseTest {
 
         assertEquals(AgentState.DONE, activity()(worktree))
     }
+
+    @Test
+    fun `a stored background marker reads as done, and as working once the transcript moves on`() {
+        val marked = AgentSessionRecord("a", "claude", AgentState.BACKGROUND, now - 60_000, "/t", pid = 10)
+
+        assertEquals(AgentState.DONE, activity().stateOf(marked))
+        transcripts = mapOf("/t" to now)
+        assertEquals(AgentState.WORKING, activity().stateOf(marked))
+    }
 }

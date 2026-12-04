@@ -6,8 +6,9 @@ ShogunAi muestra una notificación del sistema cuando un agente deja de trabajar
 
 Las reglas viven en `core`, en la función pura `AgentNotificationTracker.advance`, a la que llaman tanto la app de escritorio como la línea de comandos con lo que han observado:
 
-- Solo cuenta un cambio de trabajando a bloqueado o terminado. Un agente visto por primera vez, un estado repetido y cualquier otro cambio (de bloqueado a terminado, de inactivo a terminado) nunca notifican.
-- El cambio espera 8 segundos y se confirma leyendo de nuevo el agente. Un agente que para entonces vuelve a trabajar, como entre turnos encadenados y subagentes, o que ya no está, se descarta.
+- Solo cuenta un cambio de trabajando, o de en segundo plano, a bloqueado o terminado. Un agente Claude cuyo turno ha terminado mientras siguen corriendo comandos que lanzó con `run_in_background` está en segundo plano, no parado, así que el final de su turno no notifica; sí lo hace el cambio que sigue cuando termina su último comando en segundo plano.
+- Un agente visto por primera vez, un estado repetido y cualquier otro cambio (de bloqueado a terminado, de inactivo a terminado) nunca notifican.
+- El cambio espera 8 segundos y se confirma leyendo de nuevo el agente. Un agente que para entonces vuelve a trabajar o está en segundo plano, como entre turnos encadenados y subagentes, o que ya no está, se descarta.
 - Un agente confirmado calla cuando su panel de Herdr está enfocado, cuando su interruptor en Ajustes está apagado (Bloqueado está encendido por defecto y Terminado apagado), o cuando su runner ya notifica ese cambio por sí mismo.
 - Todo lo que se confirma a la vez forma una sola notificación que cuenta los agentes y los enumera, primero los bloqueados; al pulsarla se abre el worktree del primero.
 
@@ -21,7 +22,7 @@ Para no duplicar una notificación, ShogunAi lee los ajustes de los propios runn
 ## Quién observa los agentes
 
 - **App de escritorio.** `WorktreeBoard` alimenta a `AgentNotificationWatch` tras cada detección de agentes, y el vigilante le pide una detección más cuando vence el margen de un cambio. Con la ventana oculta y algún interruptor encendido, el tablero sigue detectando agentes al intervalo sin foco de la cadencia de refresco, sin leer Git ni dispositivos.
-- **Línea de comandos, con la app cerrada.** `shogun hook agent-state` ve el cambio de Claude entre el registro anterior de la sesión y el nuevo. Añade la sesión a `~/.shogunai/notifications/pending.json` y arranca `shogun hook notify-pending` en segundo plano con la misma JVM, para no retrasar a Claude Code. Ese proceso espera el margen, reconstruye el estado de cada sesión con el almacén de sesiones y Herdr, y notifica una vez todo lo que vence. Si entretanto se ha abierto la app, descarta lo pendiente.
+- **Línea de comandos, con la app cerrada.** `shogun hook agent-state` ve el cambio de Claude entre el registro anterior de la sesión y el nuevo. Añade la sesión a `~/.shogunai/notifications/pending.json` y arranca `shogun hook notify-pending` en segundo plano con la misma JVM, para no retrasar a Claude Code. Ese proceso espera el margen, reconstruye el estado de cada sesión con el almacén de sesiones y Herdr, y notifica una vez todo lo que vence. Una sesión cuyo proceso `claude` tiene un shell en segundo plano está en segundo plano: no se notifica, y su registro se reescribe como `background` (si ningún hook lo ha escrito entretanto), para que el siguiente `Stop` del hook vea un cambio desde en segundo plano y programe la notificación. Si entretanto se ha abierto la app, descarta lo pendiente.
 
 ## Cómo lo muestra cada sistema
 

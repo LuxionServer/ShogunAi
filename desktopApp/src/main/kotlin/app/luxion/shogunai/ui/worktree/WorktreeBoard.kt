@@ -372,7 +372,7 @@ class WorktreeBoard(
     val workingAgentCount: Int
         get() = shownEntries().sumOf { (project, holder) ->
             listedRows(project, holder).sumOf { worktree ->
-                holder.agents?.get(worktree.path).orEmpty().count { it.state == AgentState.WORKING || it.state == null }
+                holder.agents?.get(worktree.path).orEmpty().count { it.state == AgentState.WORKING || it.state == AgentState.BACKGROUND || it.state == null }
             }
         }
 

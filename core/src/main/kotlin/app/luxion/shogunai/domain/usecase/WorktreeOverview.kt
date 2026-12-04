@@ -85,6 +85,9 @@ fun worktreeActivity(
 val RunningAgent.waitsForUser: Boolean
     get() = state == AgentState.BLOCKED || state == AgentState.DONE
 
+val RunningAgent.keepsWorktreeInUse: Boolean
+    get() = state == AgentState.WORKING || state == AgentState.BLOCKED || state == AgentState.BACKGROUND
+
 val WorktreeStatus.hasUnpushedCommits: Boolean
     get() = if (upstream != null) upstream.ahead > 0 else isUnpushedBranch
 

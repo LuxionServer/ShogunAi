@@ -6,8 +6,9 @@ ShogunAi shows a system notification when an agent stops working because it need
 
 The rules live in `core`, in the pure `AgentNotificationTracker.advance`, which both the desktop app and the command line call with what they observed:
 
-- Only a change from working to blocked or done counts. An agent seen for the first time, a repeated state and any other change (blocked to done, idle to done) never notify.
-- The change waits 8 seconds and is confirmed by reading the agent again. An agent that is working again by then, as between chained turns and subagents, or that is gone, is dropped.
+- Only a change from working, or from in background, to blocked or done counts. A Claude agent whose turn ended while commands it launched with `run_in_background` still run is in background, not stopped, so the end of its turn doesn't notify; the change that follows once its last background command ends does.
+- An agent seen for the first time, a repeated state and any other change (blocked to done, idle to done) never notify.
+- The change waits 8 seconds and is confirmed by reading the agent again. An agent that is working or in background again by then, as between chained turns and subagents, or that is gone, is dropped.
 - A confirmed agent is silent when its Herdr pane is focused, when its switch in Settings is off (Blocked is on by default, Done is off), or when its runner notifies that change by itself.
 - Everything confirmed together makes one notification that counts the agents and lists them, blocked ones first; clicking it opens the first one's worktree.
 
@@ -21,7 +22,7 @@ To avoid doubling a notification, ShogunAi reads the runners' own settings, read
 ## Who observes the agents
 
 - **Desktop app.** `AgentNotificationWatch` is fed by `WorktreeBoard` after every agent detection, and asks the board for one more detection when a change's grace period ends. While the window is hidden and a switch is on, the board keeps detecting agents at the refresh cadence's unfocused interval, without reading Git or devices.
-- **Command line, while the app is closed.** `shogun hook agent-state` sees Claude's transition between the session's previous record and the new one. It adds the session to `~/.shogunai/notifications/pending.json` and starts `shogun hook notify-pending` in the background with the same JVM, so Claude Code isn't delayed. That process waits for the grace period, rebuilds each session's state from the session store and Herdr, and notifies once for everything due. If the app has started meanwhile, it drops what is pending.
+- **Command line, while the app is closed.** `shogun hook agent-state` sees Claude's transition between the session's previous record and the new one. It adds the session to `~/.shogunai/notifications/pending.json` and starts `shogun hook notify-pending` in the background with the same JVM, so Claude Code isn't delayed. That process waits for the grace period, rebuilds each session's state from the session store and Herdr, and notifies once for everything due. A session whose `claude` process has a background shell is in background: it isn't notified, and its record is rewritten as `background` (if no hook wrote it meanwhile), so the hook's next `Stop` sees a change from in background and schedules the notification. If the app has started meanwhile, it drops what is pending.
 
 ## How each system shows it
 

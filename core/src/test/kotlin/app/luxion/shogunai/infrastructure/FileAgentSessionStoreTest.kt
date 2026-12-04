@@ -211,4 +211,11 @@ class FileAgentSessionStoreTest {
         assertEquals(listOf(null, null, 4242L), listed.sortedBy { it.sessionId == "s1" }.map { it.pid })
         assertEquals(3, listed.size)
     }
+
+    @Test
+    fun `the background marker survives a write and a read`() {
+        store.write(linked.toString(), record("s1", AgentState.BACKGROUND))
+
+        assertEquals(listOf(record("s1", AgentState.BACKGROUND)), store.list(linked.toString()))
+    }
 }

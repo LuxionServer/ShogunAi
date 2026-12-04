@@ -17,6 +17,7 @@ private fun knownPhase(state: AgentState): AgentPhase = when (state) {
     AgentState.BLOCKED -> AgentPhase.NEEDS_YOU
     AgentState.DONE -> AgentPhase.DONE
     AgentState.WORKING -> AgentPhase.WORKING
+    AgentState.BACKGROUND -> AgentPhase.BACKGROUND
     AgentState.IDLE -> AgentPhase.IDLE
 }
 
@@ -41,8 +42,8 @@ fun agentIndicator(
     val sorted = byUrgency(agents)
     val urgent = sorted.firstOrNull() ?: return null
     val target = sorted.firstOrNull { it.runner() != null }?.takeIf { clickToFocus }
-    val lines = sorted.map { agentLine(it, it === target, strings) } +
-        strings.agentStateSource(urgent.stateSource) +
+    val lines = sorted.flatMap { listOf(agentLine(it, it === target, strings)) + backgroundCommands(it) } +
+        stateSource(urgent, strings) +
         listOfNotNull(readAt?.let { strings.agentsUpdated(relativeTime(it, now, strings)) })
     return AgentIndicatorModel(
         phase = urgent.state.phase(),
@@ -61,5 +62,16 @@ private fun agentLine(agent: RunningAgent, focusTarget: Boolean, strings: String
     val located = if (runner == null) label else "$label · ${strings.agentInRunner(runner)}"
     return if (focusTarget) "$located — ${strings.clickToFocus}" else located
 }
+
+private fun stateSource(agent: RunningAgent, strings: Strings): String =
+    if (agent.state == AgentState.BACKGROUND) strings.backgroundStateSource else strings.agentStateSource(agent.stateSource)
+
+private fun backgroundCommands(agent: RunningAgent): List<String> =
+    agent.backgroundShells.mapNotNull { it.command?.let(::shortCommand) }
+
+private fun shortCommand(command: String): String =
+    if (command.length <= MAX_COMMAND_LENGTH) command else command.take(MAX_COMMAND_LENGTH - 1) + "…"
+
+private const val MAX_COMMAND_LENGTH = 80
 
 private fun displayName(name: String): String = name.take(1).uppercase() + name.drop(1)

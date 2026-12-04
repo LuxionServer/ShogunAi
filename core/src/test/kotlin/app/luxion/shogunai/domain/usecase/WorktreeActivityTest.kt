@@ -284,4 +284,20 @@ class WorktreeActivityTest {
         assertFalse(WorktreeStatus(0, null, null, null, neverCommitted = true, base = Divergence(1, 0)).isUnpushedBranch)
         assertFalse(WorktreeStatus(0, null, Divergence(0, 3), null, base = Divergence(2, 0)).isUnpushedBranch)
     }
+
+    @Test
+    fun `an agent in background keeps the worktree agent working, not waiting for you`() {
+        val background = listOf(RunningAgent("claude", AgentState.BACKGROUND))
+
+        assertEquals(Activity.AgentWorking, activity(worktree, status(), background))
+        assertFalse(background.single().waitsForUser)
+    }
+
+    @Test
+    fun `working, blocked and in background agents keep their worktree in use`() {
+        val inUse = AgentState.entries.filter { RunningAgent("claude", it).keepsWorktreeInUse }.toSet()
+
+        assertEquals(setOf(AgentState.WORKING, AgentState.BLOCKED, AgentState.BACKGROUND), inUse)
+        assertFalse(RunningAgent("claude").keepsWorktreeInUse)
+    }
 }
