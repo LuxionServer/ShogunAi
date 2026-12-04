@@ -156,6 +156,16 @@ shogun emulator stop
 - The SDK is found through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `sdk.dir` in `local.properties` (the main folder's, or else that of a Gradle build in a subfolder such as `android/`) or Android Studio's default location.
 - The adb server is shared by every worktree: agents must never restart it (`adb kill-server`) or force a device with `-s`, `-e` or `-d`. The `SessionStart` hook tells Claude so.
 
+### Google's Android CLI
+
+When Google's [`android` CLI](https://developer.android.com/tools/agents/android-cli) is on the `PATH`, agents use it on the worktree's own emulator, not against the pool:
+
+- The `SessionStart` hook and `shogun guide resources` tell Claude to start the worktree's emulator with `shogun emulator start` and pass `--device "$ANDROID_SERIAL"` to `android run`, `install`, `layout`, `screen` and `input`, because `android` doesn't read `ANDROID_SERIAL` and other worktrees' emulators are online too.
+- They also tell it never to start or stop emulators with `android emulator start` or `stop`. Those take no port and no read-only mode, so they would run an emulator outside ShogunAi's pool. The pool keeps launching emulators with the SDK's `emulator`, whether or not `android` is installed.
+- `android` sends usage metrics to Google unless it gets `--no-metrics`. ShogunAi passes it on every call it makes, and tells agents to do the same. If you want to send them, turn them on with `shogun android metrics on` or in the desktop app's Preferences › Tools; the rule then stops asking for the flag.
+- `android init` copies Google's `android-cli` skill into the skills folder of every agent it finds on the machine (`~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` and others). That skill manages emulators with `android emulator` and lists serials with `adb devices`. ShogunAi never runs `android init` or suggests it, tells agents that its rules take precedence over the skill for emulators and devices, and `shogun doctor` warns when the skill is installed.
+- `shogun android` shows where `android` is, its version, the metrics setting and the folders that have the skill ([`android`](cli.md#android)).
+
 ## Compose Desktop app
 
 An agent checking a Compose Desktop app with computer use takes the screen, mouse and keyboard away from you, and only one agent can do it at a time. Turn on the desktop app provider to let each worktree's agent run its app in the background instead:

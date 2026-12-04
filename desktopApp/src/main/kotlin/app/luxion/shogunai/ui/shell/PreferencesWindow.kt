@@ -163,6 +163,7 @@ fun ToolsSection(tools: ToolsPreferences) {
         noneFound = strings.noEditorFound,
         isDetected = tools.detected != null,
     )
+    AndroidCliChoice(tools.android)
 }
 
 @Composable

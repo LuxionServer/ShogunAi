@@ -66,7 +66,6 @@ import app.luxion.shogunai.domain.model.PodsInstallReason
 import app.luxion.shogunai.domain.model.PodsPreparation
 import app.luxion.shogunai.domain.model.ProvisionedFile
 import app.luxion.shogunai.domain.model.ShellQuoting
-import app.luxion.shogunai.domain.model.UnresolvedReason
 import app.luxion.shogunai.domain.model.WorkflowContext
 import app.luxion.shogunai.domain.model.WorkflowRules
 import app.luxion.shogunai.domain.model.WorkflowTopic
@@ -105,6 +104,7 @@ import app.luxion.shogunai.domain.usecase.HerdrAgentRunner
 import app.luxion.shogunai.domain.usecase.usesFvm
 import app.luxion.shogunai.domain.usecase.findNodeProject
 import app.luxion.shogunai.domain.usecase.findPythonProject
+import app.luxion.shogunai.domain.usecase.AndroidSkillFolders
 import app.luxion.shogunai.domain.usecase.CheckInstallationUseCase
 import app.luxion.shogunai.domain.usecase.CheckMultireposUseCase
 import app.luxion.shogunai.domain.usecase.CheckProviderToolsUseCase
@@ -368,6 +368,7 @@ class ShogunCli(
             is CliCommand.Device -> device(command)
             is CliCommand.SimulatorGradleInit -> simulatorGradleInit(command)
             is SimulatorStorageCommand -> SimulatorStorageCommands(engine) { out.line(it) }.run(command)
+            is AndroidCliCommand -> AndroidCliCommands(ports.androidCli, ports.androidCliPreferences, androidSkillFolders()::installed) { out.line(it) }.run(command)
             CliCommand.HookSessionStart -> hookSessionStart()
             CliCommand.HookHerdr -> hookHerdr()
             is CliCommand.HookOrca -> hookOrca(command.action)
@@ -1962,6 +1963,8 @@ class ShogunCli(
             nodeProject = findNodeProject(fileManager, worktree.path),
             pythonProvider = providers.python != null,
             pythonProject = findPythonProject(fileManager, worktree.path, environment.os.isWindows),
+            androidCliInstalled = providers.emulator != null && ports.androidCli.location() != null,
+            androidCliMetrics = ports.androidCliPreferences.metricsAllowed(),
         )
     }
 
@@ -2205,12 +2208,15 @@ class ShogunCli(
             projects = projectRepository,
             fileManager = fileManager,
             provisioningSource = provisioningSource,
-            providerTools = CheckProviderToolsUseCase(executor, findExecutable, fileManager, androidSdk, appleSimulators, environment::variable, environment.os, environment.home),
+            providerTools = CheckProviderToolsUseCase(executor, findExecutable, fileManager, androidSdk, ports.androidCli, appleSimulators, environment::variable, environment.os, environment.home),
             multirepos = CheckMultireposUseCase(multirepoSource, resolveMultirepo, engine.detectGroups, projectRepository),
+            androidSkillFolders = androidSkillFolders()::installed,
         )()
         if (command.json) printJson(doctorJson(report)) else InstallationReportText.lines(report).forEach { out.line(it) }
         return if (report.failed) EXIT_FAILURE else EXIT_OK
     }
+
+    private fun androidSkillFolders() = AndroidSkillFolders(fileManager, userHome, environment.variable("CLAUDE_CONFIG_DIR"))
 
     private suspend fun stacks(command: CliCommand.Stacks): Int {
         val config = configFor(workingDirectory)
@@ -3329,29 +3335,4 @@ class ShogunCli(
 
 
     }
-}
-
-internal fun unresolvedReason(reason: UnresolvedReason): String = when (reason) {
-    is UnresolvedReason.RepositoryNotApproved ->
-        "the environment of '${reason.alias}' isn't approved on this machine; run 'shogun trust' in ${reason.repositoryPath} to review it"
-    is UnresolvedReason.PortNotDeclared -> "'${reason.alias}' doesn't declare the port '${reason.key}' (\${port:${reason.key}} in its .shogunai.json)"
-    is UnresolvedReason.PortNotReserved -> "'${reason.alias}' hasn't reserved the port '${reason.key}' yet"
-    is UnresolvedReason.WorktreeUnreadable -> "the worktree of '${reason.alias}' can't be read: ${reason.detail}"
-    is UnresolvedReason.InvalidDeclaration -> "${reason.declarationPath}: ${reason.detail}"
-}
-
-internal fun absolutePath(path: String, workingDirectory: String, isAbsolute: (String) -> Boolean = { File(it).isAbsolute }): String =
-    if (path.startsWith('/') || isAbsolute(path)) path else File(workingDirectory, path).toPath().normalize().toString().replace('\\', '/')
-
-internal fun claudeAncestorPid(
-    start: ProcessHandle? = ProcessHandle.current().parent().orElse(null),
-    commandOf: (ProcessHandle) -> String = { it.info().command().orElse("") },
-): Long? =
-    generateSequence(start) { it.parent().orElse(null) }
-        .firstOrNull { commandOf(it).substringAfterLast('/') == "claude" }
-        ?.pid()
-
-private fun addJvmShutdownHook(hook: Thread): () -> Unit {
-    Runtime.getRuntime().addShutdownHook(hook)
-    return { runCatching { Runtime.getRuntime().removeShutdownHook(hook) } }
 }

@@ -2,6 +2,7 @@ package app.luxion.shogunai.domain.usecase
 
 import app.luxion.shogunai.domain.executor.CommandTimeouts
 import app.luxion.shogunai.domain.executor.ShellCommandExecutor
+import app.luxion.shogunai.domain.io.AndroidCli
 import app.luxion.shogunai.domain.io.AndroidSdk
 import app.luxion.shogunai.domain.io.AppleSimulators
 import app.luxion.shogunai.domain.io.FileManager
@@ -24,6 +25,7 @@ class CheckProviderToolsUseCase(
     private val findExecutable: (String) -> String?,
     private val fileManager: FileManager,
     private val androidSdk: AndroidSdk,
+    private val androidCli: AndroidCli,
     private val simulators: AppleSimulators,
     private val environmentVariable: (String) -> String?,
     private val os: HostOs,
@@ -38,6 +40,7 @@ class CheckProviderToolsUseCase(
             if (providers.gradle != null) add(ProviderToolId.GRADLE to { buildTool(gradleBuild(repository), BuildTool.GRADLE) })
             if (providers.maven != null) add(ProviderToolId.MAVEN to { buildTool(repository, BuildTool.MAVEN) })
             if (providers.emulator != null) add(ProviderToolId.ANDROID_SDK to { androidSdk(repository) })
+            if (providers.emulator != null) add(ProviderToolId.ANDROID_CLI to ::androidCli)
             if (providers.iosSimulator != null) add(ProviderToolId.IOS_SIMULATOR to ::iosSimulators)
             if (providers.xcode != null) add(ProviderToolId.XCODE to ::xcode)
             if (providers.xcode?.cocoaPods == true) add(ProviderToolId.COCOAPODS to { commandOnPath("pod") })
@@ -57,7 +60,12 @@ class CheckProviderToolsUseCase(
         val finding = InstallationFinding.ProviderTool(
             project, tool, located.location, located.problem, located.installed, located.version, located.provisioned, located.java,
         )
-        return InstallationCheck(if (located.problem == null) CheckState.PASSED else CheckState.WARNING, finding)
+        val state = when {
+            located.problem == null -> CheckState.PASSED
+            tool.optional && located.problem is ProviderToolProblem.NotFound -> CheckState.NOT_FOUND
+            else -> CheckState.WARNING
+        }
+        return InstallationCheck(state, finding)
     }
 
     private suspend fun locateGuarded(locate: suspend () -> Located): Located = try {
@@ -273,6 +281,11 @@ class CheckProviderToolsUseCase(
 
     private suspend fun xcode(): Located =
         if (simulators.isSupported()) runs("xcodebuild", listOf("-version")) else Located(null, ProviderToolProblem.NeedsMacOs)
+
+    private suspend fun androidCli(): Located {
+        val location = androidCli.location() ?: return Located(null, ProviderToolProblem.NotFound(emptyList(), listOf("android")))
+        return Located(location, version = androidCli.version(location))
+    }
 
     private fun commandOnPath(command: String): Located {
         val location = findExecutable(command)

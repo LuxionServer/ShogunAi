@@ -14,7 +14,7 @@ enum class AgentToolId(val id: String, val displayName: String, val website: Str
     ORCA("orca", "Orca", "https://www.onorca.dev"),
 }
 
-enum class ProviderToolId(val id: String, val displayName: String, val provider: String) {
+enum class ProviderToolId(val id: String, val displayName: String, val provider: String, val optional: Boolean = false) {
     PROVIDERS("providers", "Providers", ""),
     GRADLE("gradle", "Gradle", "gradle"),
     GRADLE_JAVA("gradle-java", "Java for Gradle", "gradle"),
@@ -24,6 +24,7 @@ enum class ProviderToolId(val id: String, val displayName: String, val provider:
     ANDROID_GRADLE_PLUGIN_JAVA("agp-java", "Java for the Android Gradle Plugin", "gradle"),
     MAVEN_JAVA("maven-java", "Java for Maven", "maven"),
     ANDROID_SDK("android-sdk", "Android SDK", "emulator"),
+    ANDROID_CLI("android-cli", "Android CLI", "emulator", optional = true),
     IOS_SIMULATOR("ios-simulator", "iOS Simulator", "ios-simulator"),
     XCODE("xcode", "Xcode", "xcode"),
     COCOAPODS("cocoapods", "CocoaPods", "xcode"),
@@ -144,6 +145,10 @@ sealed interface InstallationFinding {
         val java: Int? = null,
     ) : InstallationFinding {
         override val id: String get() = "provider:$project:${tool.id}"
+    }
+
+    data class AndroidSkill(val folders: List<String>) : InstallationFinding {
+        override val id: String get() = "android-cli-skill"
     }
 
     data class MultirepoCheck(

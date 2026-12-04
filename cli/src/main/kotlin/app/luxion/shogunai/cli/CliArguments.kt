@@ -50,6 +50,7 @@ fun parseArguments(args: List<String>): ParsedArguments {
                 "desktop" -> parseDesktop(arguments)
                 "build" -> parseBuild(arguments)
                 "device" -> parseDevice(arguments)
+                "android" -> parseAndroid(arguments)
                 else -> throw UsageException("unknown command '$name'")
             }.withJsonOutput(json),
         )
@@ -62,7 +63,7 @@ private const val JSON_FLAG = "--json"
 
 internal const val ARGUMENTS_SEPARATOR = "--"
 
-private val JSON_COMMANDS = setOf("new", "base", "multirepo", "provision", "trust", "remove", "repair", "open", "clean", "gradle", "stacks", "maven", "compose", "pool", "project", "xcode", "emulator", "simulator", "headless", "desktop", "device", "hooks", "guide", "doctor")
+private val JSON_COMMANDS = setOf("new", "base", "multirepo", "provision", "trust", "remove", "repair", "open", "clean", "gradle", "stacks", "maven", "compose", "pool", "project", "xcode", "emulator", "simulator", "headless", "desktop", "device", "hooks", "guide", "doctor", "android")
 
 private fun isSimulatorGradleInit(name: String, rest: List<String>) = name == "simulator" && rest.firstOrNull() == "gradle-init"
 

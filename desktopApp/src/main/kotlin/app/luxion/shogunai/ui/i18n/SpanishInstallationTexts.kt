@@ -76,6 +76,9 @@ internal fun spanishInstallationSummary(check: InstallationCheck): String = when
         else -> "${finding.project}: ${spanishFiles(finding.checked)} ${if (finding.checked == 1) "disponible" else "disponibles"}"
     }
     is InstallationFinding.ProviderTool -> spanishProviderSummary(finding)
+    is InstallationFinding.AndroidSkill ->
+        if (finding.folders.isEmpty()) "La skill android-cli de Google no está instalada"
+        else "La skill android-cli de Google está instalada en ${finding.folders.joinToString()}; gestiona los emuladores fuera del pool de ShogunAi"
     is InstallationFinding.MultirepoCheck -> when {
         finding.problems.isEmpty() ->
             "Multirepo ${finding.name}: ${finding.repositories.joinToString()}; ${spanishCount(finding.groups, "grupo", "grupos")}"
@@ -107,6 +110,8 @@ internal fun spanishInstallationFix(check: InstallationCheck): String? {
             else -> (finding.unavailable.map(::spanishLocalFileProblem) + spanishLocalFilesFix(finding.unavailable)).joinToString("\n")
         }
         is InstallationFinding.ProviderTool -> finding.problem?.let { spanishProviderFix(finding.tool, it) }
+        is InstallationFinding.AndroidSkill ->
+            "En los repositorios con el proveedor de emulador mandan las reglas de sesión de ShogunAi. Para quitarla, ejecuta android --no-metrics skills remove android-cli."
         is InstallationFinding.MultirepoCheck -> finding.problems.takeIf { it.isNotEmpty() }?.joinToString("\n") { spanishMultirepoFix(finding, it) }
     }
 }
@@ -139,9 +144,11 @@ private fun spanishProviderSummary(finding: InstallationFinding.ProviderTool): S
                 else "$subject: Java ${finding.version} instalados"
             ProviderToolId.ANDROID_GRADLE_PLUGIN_JAVA -> "${finding.project}: el Android Gradle Plugin ${finding.version} se ejecuta con Java ${finding.java}"
             ProviderToolId.DOCKER_DAEMON -> "${finding.project}: el daemon de Docker${finding.version?.let { " $it" }.orEmpty()} está en marcha"
+            ProviderToolId.ANDROID_CLI ->
+                if (finding.version == null) "$subject está en ${finding.location}, pero no se ha podido leer su versión" else "$subject ${finding.version} está en ${finding.location}"
             else -> "$subject${finding.version?.let { " $it" }.orEmpty()} está en ${finding.location}"
         }
-        is ProviderToolProblem.NotFound -> "$subject no está instalado; lo necesita el proveedor ${finding.tool.provider} (se ha buscado en ${(problem.searched + problem.commands.map { "$it en el PATH" }).joinToString()})"
+        is ProviderToolProblem.NotFound -> if (finding.tool.optional) "$subject no está instalado (opcional)" else "$subject no está instalado; lo necesita el proveedor ${finding.tool.provider} (se ha buscado en ${(problem.searched + problem.commands.map { "$it en el PATH" }).joinToString()})"
         is ProviderToolProblem.Unusable -> "$subject${finding.location?.let { " en $it" }.orEmpty()} no funciona${problem.detail.asSuffix()}"
         ProviderToolProblem.NeedsMacOs -> "${finding.project}: el proveedor ${finding.tool.provider} necesita macOS con Xcode"
         ProviderToolProblem.NoAndroidVirtualDevice -> "$subject en ${finding.location} no tiene ningún dispositivo virtual de Android"
@@ -172,6 +179,7 @@ private fun spanishToolName(tool: ProviderToolId): String = when (tool) {
     ProviderToolId.GRADLE_DAEMON_JAVA -> "Java del daemon de Gradle"
     ProviderToolId.GRADLE_TOOLCHAINS -> "Toolchains de Java"
     ProviderToolId.ANDROID_GRADLE_PLUGIN_JAVA -> "Java del Android Gradle Plugin"
+    ProviderToolId.ANDROID_CLI -> "CLI de Android"
     else -> tool.displayName
 }
 
@@ -219,6 +227,7 @@ private fun spanishProviderFix(tool: ProviderToolId, problem: ProviderToolProble
     }
     is ProviderToolProblem.NotFound, is ProviderToolProblem.Unusable -> when (tool) {
         ProviderToolId.GRADLE -> "Añade el wrapper de Gradle (gradlew) al repositorio, o instala Gradle desde https://gradle.org/install/."
+        ProviderToolId.ANDROID_CLI -> "Instala el CLI de Android de Google si lo usas: https://developer.android.com/tools/agents/android-cli"
         ProviderToolId.MAVEN -> "Añade el wrapper de Maven (mvnw) al repositorio, o instala Maven desde https://maven.apache.org/install.html."
         ProviderToolId.GRADLE_JAVA, ProviderToolId.MAVEN_JAVA, ProviderToolId.GRADLE_DAEMON_JAVA, ProviderToolId.GRADLE_TOOLCHAINS,
         ProviderToolId.ANDROID_GRADLE_PLUGIN_JAVA,

@@ -1,5 +1,6 @@
 package app.luxion.shogunai.domain.usecase
 
+import app.luxion.shogunai.domain.FakeAndroidCli
 import app.luxion.shogunai.domain.FakeAndroidSdk
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeFileManager
@@ -48,7 +49,7 @@ class CheckGradleBuildFolderTest {
         val executor = FakeShellCommandExecutor { command ->
             if (command.first() == clientJava) CommandResult(command, 0, "", "openjdk version \"21.0.5\" 2024-10-15") else FakeShellCommandExecutor.failure(command)
         }
-        return CheckProviderToolsUseCase(executor, { executables[it] }, fileManager, FakeAndroidSdk(), FakeAppleSimulators(), { null }, HostOs.MACOS, home)(
+        return CheckProviderToolsUseCase(executor, { executables[it] }, fileManager, FakeAndroidSdk(), FakeAndroidCli(), FakeAppleSimulators(), { null }, HostOs.MACOS, home)(
             "main-repo",
             repository,
             RepositoryProviders(gradle = GradleProvider()),

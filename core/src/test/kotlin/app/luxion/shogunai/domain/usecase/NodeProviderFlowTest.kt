@@ -1,5 +1,6 @@
 package app.luxion.shogunai.domain.usecase
 
+import app.luxion.shogunai.domain.FakeAndroidCli
 import app.luxion.shogunai.domain.FakeAndroidSdk
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeEnvironmentStateStore
@@ -94,6 +95,7 @@ class NodeProviderFlowTest {
             { executables[it] },
             FakeFileManager(existing = files.map { "$repository/$it" }),
             FakeAndroidSdk(),
+            FakeAndroidCli(),
             FakeAppleSimulators(),
             { null },
             HostOs.MACOS,

@@ -30,6 +30,8 @@ For Xcode repositories, `"providers": { "xcode": { "compilationCache": true } }`
 
 For Flutter repositories, `"providers": { "flutter": {} }` runs `flutter pub get` (`fvm flutter pub get` with `.fvmrc`) in every new or provisioned worktree, so it builds at once. Flutter doesn't read `ANDROID_SERIAL`, so the `SessionStart` hook tells Claude to start the worktree's device first and always pass it with `flutter run -d "$ANDROID_SERIAL"` or `-d "$IOS_SIMULATOR_UDID"`, and never to launch emulators with `flutter emulators --launch` ([Providers › Flutter](guide/providers.md#flutter)).
 
+When Google's `android` CLI is installed, the `SessionStart` hook of a repository with the emulator provider tells Claude to pass `--device "$ANDROID_SERIAL"` to `android run`, `install`, `layout`, `screen` and `input`, never to start or stop emulators with `android emulator`, and to pass `--no-metrics` unless you turned its metrics on. ShogunAi never runs `android init` ([Providers › Google's Android CLI](guide/providers.md#googles-android-cli)).
+
 The recipes below show how each agent gets these variables.
 
 ## Approving a repository

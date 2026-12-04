@@ -69,6 +69,7 @@ ShogunAi only needs Git. Some features use other tools when they're present, and
 | Git LFS | Repositories that use LFS: without it, creating a worktree fails and asks you to install it. |
 | `ps`, `lsof` (macOS, Linux) | Detecting the agents running in a worktree and listing Gradle daemons. |
 | Android SDK (`emulator`, `adb`) | The [Android emulator provider](providers.md#android-emulator). |
+| Google's [`android` CLI](https://developer.android.com/tools/agents/android-cli) | Agents in repositories with the emulator provider use it on their worktree's emulator; see [Providers › Google's Android CLI](providers.md#googles-android-cli). The installation check reports it as optional, and warns when its `android-cli` agent skill is installed. |
 | Xcode and `simctl` (macOS) | The [iOS simulator](providers.md#ios-simulator) and [Xcode](providers.md#xcode) providers. |
 | [Herdr](https://herdr.dev) | "Open in Herdr" and the Herdr plugin; see [Using with agents](../agents.md#herdr). |
 | [Orca](https://onorca.dev) 1.4.243 or newer | "Open in Orca", Orca's agent states and the `orca.yaml` hooks; see [Using with agents](../agents.md#orca). ShogunAi looks for `orca` (and, on Linux, only `orca-ide`, since `orca` there is usually GNOME's screen reader). Opening a worktree may set its repository to show non-Orca worktrees in Orca. Orca's agent states come from its own Claude Code hooks; `orca agent hooks off` removes them if you use Orca without its states, and ShogunAi then falls back to Claude Code's session registry. |
