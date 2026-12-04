@@ -139,7 +139,7 @@ In order:
 
 Provisioning and bounded resources for the stacks where a fresh worktree is furthest from building:
 
-- Naming the folders that still need `pod install` in the text and JSON output of `shogun new` in a multirepo, as the desktop app's "New change" dialog already does.
+- Reporting the Flutter `pub get`, Node dependencies and Python environment of each worktree in the output of `shogun new` for a multirepo group, as a single `shogun new` does.
 - The `.build` folders of Swift packages that aren't in the worktree's main folder, which the Xcode provider doesn't read yet.
 - Flutter follow-ups:
   - Checking the provider end to end on a real project made with `flutter create` (a worktree that builds with `flutter build apk --debug` and `flutter build ios --simulator` without manual steps).

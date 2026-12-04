@@ -4074,14 +4074,37 @@ class ShogunCliTest {
     }
 
     @Test
-    fun `new keeps the path alone on stdout and notes the pods on stderr`() {
+    fun `new keeps the path alone on stdout and names only the pods that need pod install on stderr`() {
         val exitCode = cli(podsExecutor(), provisioning = podsProvisioning, fileManager = podsFileManager("$worktreesRoot/TASK-123"))
             .run(listOf("new", "TASK-123"))
 
         assertEquals(0, exitCode, err.toString())
         assertEquals("$worktreesRoot/TASK-123\n", out.toString())
-        assertTrue(err.contains("shogun: iosApp/Pods (cloned from the base)"), err.toString())
+        assertFalse(err.contains("iosApp"), err.toString())
         assertTrue(err.contains("shogun: macApp/Pods: pod install needed (the base has no pods)"), err.toString())
+    }
+
+    @Test
+    fun `new says nothing about pods when every pod folder was cloned`() {
+        val executor = repositoryExecutor { command, _ ->
+            if (command.lastOrNull() == ":(glob)**/Podfile.lock") Executor.ok(command, "iosApp/Podfile.lock\u0000") else null
+        }
+
+        assertEquals(0, cli(executor, provisioning = podsProvisioning, fileManager = podsFileManager("$worktreesRoot/TASK-123")).run(listOf("new", "TASK-123")), err.toString())
+
+        assertTrue(executor.ran("cp", "-c", "-R", "$base/iosApp/Pods", "$worktreesRoot/TASK-123/iosApp/Pods"))
+        assertFalse(err.contains("Pods"), err.toString())
+    }
+
+    @Test
+    fun `new says when the pods couldn't be prepared`() {
+        val executor = repositoryExecutor { command, _ ->
+            if (command.lastOrNull() == ":(glob)**/Podfile.lock") throw CommandExecutionException(command, IllegalStateException("git is missing")) else null
+        }
+
+        assertEquals(0, cli(executor, provisioning = podsProvisioning, fileManager = podsFileManager("$worktreesRoot/TASK-123")).run(listOf("new", "TASK-123")), err.toString())
+
+        assertTrue(err.contains("shogun: couldn't prepare the pods: "), err.toString())
     }
 
     @Test
@@ -4149,7 +4172,7 @@ class ShogunCliTest {
     }
 
     @Test
-    fun `provision clones matching pods and lists the folders that need pod install`() {
+    fun `provision clones matching pods and names only the folders that need pod install`() {
         val executor = podsExecutor()
 
         val exitCode = cli(executor, provisioning = podsProvisioning, fileManager = podsFileManager(merged), workingDirectory = merged)
@@ -4157,7 +4180,7 @@ class ShogunCliTest {
 
         assertEquals(0, exitCode, err.toString())
         assertTrue(executor.ran("cp", "-c", "-R", "$base/iosApp/Pods", "$merged/iosApp/Pods"))
-        assertTrue(out.contains("iosApp/Pods (cloned from the base)\n"), out.toString())
+        assertFalse(out.contains("iosApp/Pods"), out.toString())
         assertTrue(out.contains("macApp/Pods: pod install needed (the base has no pods)\n"), out.toString())
     }
 

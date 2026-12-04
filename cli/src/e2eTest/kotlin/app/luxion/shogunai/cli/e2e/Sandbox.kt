@@ -138,6 +138,8 @@ class Sandbox : AutoCloseable {
 
         val isLinux: Boolean = System.getProperty("os.name").startsWith("Linux", ignoreCase = true)
 
+        val isMacOs: Boolean = System.getProperty("os.name").startsWith("Mac", ignoreCase = true)
+
         private val ISOLATED_PREFIXES = listOf(
             "HERDR_", "ORCA_", "CLAUDE", "SHOGUNAI_", "GIT_", "JAVA_OPTS", "SHOGUN_OPTS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS",
             "XDG_", "TMUX", "ZELLIJ", "IOS_SIMULATOR_UDID", "ANDROID_SERIAL", "SHOGUN_ANDROID_DEVICE_SERIAL", "SHOGUN_IOS_DEVICE_UDID", "GRADLE_USER_HOME",

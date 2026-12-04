@@ -64,8 +64,6 @@ import app.luxion.shogunai.domain.model.SimulatorSettings
 import app.luxion.shogunai.domain.model.ProvisionDriftState
 import app.luxion.shogunai.domain.model.ProvisionMode
 import app.luxion.shogunai.domain.model.RunningAgent
-import app.luxion.shogunai.domain.model.PodsInstallReason
-import app.luxion.shogunai.domain.model.PodsPreparation
 import app.luxion.shogunai.domain.model.ProvisionedFile
 import app.luxion.shogunai.domain.model.ShellQuoting
 import app.luxion.shogunai.domain.model.WorkflowContext
@@ -764,6 +762,7 @@ class ShogunCli(
                     GroupRepositoryOutcome.CREATED -> {
                         out.line(result.path!!)
                         err.line("${result.alias}: created ${result.path} on ${creation.branch}")
+                        podsLines(result.pods).forEach { err.line("shogun: ${result.alias}: $it") }
                         noteSkipped(configs.getValue(result.alias).baseRepositoryPath, result.skippedPostCreateCommands, result.skippedVariables)
                     }
                     GroupRepositoryOutcome.EXISTING -> err.line("${result.alias}: already in the group at ${result.path}")
@@ -935,19 +934,6 @@ class ShogunCli(
     private fun printJson(json: JsonObject) = out.line(json.compact())
 
     private fun saying(json: Boolean): (String) -> Unit = if (json) { _ -> } else { text -> out.line(text) }
-
-    private fun podsLines(pods: PodsPreparation): List<String> =
-        pods.cloned.map { "${podsFolder(it)} (cloned from the base)" } +
-            pods.installNeeded.map { "${podsFolder(it.folder)}: pod install needed (${podsReason(it.reason)})" } +
-            listOfNotNull(pods.error?.let { "couldn't prepare the pods: $it" })
-
-    private fun podsFolder(folder: String): String = if (folder == ".") "Pods" else "$folder/Pods"
-
-    private fun podsReason(reason: PodsInstallReason): String = when (reason) {
-        PodsInstallReason.BASE_HAS_NO_PODS -> "the base has no pods"
-        PodsInstallReason.BASE_PODS_DIFFER -> "the base's pods differ from Podfile.lock"
-        PodsInstallReason.CLONE_FAILED -> "the base's pods couldn't be cloned"
-    }
 
     private fun noteSkippedLinks(skipped: List<String>, prefix: String = "shogun") {
         skipped.forEach { err.line("$prefix: skipped the symbolic link $it in a local folder") }
