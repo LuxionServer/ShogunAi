@@ -58,6 +58,28 @@ class MultirepoEndToEndTest {
     }
 
     @Test
+    fun `new names the folder that needs pod install in a repository whose base has no pods`() {
+        if (!Sandbox.isMacOs) return
+        val app = multirepo.resolve("app")
+        sandbox.write(app, ".shogunai.json", """{ "providers": { "xcode": { "cocoaPods": true } } }""")
+        sandbox.write(app, "iosApp/Podfile.lock", "PODFILE CHECKSUM: abc\n")
+        sandbox.git(app, "add", ".shogunai.json", "iosApp/Podfile.lock")
+        sandbox.git(app, "commit", "--quiet", "-m", "Declare the CocoaPods pods")
+        sandbox.git(app, "push", "--quiet", "origin", "main")
+
+        val text = sandbox.shogunSucceeds(multirepo, "new", "TASK-2")
+        assertTrue(text.stderr.contains("shogun: app: iosApp/Pods: pod install needed (the base has no pods)"), text.describe())
+        assertFalse(text.stderr.contains("shogun: api: "), text.describe())
+
+        val json = Json.parseToJsonElement(sandbox.shogunSucceeds(multirepo, "new", "TASK-3", "--json").stdout).jsonObject
+        val pods = json.getValue("repos").jsonArray.associate { it.jsonObject.getValue("alias").jsonPrimitive.content to it.jsonObject.getValue("pods").jsonObject }
+        val needed = pods.getValue("app").getValue("installNeeded").jsonArray.single().jsonObject
+        assertEquals("iosApp", needed.getValue("folder").jsonPrimitive.content)
+        assertEquals("base-has-no-pods", needed.getValue("reason").jsonPrimitive.content)
+        assertTrue(pods.getValue("api").getValue("installNeeded").jsonArray.isEmpty())
+    }
+
+    @Test
     fun `status lists the group with every repository`() {
         sandbox.shogunSucceeds(multirepo, "new", "TASK-2")
 

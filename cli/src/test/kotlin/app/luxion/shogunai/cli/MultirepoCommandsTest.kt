@@ -34,6 +34,8 @@ import app.luxion.shogunai.domain.model.EnvironmentDeclaration
 import app.luxion.shogunai.domain.model.OrcaTerminal
 import app.luxion.shogunai.domain.model.OrcaWorktree
 import app.luxion.shogunai.domain.model.RepositoryProvisioning
+import app.luxion.shogunai.domain.model.RepositoryProviders
+import app.luxion.shogunai.domain.model.XcodeProvider
 import app.luxion.shogunai.domain.model.SharedVariablesDeclaration
 import app.luxion.shogunai.domain.usecase.ResolveMultirepoUseCase
 import app.luxion.shogunai.domain.model.approvalSubject
@@ -211,6 +213,79 @@ class MultirepoCommandsTest {
         assertEquals(0, cli().run(listOf("new", "TASK-12")), err.toString())
 
         assertTrue(err.contains("api: already in the group at /home/dev/old/api-task-12"), err.toString())
+    }
+
+    private fun cocoaPodsIn(vararg bases: String) = FakeRepositoryProvisioningSource(
+        byRepository = bases.associateWith { RepositoryProvisioning(providers = RepositoryProviders(xcode = XcodeProvider(cocoaPods = true))) },
+    )
+
+    private fun podsGit(failingIn: String? = null) = gitWith { command, workingDirectory ->
+        when {
+            command.lastOrNull() == ":(glob)**/Podfile.lock" && workingDirectory == failingIn ->
+                throw CommandExecutionException(command, IllegalStateException("git failed"))
+            command.lastOrNull() == ":(glob)**/Podfile.lock" -> CommandResult(command, 0, "iosApp/Podfile.lock\u0000", "")
+            command.firstOrNull() == "cp" -> CommandResult(command, 0, "", "")
+            else -> null
+        }
+    }
+
+    private fun podFiles(baseManifest: String?, worktreeLock: String) = FakeFileManager(
+        existing = listOf(folder, appBase, apiBase, docsBase) + listOfNotNull(baseManifest?.let { "$appBase/iosApp/Pods/Manifest.lock" }),
+    ).also {
+        if (baseManifest != null) it.contents["$appBase/iosApp/Pods/Manifest.lock"] = baseManifest
+        it.contents["$worktreesRoot/app/TASK-12/iosApp/Podfile.lock"] = worktreeLock
+    }
+
+    @Test
+    fun `new names the folders that need pod install in each created repository`() {
+        val exitCode = cli(provisioning = cocoaPodsIn(appBase), executor = podsGit(), files = podFiles("PODFILE CHECKSUM: abc", "PODFILE CHECKSUM: xyz"))
+            .run(listOf("new", "TASK-12", "--repos", "app,api"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertEquals(listOf("$worktreesRoot/app/TASK-12", "$worktreesRoot/api/TASK-12"), out.lines().filter { it.isNotBlank() })
+        assertTrue(err.contains("shogun: app: iosApp/Pods: pod install needed (the base's pods differ from Podfile.lock)\n"), err.toString())
+        assertFalse(err.contains("shogun: api: iosApp"), err.toString())
+    }
+
+    @Test
+    fun `new leaves out cloned pods and says when a repository's pods couldn't be prepared`() {
+        val executor = podsGit(failingIn = "$worktreesRoot/api/TASK-12")
+
+        val exitCode = cli(provisioning = cocoaPodsIn(appBase, apiBase), executor = executor, files = podFiles("PODFILE CHECKSUM: abc", "PODFILE CHECKSUM: abc"))
+            .run(listOf("new", "TASK-12", "--repos", "app,api"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(listOf("cp", "-c", "-R", "$appBase/iosApp/Pods", "$worktreesRoot/app/TASK-12/iosApp/Pods") in executor.timeouts, executor.timeouts.keys.toString())
+        assertFalse(err.contains("shogun: app: iosApp"), err.toString())
+        assertTrue(err.contains("shogun: api: couldn't prepare the pods: "), err.toString())
+    }
+
+    @Test
+    fun `new json carries the pods of every repository of the group`() {
+        val exitCode = cli(provisioning = cocoaPodsIn(appBase), executor = podsGit(), files = podFiles(null, "PODFILE CHECKSUM: xyz"))
+            .run(listOf("new", "TASK-12", "--repos", "app,api", "--json"))
+
+        assertEquals(0, exitCode, err.toString())
+        val pods = json()["repos"]!!.jsonArray.associate { it.jsonObject["alias"]!!.jsonPrimitive.content to it.jsonObject["pods"]!!.jsonObject }
+        assertEquals(
+            Json.parseToJsonElement("""{"cloned":[],"installNeeded":[{"folder":"iosApp","reason":"base-has-no-pods"}],"error":null}"""),
+            pods.getValue("app"),
+        )
+        assertEquals(Json.parseToJsonElement("""{"cloned":[],"installNeeded":[],"error":null}"""), pods.getValue("api"))
+    }
+
+    @Test
+    fun `a repository already in the group reports no pods`() {
+        with(git) { app.worktree("$worktreesRoot/app/TASK-12", "feature/TASK-12") }
+
+        assertEquals(0, cli(provisioning = cocoaPodsIn(appBase), executor = podsGit()).run(listOf("new", "TASK-12", "--repos", "app")), err.toString())
+        assertFalse(err.contains("Pods"), err.toString())
+
+        out.clear()
+        assertEquals(0, cli(provisioning = cocoaPodsIn(appBase), executor = podsGit()).run(listOf("new", "TASK-12", "--repos", "app", "--json")), err.toString())
+        val app = json()["repos"]!!.jsonArray.single().jsonObject
+        assertEquals("existing", app["result"]!!.jsonPrimitive.content)
+        assertEquals(Json.parseToJsonElement("""{"cloned":[],"installNeeded":[],"error":null}"""), app["pods"])
     }
 
     @Test

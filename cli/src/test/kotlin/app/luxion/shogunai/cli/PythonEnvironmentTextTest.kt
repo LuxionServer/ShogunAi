@@ -54,8 +54,8 @@ class PythonEnvironmentTextTest {
     @Test
     fun `preparation lines follow the order of the steps`() {
         assertEquals(
-            listOf("Pods (cloned from the base)", "flutter pub get: packages resolved", "node dependencies: node_modules already present", "python environment: .venv already present"),
-            preparationLines(listOf("Pods (cloned from the base)"), FlutterPubGet.Resolved, NodeDependencies.Present, PythonEnvironment.Present),
+            listOf("Pods: pod install needed (the base has no pods)", "flutter pub get: packages resolved", "node dependencies: node_modules already present", "python environment: .venv already present"),
+            preparationLines(listOf("Pods: pod install needed (the base has no pods)"), FlutterPubGet.Resolved, NodeDependencies.Present, PythonEnvironment.Present),
         )
         assertEquals(emptyList(), preparationLines(emptyList(), null, null, null))
     }
