@@ -296,8 +296,8 @@ sealed class WorktreeError(override val message: String, cause: Throwable? = nul
     class HerdrCommandFailed(val command: List<String>, val detail: String) :
         WorktreeError("Herdr couldn't open the worktree: $detail")
 
-    class HerdrAgentNotStarted(val paneId: String, val command: String) :
-        WorktreeError("The agent `$command` didn't start in Herdr pane $paneId within $AGENT_START_SECONDS seconds; the pane is left open")
+    class HerdrAgentNotStarted(val paneId: String, val command: String, val lostFolder: String? = null) :
+        WorktreeError(herdrAgentNotStartedMessage(paneId, command, lostFolder))
 
     object OrcaNotInstalled : WorktreeError(
         "Orca isn't installed: the orca command wasn't found. Install it from https://onorca.dev",

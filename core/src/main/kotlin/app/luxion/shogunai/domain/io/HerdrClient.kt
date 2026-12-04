@@ -40,6 +40,8 @@ interface HerdrClient {
 
     suspend fun paneProcesses(paneId: String): HerdrPaneProcesses?
 
+    suspend fun readPane(paneId: String): String? = null
+
     suspend fun listPlugins(): List<HerdrPlugin>
 
     suspend fun changePlugins(step: HerdrPluginStep)

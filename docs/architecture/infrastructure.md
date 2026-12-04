@@ -73,7 +73,7 @@ Implementation of `OrcaClient` on Orca's command line, through `ShellCommandExec
 
 ## `JsonOrcaWorkspaceStore`
 
-Implementation of `OrcaWorkspaceStore` in `~/.shogunai/orca.json`, written atomically under a `LocalFileLock` and only when the folder or the remembered board statuses change; both live in the same file, so one class reads and writes them. An unreadable file remembers nothing.
+Implementation of `OrcaWorkspaceStore` in `~/.shogunai/orca.json`, written atomically under a `LocalFileLock` and only when the folder, the remembered board statuses or the times of the last GitHub lookups change; they live in the same file, so one class reads and writes them. Board statuses and lookup times are merged into what the file holds under the lock, so syncs running at once in several processes keep each other's. An unreadable file remembers nothing.
 
 ## `CliGitHubClient`
 

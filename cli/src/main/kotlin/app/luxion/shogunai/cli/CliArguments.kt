@@ -30,6 +30,7 @@ fun parseArguments(args: List<String>): ParsedArguments {
                 "status" -> parseStatus(arguments)
                 "base" -> parseBase(arguments)
                 "overlap" -> parseOverlap(arguments)
+                "orca" -> parseOrca(arguments)
                 "clean" -> parseClean(arguments)
                 "hook" -> parseHook(arguments)
                 "hooks" -> parseHooks(arguments)

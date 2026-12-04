@@ -30,7 +30,8 @@ class RunnerEndToEndTest {
         assertEquals(repository, open.pathAfter("--cwd"))
         assertEquals(worktree, open.pathAfter("--path"))
         val run = calls.single { it.take(2) == listOf("pane", "run") }
-        assertTrue(run[3].startsWith("claude"), run.toString())
+        val changesIntoWorktree = run[3].startsWith("cd -- '") || run[3].startsWith("Set-Location -LiteralPath '")
+        assertTrue(changesIntoWorktree && run[3].contains("TASK-1") && run[3].contains(" claude"), run.toString())
     }
 
     @Test

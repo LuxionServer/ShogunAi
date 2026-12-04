@@ -36,17 +36,17 @@ val FILE_LENGTH_CAPS: Map<String, Int> = mapOf(
     core("domain/model/WorktreeError.kt") to 456,
     desktop("AppContainer.kt") to 1076,
     desktop("main.kt") to 453,
-    desktop("ui/machine/MachineResources.kt") to 992,
+    desktop("ui/machine/MachineResources.kt") to 980,
     desktop("ui/projectconfig/ProjectConfigViewModel.kt") to 823,
     desktop("ui/projectconfig/ProjectSettingsView.kt") to 841,
     desktop("ui/shell/AppShell.kt") to 515,
     desktop("ui/shell/ShellViewModel.kt") to 414,
     desktop("ui/shell/Sidebar.kt") to 620,
-    desktop("ui/worktree/ProjectWorktrees.kt") to 1366,
+    desktop("ui/worktree/ProjectWorktrees.kt") to 1330,
     desktop("ui/worktree/WorktreeBoard.kt") to 1293,
     desktop("ui/worktree/WorktreeListPane.kt") to 828,
     desktop("ui/worktree/WorktreeRow.kt") to 409,
-    desktop("ui/worktree/WorktreeScreen.kt") to 481,
+    desktop("ui/worktree/WorktreeScreen.kt") to 432,
 )
 
 val FILE_LENGTH_EXEMPT_FOLDERS: Map<String, String> = mapOf(

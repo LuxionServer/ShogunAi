@@ -105,11 +105,12 @@ Neither showed up on the developer's machine, whose own setup hides them.
 In order:
 
 - Tests that hold the product to it:
-  - Raising the coverage floors that CI enforces up to 100%: the lines (96% today) and branches (90%) of the desktop app outside its composables, which the end-to-end tests cover.
+  - Raising the coverage floors that CI enforces up to 100%: the lines (97% today) and branches (95%) of the desktop app outside its composables, which the end-to-end tests cover.
     Lines of `core` and `cli`, branches of `cli`, every branch of `core` that some input can reach, and the desktop app's texts and project settings are already covered.
     The worktrees and their inspector are covered but for 41 branches of their list, rows and action bars, left for the shared components' change.
     The shell and the menu bar icon are covered but for 8 lines and 4 branches, mostly of its windows and the update check, left for the app's wiring change.
-    The desktop app goes up one package per change, in this order: the machine views and multirepos, shared components, and last the app's wiring.
+    The machine views and the multirepos are fully covered.
+    The desktop app goes up one package per change, in this order: shared components, and last the app's wiring.
 
 ### Orca, a second first-class runner
 
@@ -118,7 +119,10 @@ A spike compared the two: Orca's repository hooks (`orca.yaml`) can provision it
 In order:
 
 - What only Orca offers:
-  - Orca's board beyond what ShogunAi already keeps in step (status, a summary comment and GitHub pull request or issue links, while the desktop app runs or on an open): syncing without the desktop app, e.g. from Claude Code's hooks, custom board statuses, and Linear or GitLab links.
+  - Custom board statuses on Orca's board, beyond the four default columns ShogunAi writes.
+    Orca 1.4.274 accepts a custom status id but its CLI doesn't list a board's configured statuses.
+  - Linear and GitLab links on Orca's board.
+    Orca 1.4.274 accepts them, but ShogunAi has no source for them yet.
   - A group's worktrees shown as children of the multirepo agent's workspace.
     Orca 1.4.243 accepts a Git or "Open as Folder" workspace as the parent of an existing worktree, but not a folder workspace.
   - A worktree running both its emulator and its simulator shown in Orca's emulator view.
@@ -135,7 +139,7 @@ In order:
 
 Provisioning and bounded resources for the stacks where a fresh worktree is furthest from building:
 
-- Telling the desktop app's user which folders of a new worktree still need `pod install`; today the app clones the pods and only `shogun new`, `shogun provision` and the creation hook report what's missing.
+- Naming the folders that still need `pod install` in the text and JSON output of `shogun new` in a multirepo, as the desktop app's "New change" dialog already does.
 - The `.build` folders of Swift packages that aren't in the worktree's main folder, which the Xcode provider doesn't read yet.
 - Flutter follow-ups:
   - Checking the provider end to end on a real project made with `flutter create` (a worktree that builds with `flutter build apk --debug` and `flutter build ios --simulator` without manual steps).

@@ -1,14 +1,16 @@
 package app.luxion.shogunai.domain.io
 
+import app.luxion.shogunai.domain.model.OrcaBoardMemory
+
 interface OrcaWorkspaceStore {
 
     fun workspacesRoot(): String?
 
     fun remember(workspacesRoot: String)
 
-    fun boardStatuses(): Map<String, String> = emptyMap()
+    fun boardMemory(): OrcaBoardMemory = OrcaBoardMemory()
 
-    fun rememberBoardStatuses(statuses: Map<String, String>) = Unit
+    fun rememberBoard(changes: OrcaBoardMemory, keepOnly: Set<String>? = null) = Unit
 
     companion object {
         val NONE = object : OrcaWorkspaceStore {

@@ -29,10 +29,12 @@ class DaemonStopBlockTest {
     fun `a busy or unknown Gradle daemon says why it can't be stopped`() {
         val busy = daemon(1, DaemonState.Busy)
         val unknown = daemon(2, DaemonState.Unknown)
-        val daemons = listOf(busy, unknown)
+        val untracked = daemon(3, DaemonState.Untracked)
+        val daemons = listOf(busy, unknown, untracked)
 
         assertEquals(DaemonStopBlock.BUSY, busy.stopBlock(daemons))
         assertEquals(DaemonStopBlock.STATE_UNKNOWN, unknown.stopBlock(daemons))
+        assertEquals(DaemonStopBlock.STATE_UNKNOWN, untracked.stopBlock(daemons))
         assertEquals(DaemonStopBlock.NONE_IDLE, stopIdleBlock(daemons, stopping = false))
     }
 

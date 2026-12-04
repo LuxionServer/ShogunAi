@@ -32,9 +32,34 @@ data class HerdrPane(
     }
 }
 
-data class HerdrPaneProcesses(val shellPid: Long?, val foregroundProcessGroupId: Long?) {
+data class HerdrPaneProcesses(
+    val shellPid: Long?,
+    val foregroundProcessGroupId: Long?,
+    val shellDirectory: HerdrShellDirectory = HerdrShellDirectory.Unknown,
+) {
     val atPrompt: Boolean get() = shellPid != null && shellPid == foregroundProcessGroupId
 }
+
+sealed interface HerdrShellDirectory {
+    data object Unknown : HerdrShellDirectory
+    data object Lost : HerdrShellDirectory
+    data class At(val path: String) : HerdrShellDirectory
+}
+
+sealed interface HerdrPaneChoice {
+    data class Reuse(val paneId: String) : HerdrPaneChoice
+    data class Replace(val paneId: String) : HerdrPaneChoice
+    data object Split : HerdrPaneChoice
+}
+
+internal fun herdrAgentNotStartedMessage(paneId: String, command: String, lostFolder: String?): String =
+    if (lostFolder == null) {
+        "The agent `$command` didn't start in Herdr pane $paneId within $AGENT_START_SECONDS seconds; the pane is left open"
+    } else {
+        "The agent `$command` didn't start in Herdr pane $paneId: its shell's current directory no longer exists " +
+            "(the folder was deleted, or its disk was mounted again). Run `cd ${ShellQuoting.posix(lostFolder)}` in that pane " +
+            "and start the agent, or close the pane and open the worktree in Herdr again"
+    }
 
 data class HerdrPlugin(
     val id: String,

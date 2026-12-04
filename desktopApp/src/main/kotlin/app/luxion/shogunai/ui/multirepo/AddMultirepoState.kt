@@ -66,7 +66,7 @@ class AddMultirepoState(private val setup: MultirepoSetup, private val scope: Co
             return included.mapNotNull { candidate ->
                 when {
                     !isValidMultirepoAlias(candidate.alias) -> candidate.path to AliasProblem.INVALID
-                    (counts[candidate.alias] ?: 0) > 1 -> candidate.path to AliasProblem.DUPLICATED
+                    counts.getValue(candidate.alias) > 1 -> candidate.path to AliasProblem.DUPLICATED
                     else -> null
                 }
             }.toMap()
@@ -166,7 +166,7 @@ class AddMultirepoState(private val setup: MultirepoSetup, private val scope: Co
     private fun detectGroups() {
         detection?.cancel()
         val members = included.filter { isValidMultirepoAlias(it.alias) }.map { candidate ->
-            MultirepoMember(candidate.alias, candidate.project?.config ?: ProjectConfig(candidate.path, "", emptyList()))
+            MultirepoMember(candidate.alias, if (candidate.project != null) candidate.project.config else ProjectConfig(candidate.path, "", emptyList()))
         }
         if (members.size < 2) {
             groups = emptyList()

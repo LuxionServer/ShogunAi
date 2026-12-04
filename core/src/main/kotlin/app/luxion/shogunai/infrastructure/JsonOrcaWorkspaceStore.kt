@@ -1,6 +1,7 @@
 package app.luxion.shogunai.infrastructure
 
 import app.luxion.shogunai.domain.io.OrcaWorkspaceStore
+import app.luxion.shogunai.domain.model.OrcaBoardMemory
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -27,12 +28,14 @@ class JsonOrcaWorkspaceStore(
         }
     }
 
-    override fun boardStatuses(): Map<String, String> = read().boardStatuses
+    override fun boardMemory(): OrcaBoardMemory = read().let { OrcaBoardMemory(it.boardStatuses, it.boardLookups) }
 
-    override fun rememberBoardStatuses(statuses: Map<String, String>) {
+    override fun rememberBoard(changes: OrcaBoardMemory, keepOnly: Set<String>?) {
         LocalFileLock.withLock(storagePath) {
             val current = read()
-            if (current.boardStatuses != statuses) write(current.copy(boardStatuses = statuses))
+            val stored = OrcaBoardMemory(current.boardStatuses, current.boardLookups)
+            val memory = stored.merged(changes, keepOnly)
+            if (memory != stored) write(current.copy(boardStatuses = memory.statuses, boardLookups = memory.lookups))
         }
     }
 
@@ -57,5 +60,9 @@ class JsonOrcaWorkspaceStore(
     }
 
     @Serializable
-    internal data class Store(val workspacesRoot: String? = null, val boardStatuses: Map<String, String> = emptyMap())
+    internal data class Store(
+        val workspacesRoot: String? = null,
+        val boardStatuses: Map<String, String> = emptyMap(),
+        val boardLookups: Map<String, Long> = emptyMap(),
+    )
 }

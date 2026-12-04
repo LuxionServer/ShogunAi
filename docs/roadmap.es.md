@@ -105,11 +105,12 @@ Ninguno de los dos fallos apareció en la máquina de desarrollo, cuya propia co
 Por orden:
 
 - Tests que obligan al producto a cumplirlo:
-  - Subir hasta el 100% los suelos de cobertura que exige CI: las líneas (hoy 96%) y ramas (90%) de la app de escritorio fuera de sus composables, que cubren los tests end to end.
+  - Subir hasta el 100% los suelos de cobertura que exige CI: las líneas (hoy 97%) y ramas (95%) de la app de escritorio fuera de sus composables, que cubren los tests end to end.
     Las líneas de `core` y `cli`, las ramas de `cli`, todas las ramas de `core` a las que llega alguna entrada, y los textos y los ajustes de proyecto de la app de escritorio ya están cubiertos.
     Los worktrees y su inspector están cubiertos salvo 41 ramas de su lista, sus filas y sus barras de acciones, que quedan para el cambio de los componentes compartidos.
     El shell y el icono de la barra de menús están cubiertos salvo 8 líneas y 4 ramas, sobre todo de sus ventanas y de la comprobación de actualizaciones, que quedan para el cambio del cableado de la app.
-    La app de escritorio sube un paquete por cambio, en este orden: las vistas de la máquina y los multirepos, los componentes compartidos y, por último, el cableado de la app.
+    Las vistas de la máquina y los multirepos están cubiertos por completo.
+    La app de escritorio sube un paquete por cambio, en este orden: los componentes compartidos y, por último, el cableado de la app.
 
 ### Orca, un segundo runner de primera clase
 
@@ -118,7 +119,10 @@ Un spike comparó los dos: los hooks de repositorio de Orca (`orca.yaml`) pueden
 Por orden:
 
 - Lo que solo ofrece Orca:
-  - El tablero de Orca más allá de lo que ShogunAi ya mantiene al día (el estado, un comentario de resumen y los enlaces a la pull request o la issue de GitHub, mientras la app de escritorio está abierta o al abrir): sincronizar sin la app de escritorio, por ejemplo desde los hooks de Claude Code, estados de tablero personalizados y enlaces de Linear o GitLab.
+  - Estados de tablero personalizados en el tablero de Orca, más allá de las cuatro columnas por defecto que escribe ShogunAi.
+    Orca 1.4.274 acepta el id de un estado personalizado, pero su CLI no lista los estados configurados de un tablero.
+  - Enlaces de Linear y GitLab en el tablero de Orca.
+    Orca 1.4.274 los acepta, pero ShogunAi aún no tiene de dónde sacarlos.
   - Los worktrees de un grupo mostrados como hijos del espacio del agente del multirepo.
     Orca 1.4.243 acepta como padre de un worktree existente un espacio Git o de «Abrir como carpeta», pero no un folder workspace.
   - Un worktree con su emulador y su simulador en marcha a la vez mostrado en la vista de emuladores de Orca.
@@ -135,7 +139,7 @@ Por orden:
 
 Provisionado y recursos acotados para los stacks en los que un worktree recién creado está más lejos de compilar:
 
-- Decir al usuario de la app de escritorio qué carpetas de un worktree nuevo aún necesitan `pod install`; hoy la app clona los pods y solo `shogun new`, `shogun provision` y el hook de creación informan de lo que falta.
+- Nombrar las carpetas que aún necesitan `pod install` en la salida de texto y JSON de `shogun new` en un multirepo, como ya hace el diálogo "Nuevo cambio" de la app de escritorio.
 - Las carpetas `.build` de los paquetes Swift que no están en la carpeta principal del worktree, que el provider de Xcode aún no lee.
 - Seguimiento de Flutter:
   - Comprobar el provider de principio a fin en un proyecto real creado con `flutter create` (un worktree que compila con `flutter build apk --debug` y `flutter build ios --simulator` sin pasos manuales).

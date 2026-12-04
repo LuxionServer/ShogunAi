@@ -81,6 +81,12 @@ internal object CliHelp {
                               Without --herdr or --orca: open in the runner chosen in the desktop app's
                               Settings, or the first installed of Herdr and Orca
 """.trimIndent(),
+        "orca" to """
+  orca sync [<task id | path | branch>] [--json]
+                              Update the worktree's board status, comment and pull request or issue links
+                              in Orca (default: every worktree of the repository); never starts Orca, and
+                              exit code 1 when Orca isn't running or an update failed
+""".trimIndent(),
         "repair" to """
   repair [--json]             Re-link the worktrees after the repository or the worktrees folder moved
 """.trimIndent(),
@@ -207,6 +213,7 @@ internal object CliHelp {
   hook worktree-remove        Claude Code WorktreeRemove hook: remove the worktree, delete its branch if merged
   hook session-start          Claude Code SessionStart hook: export the worktree's environment and give the session ShogunAi's workflow rules
   hook agent-state            Claude Code UserPromptSubmit, Notification, Stop and SessionEnd hook: record the session's state
+                              and update the worktree's card in Orca in the background
   hook desktop-turn           Claude Code PreToolUse hook: take the desktop turn before Claude's computer use or Orca's orca computer
                               acts on the desktop, or block the call while another worktree holds it
   hook build-turn             Claude Code PreToolUse hook: block a Gradle, Maven, xcodebuild or swift build|test command run
