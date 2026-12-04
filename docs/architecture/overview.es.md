@@ -43,7 +43,8 @@ desktopApp/src/main/kotlin/app/luxion/shogunai/
 └── main.kt           # punto de entrada: ejecuta el CLI con argumentos, abre la ventana sin ellos
 
 cli/src/main/kotlin/app/luxion/shogunai/cli/
-├── CliCommand.kt     # parsing de argumentos a un CliCommand sellado
+├── CliCommand.kt     # el CliCommand sellado
+├── CliArguments.kt   # parseArguments: pasa cada comando a su parser (*Arguments.kt, *Command.kt)
 ├── ShogunCli.kt      # ejecuta cada comando sobre los casos de uso del motor
 └── Main.kt           # punto de entrada independiente (runShogun)
 ```
@@ -55,6 +56,29 @@ cli/src/main/kotlin/app/luxion/shogunai/cli/
 `hostEnginePorts` (`infrastructure`) elige la implementación real de cada puerto para un entorno de host, una sola vez para las dos superficies. Las dos elecciones que difieren entre ellas son sus parámetros: la app de escritorio comparte las lecturas del estado de los emuladores entre sus paneles (`SharedDeviceStatesAndroidSdk`) y la línea de comandos no, y cada una indica a los dispositivos físicos desde qué carpeta localizar el SDK de Android (el directorio de trabajo de la CLI, el home de la app). La app además pasa una `WorktreeEnvironmentCache`, que la CLI, un comando por proceso, no necesita. Los tests construyen el motor con `fakeEnginePorts(...)` de los test fixtures de `core`.
 
 El dominio se define en términos de **puertos** (interfaces) y no conoce `ProcessBuilder` ni `java.nio.file` directamente; eso permite sustituir cada puerto por un doble de prueba (`FakeShellCommandExecutor`, `FakeFileManager`) en los tests de casos de uso, sin tocar disco ni lanzar procesos reales.
+
+## Reglas que comprueba el build
+
+Los tests de `core/src/test/kotlin/app/luxion/shogunai/architecture/` leen los fuentes de los tres módulos en cada ejecución de los tests y fallan, indicando fichero y línea, cuando se rompe una de estas reglas:
+
+| Paquete de `core` | Puede importar del proyecto |
+|---|---|
+| `domain.model` | nada |
+| `domain.executor` | nada |
+| `domain.io` | `domain.model`, `domain.executor` |
+| `domain.usecase` | `domain.model`, `domain.executor`, `domain.io` |
+| `infrastructure` | `domain.model`, `domain.executor`, `domain.io` |
+| `engine` | `domain.model`, `domain.executor`, `domain.io`, `domain.usecase` |
+
+- **El dominio no toca el sistema**: nada de `java.io.File`, `java.nio.file`, `kotlin.io.path`, `System.getProperty`, `ProcessBuilder` ni `Runtime` en `domain/`.
+- **Raíces de composición**: en la app de escritorio, solo `main.kt` y `AppContainer.kt` usan infraestructura, y `runShogun` es lo único que usa de la CLI; en la CLI, solo `Main.kt` y `ShogunCli.kt` usan infraestructura.
+- **Sin comentarios** en ningún fuente Kotlin ni script de Gradle.
+- **Comandos como argv**: nada de `Runtime.exec`, y ningún intérprete de shell nombrado como comando.
+- **Longitud de fichero**: ningún fichero de producción de más de 400 líneas, salvo los que están directamente en una carpeta exenta entera porque solo contiene datos que crecen con cada funcionalidad (las tablas de traducción de la app de escritorio en `ui/i18n`).
+
+Parte del código existente aún no cumple las reglas del sistema, las shells y la longitud. Cada caso está en una lista de excepciones en `ArchitectureExceptions.kt`, que debe coincidir exactamente con el código: un caso nuevo falla, y también una entrada que ya no corresponde a nada, así que las listas solo pueden encoger.
+Un fichero por encima del límite de longitud tiene un tope igual a su longitud, y ese tope nunca se sube: un cambio que necesita sitio en él mueve antes código a ficheros nuevos.
+Una carpeta exenta falla en cuanto ninguno de sus ficheros pasa del límite.
 
 Ver el detalle de cada capa:
 

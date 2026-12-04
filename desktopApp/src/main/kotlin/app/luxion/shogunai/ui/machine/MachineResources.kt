@@ -103,14 +103,6 @@ data class MachineComposeProject(val projectId: String, val entry: WorktreeCompo
 
 data class MachineComposeLeftover(val projectId: String, val resource: ComposeResource)
 
-data class MachineDerivedData(val folder: DerivedDataFolder, val owner: MachineDerivedDataOwner)
-
-sealed interface MachineDerivedDataOwner {
-    data class Project(val owner: ProjectOwner) : MachineDerivedDataOwner
-    data object Orphaned : MachineDerivedDataOwner
-    data object UnavailableVolume : MachineDerivedDataOwner
-}
-
 data class MachineEmulator(
     val projectId: String,
     val worktreePath: String,
@@ -118,12 +110,6 @@ data class MachineEmulator(
 )
 
 data class UnownedEmulator(val serial: String, val state: EmulatorState)
-
-data class MachineSimulator(
-    val projectId: String,
-    val worktreePath: String,
-    val simulator: WorktreeSimulator?,
-)
 
 class MachineResources(
     private val scope: CoroutineScope,
@@ -136,6 +122,7 @@ class MachineResources(
     val physicalDevices: PhysicalDevicesWatch = PhysicalDevicesWatch.NONE,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Instant = Instant::now,
+    val simulatorStorage: MachineSimulatorStorage = MachineSimulatorStorage(scope, SimulatorStorageActions.NONE),
 ) {
     private var shownJob: Job? = null
     private val windowActivity = MutableStateFlow(WindowActivity.FOCUSED)
@@ -171,7 +158,6 @@ class MachineResources(
     private var composeProjects by mutableStateOf<MachineLoad<List<MachineComposeProject>>>(MachineLoad.Loading)
     var composeUnavailableReason by mutableStateOf<String?>(null)
         private set
-    private var composeFailure: Throwable? = null
     private var derivedDataFailure: Throwable? = null
     var isTakingDownCompose by mutableStateOf(false)
         private set
@@ -208,6 +194,13 @@ class MachineResources(
         private set
     var isDeletingDerivedData by mutableStateOf(false)
         private set
+    val swiftBuilds = SwiftBuildCleanup(
+        scope,
+        deleteUnused = { io { useCases.deleteUnusedSwiftBuilds(xcodeDeclaring()) } },
+        afterDeletion = { loadDerivedData() },
+        onFailure = { failure, retry -> fail(DERIVED_DATA_KEY, failure, retry) },
+    )
+
     var derivedDataDeletionReport by mutableStateOf<DerivedDataDeletion?>(null)
         private set
     var derivedDataTrimReport by mutableStateOf<DerivedDataTrim?>(null)
@@ -262,7 +255,9 @@ class MachineResources(
     }
 
     val declared: Set<MachineResource>
-        get() = projects().flatMapTo(mutableSetOf()) { it.declares }
+        get() = projects().flatMapTo(mutableSetOf()) { it.declares }.withSimulatorStorage(simulatorStorage)
+
+    val declaresSimulators: Boolean get() = projects().any { MachineResource.IOS_SIMULATORS in it.declares }
 
     val visibleResources: List<MachineResource>
         get() {
@@ -298,7 +293,7 @@ class MachineResources(
     val composeProjectList: MachineLoad<List<MachineComposeProject>> get() = composeProjects
 
     val removedComposeProjectNames: List<String>
-        get() = (composeProjects as? MachineLoad.Loaded)?.value.orEmpty()
+        get() = composeProjects.loaded.orEmpty()
             .filter { it.entry.owner == ComposeOwner.RemovedWorktree }
             .map { it.entry.project.name }
             .distinct()
@@ -320,7 +315,7 @@ class MachineResources(
     val derivedDataOrphans: List<DerivedDataFolder>
         get() {
             val sizes = derivedDataSizes
-            return (derivedDataListing as? MachineLoad.Loaded)?.value?.orphans.orEmpty()
+            return derivedDataListing.loaded?.orphans.orEmpty()
                 .map { it.copy(sizeBytes = sizes[it.path]) }
         }
 
@@ -342,7 +337,7 @@ class MachineResources(
 
     val derivedDataUsageBytes: Long?
         get() {
-            val listing = (derivedDataListing as? MachineLoad.Loaded)?.value ?: return null
+            val listing = derivedDataListing.loaded ?: return null
             val sizes = derivedDataSizes
             if (listing.folders.any { it.folder.path !in sizes }) return null
             return sizes.values.sum()
@@ -372,7 +367,7 @@ class MachineResources(
 
     val unownedEmulators: List<UnownedEmulator>
         get() {
-            val owned = (ownedEmulators as? MachineLoad.Loaded)?.value.orEmpty()
+            val owned = ownedEmulators.loaded.orEmpty()
                 .values.flatMap { it.values }.map { it.serial }.toSet()
             return runningEmulators.filterKeys { it !in owned }.map { (serial, state) -> UnownedEmulator(serial, state) }
         }
@@ -392,7 +387,7 @@ class MachineResources(
     fun project(projectId: String): Project? = projects().firstOrNull { it.project.id == projectId }?.project
 
     fun projectName(projectId: String): String =
-        projects().firstOrNull { it.project.id == projectId }?.project?.name ?: projectId
+        project(projectId).let { if (it == null) projectId else it.name }
 
     fun show(resource: MachineResource?) {
         if (resource == shown) return
@@ -431,8 +426,8 @@ class MachineResources(
         val resources = declared
         val current = providerSummaries.filterKeys { it in resources }.toMutableMap()
         val failures = mutableMapOf<MachineResource, Throwable>()
-        fun <T> record(resource: MachineResource, result: Result<T>?, summary: (T) -> MachineSummary) {
-            result?.fold({ current[resource] = summary(it) }, { failures[resource] = it })
+        fun <T> record(resource: MachineResource, result: Result<T>, summary: (T) -> MachineSummary) {
+            result.fold({ current[resource] = summary(it) }, { failures[resource] = it })
         }
         if (MachineResource.GRADLE_DAEMONS in resources) {
             trimGradleDaemons()
@@ -443,15 +438,10 @@ class MachineResources(
                 MachineSummary(daemons.size, daemons.sumOf { it.residentMemoryBytes })
             }
         }
-        if (MachineResource.COMPOSE_PROJECTS in resources) {
-            val projects = readComposeProjects()
-            record(MachineResource.COMPOSE_PROJECTS, projects?.let { Result.success(it) } ?: composeFailure?.let { Result.failure(it) }) {
-                MachineSummary(it.size)
-            }
-        }
-        if (MachineResource.ANDROID_EMULATORS in resources) {
-            val running = runningEmulatorsResult()
-            if (running?.isSuccess == true) loadPool(ResourceKind.EMULATOR)
+        if (MachineResource.COMPOSE_PROJECTS in resources) record(MachineResource.COMPOSE_PROJECTS, readComposeProjects()) { MachineSummary(it.size) }
+        projects().firstOrNull { MachineResource.ANDROID_EMULATORS in it.declares }?.let { declaring ->
+            val running = runningEmulatorsOf(declaring)
+            if (running.isSuccess) loadPool(ResourceKind.EMULATOR)
             record(MachineResource.ANDROID_EMULATORS, running) { states ->
                 val pool = pools[ResourceKind.EMULATOR]
                 MachineSummary(states.count { it.value != EmulatorState.STOPPED }, poolInUse = pool?.inUse, poolLimit = pool?.effectiveLimit)
@@ -471,7 +461,7 @@ class MachineResources(
         }
         if (MachineResource.XCODE_DERIVED_DATA in resources) {
             if (derivedDataListing !is MachineLoad.Loaded) loadDerivedData()
-            (derivedDataListing as? MachineLoad.Loaded)?.value?.let { listing ->
+            derivedDataListing.loaded?.let { listing ->
                 val sizes = derivedDataSizes
                 val calculating = listing.folders.any { it.folder.path !in sizes }
                 current[MachineResource.XCODE_DERIVED_DATA] = MachineSummary(
@@ -498,7 +488,7 @@ class MachineResources(
     }
 
     private fun recordTrim(stopped: Int, limit: Int?) {
-        val existing = notices.firstOrNull { it.resource == MachineResource.GRADLE_DAEMONS && it.content is PoolNoticeContent.Trimmed }
+        val existing = notices.firstOrNull { it.resource == MachineResource.GRADLE_DAEMONS }
         val previous = existing?.content as? PoolNoticeContent.Trimmed
         val content = PoolNoticeContent.Trimmed(
             count = (previous?.count ?: 0) + stopped,
@@ -552,19 +542,19 @@ class MachineResources(
     }
 
     private suspend fun loadComposeProjects() {
-        val projects = readComposeProjects()
+        val projects = readComposeProjects().getOrNull()
         composeProjects = if (projects == null) MachineLoad.Unavailable else MachineLoad.Loaded(projects)
         composeLeftovers = if (projects == null) emptyList() else readComposeLeftovers()
     }
 
     private suspend fun readComposeLeftovers(): List<MachineComposeLeftover> =
-        composeDeclaring().flatMap { machineProject ->
-            io { useCases.listComposeLeftovers(machineProject.project.config, machineProject.worktrees.orEmpty()) }.getOrNull().orEmpty()
+        withWorktrees(MachineResource.COMPOSE_PROJECTS).flatMap { (machineProject, worktrees) ->
+            io { useCases.listComposeLeftovers(machineProject.project.config, worktrees) }.getOrNull().orEmpty()
                 .map { MachineComposeLeftover(machineProject.project.id, it) }
         }
 
-    private fun composeDeclaring(): List<MachineProject> =
-        projects().filter { MachineResource.COMPOSE_PROJECTS in it.declares && it.worktrees != null }
+    private fun withWorktrees(resource: MachineResource): List<Pair<MachineProject, List<Worktree>>> =
+        projects().filter { resource in it.declares }.mapNotNull { project -> project.worktrees?.let { project to it } }
 
     fun removeComposeLeftovers(removeVolumes: Boolean) {
         val leftovers = composeLeftovers
@@ -572,7 +562,7 @@ class MachineResources(
         isRemovingComposeLeftovers = true
         scope.launch {
             try {
-                val configs = composeDeclaring().associate { it.project.id to it.project.config }
+                val configs = withWorktrees(MachineResource.COMPOSE_PROJECTS).associate { (it, _) -> it.project.id to it.project.config }
                 composeLeftoversReport = leftovers.groupBy { it.projectId }
                     .mapNotNull { (projectId, entries) ->
                         configs[projectId]?.let { io { useCases.removeComposeLeftovers(it, entries.map { entry -> entry.resource }, removeVolumes) } }
@@ -591,20 +581,18 @@ class MachineResources(
         composeLeftoversReport = null
     }
 
-    private suspend fun readComposeProjects(): List<MachineComposeProject>? {
-        val listed = composeDeclaring().map { machineProject ->
+    private suspend fun readComposeProjects(): Result<List<MachineComposeProject>> {
+        val listed = withWorktrees(MachineResource.COMPOSE_PROJECTS).map { (machineProject, worktrees) ->
             val config = machineProject.project.config
             val root = config.worktreesRoot.takeIf { it.isNotBlank() }
-            machineProject.project.id to io { useCases.listComposeProjects(config, machineProject.worktrees.orEmpty(), root) }
+            machineProject.project.id to io { useCases.listComposeProjects(config, worktrees, root) }
         }
         listed.firstNotNullOfOrNull { (_, result) -> result.exceptionOrNull() }?.let { failure ->
-            composeFailure = failure
             composeUnavailableReason = (failure as? WorktreeError.DockerUnavailable)?.reason ?: failure.message
-            return null
+            return Result.failure(failure)
         }
-        composeFailure = null
         composeUnavailableReason = null
-        return listed.flatMap { (projectId, result) -> result.getOrThrow().map { MachineComposeProject(projectId, it) } }
+        return Result.success(listed.flatMap { (projectId, result) -> result.getOrThrow().map { MachineComposeProject(projectId, it) } })
     }
 
     fun retryComposeProjects() {
@@ -640,7 +628,7 @@ class MachineResources(
     }
 
     private suspend fun readGradleDaemons(): Result<List<DaemonProcess>> {
-        val listed = io { useCases.listDaemons() }
+        val listed = projects().flatMap { it.worktrees.orEmpty() }.map { it.path }.let { paths -> io { useCases.listDaemons(paths) } }
         listed.onSuccess { daemons ->
             daemonProcesses = MachineLoad.Loaded(daemons)
             loadPool(ResourceKind.GRADLE_DAEMON, daemons)
@@ -660,28 +648,23 @@ class MachineResources(
     }
 
     private suspend fun loadEmulators() {
-        val declaring = projects().filter { MachineResource.ANDROID_EMULATORS in it.declares && it.worktrees != null }
-        val states = declaring.associate { machineProject ->
-            machineProject.project.id to
-                io { useCases.readEmulatorStates(machineProject.project.config, machineProject.worktrees.orEmpty()) }.getOrNull()
+        val states = withWorktrees(MachineResource.ANDROID_EMULATORS).associate { (machineProject, worktrees) ->
+            machineProject.project.id to io { useCases.readEmulatorStates(machineProject.project.config, worktrees) }
         }
-        if (states.values.any { it == null }) {
+        if (states.values.any { it.isFailure }) {
             ownedEmulators = MachineLoad.Unavailable
             return
         }
-        ownedEmulators = MachineLoad.Loaded(
-            states.mapValues { (_, byPath) -> byPath.orEmpty() }.filterValues { it.isNotEmpty() },
-        )
+        ownedEmulators = MachineLoad.Loaded(states.mapValues { (_, result) -> result.getOrThrow() }.filterValues { it.isNotEmpty() })
         runningEmulators = readRunningEmulators() ?: runningEmulators
         loadPool(ResourceKind.EMULATOR)
     }
 
-    private suspend fun readRunningEmulators(): Map<String, EmulatorState>? = runningEmulatorsResult()?.getOrNull()
+    private suspend fun readRunningEmulators(): Map<String, EmulatorState>? =
+        projects().firstOrNull { MachineResource.ANDROID_EMULATORS in it.declares }?.let { runningEmulatorsOf(it).getOrNull() }
 
-    private suspend fun runningEmulatorsResult(): Result<Map<String, EmulatorState>>? {
-        val declaring = projects().firstOrNull { MachineResource.ANDROID_EMULATORS in it.declares } ?: return null
-        return io { useCases.readRunningEmulators(declaring.project.config) }
-    }
+    private suspend fun runningEmulatorsOf(declaring: MachineProject): Result<Map<String, EmulatorState>> =
+        io { useCases.readRunningEmulators(declaring.project.config) }
 
     private suspend fun loadSimulators() {
         val owned = readSimulators()
@@ -694,9 +677,8 @@ class MachineResources(
     private suspend fun readSimulators(): Map<String, Map<String, WorktreeSimulator>>? = simulatorsResult().getOrNull()
 
     private suspend fun simulatorsResult(): Result<Map<String, Map<String, WorktreeSimulator>>> {
-        val declaring = projects().filter { MachineResource.IOS_SIMULATORS in it.declares && it.worktrees != null }
-        val states = declaring.associate { machineProject ->
-            machineProject.project.id to io { useCases.readSimulatorStates(machineProject.project.config, machineProject.worktrees.orEmpty()) }
+        val states = withWorktrees(MachineResource.IOS_SIMULATORS).associate { (machineProject, worktrees) ->
+            machineProject.project.id to io { useCases.readSimulatorStates(machineProject.project.config, worktrees) }
         }
         states.values.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { return Result.failure(it) }
         return Result.success(states.mapValues { (_, result) -> result.getOrThrow() }.filterValues { it.isNotEmpty() })
@@ -704,7 +686,7 @@ class MachineResources(
 
     private suspend fun loadDerivedData(remeasure: Boolean = false) {
         sizeJob?.cancel()
-        val listing = io { useCases.listDerivedData() }
+        val listing = io { useCases.listDerivedData(xcodeDeclaring()) }
         derivedDataSizes = emptyMap()
         derivedDataPackageSizes = emptyMap()
         compilationCacheSize = null
@@ -738,7 +720,7 @@ class MachineResources(
             derivedDataTrim = null
             return
         }
-        val listing = (derivedDataListing as? MachineLoad.Loaded)?.value ?: return
+        val listing = derivedDataListing.loaded ?: return
         if (isTrimmingDerivedData) return
         isTrimmingDerivedData = true
         try {
@@ -751,8 +733,7 @@ class MachineResources(
                 derivedDataTrim = null
                 return
             }
-            val declaring = projects().filter { MachineResource.XCODE_DERIVED_DATA in it.declares }
-            io { useCases.trimDerivedData(quota, declaring, measured) }
+            io { useCases.trimDerivedData(quota, xcodeDeclaring(), measured) }
                 .onSuccess { trim ->
                     derivedDataTrim = trim
                     if (trim.released.isNotEmpty() || trim.failures.isNotEmpty()) derivedDataTrimReport = trim
@@ -767,6 +748,8 @@ class MachineResources(
             isTrimmingDerivedData = false
         }
     }
+
+    private fun xcodeDeclaring(): List<MachineProject> = projects().filter { MachineResource.XCODE_DERIVED_DATA in it.declares }
 
     private fun reloadDerivedData() {
         scope.launch { loadDerivedData() }
@@ -940,12 +923,12 @@ class MachineResources(
 
     private fun runDeviceAction(projectId: String, worktreePath: String, action: suspend (config: ProjectConfig) -> Result<*>) {
         val key = deviceKey(projectId, worktreePath)
-        val config = projects().firstOrNull { it.project.id == projectId }?.project?.config ?: return
+        val owner = project(projectId) ?: return
         if (key in startingDevices) return
         startingDevices = startingDevices + key
         scope.launch {
             try {
-                action(config)
+                action(owner.config)
                     .onSuccess { clearError(key) }
                     .onFailure { fail(key, it) { runDeviceAction(projectId, worktreePath, action) } }
                 onDevicesChanged(projectId)
@@ -959,17 +942,6 @@ class MachineResources(
         if (process.kind != DaemonKind.GRADLE) return null
         val directory = process.lastBuildDirectory ?: return null
         return attributeToProjects(directory, sets, pathExists)
-    }
-
-    private fun derivedOwnerOf(
-        owner: DerivedDataOwner,
-        folder: DerivedDataFolder,
-        sets: List<ProjectWorktreeSet>,
-    ): MachineDerivedDataOwner = when (owner) {
-        DerivedDataOwner.Orphaned -> MachineDerivedDataOwner.Orphaned
-        DerivedDataOwner.UnavailableVolume -> MachineDerivedDataOwner.UnavailableVolume
-        is DerivedDataOwner.Worktree, DerivedDataOwner.OtherProject ->
-            MachineDerivedDataOwner.Project(attributeToProjects(folder.workspacePath, sets) { true })
     }
 
     companion object {
@@ -998,6 +970,8 @@ private fun machineResourceOf(kind: ResourceKind): MachineResource = when (kind)
     ResourceKind.EMULATOR -> MachineResource.ANDROID_EMULATORS
     ResourceKind.IOS_SIMULATOR -> MachineResource.IOS_SIMULATORS
 }
+
+private val <T> MachineLoad<T>.loaded: T? get() = (this as? MachineLoad.Loaded)?.value
 
 private fun <T, R> MachineLoad<T>.map(transform: (T) -> R): MachineLoad<R> = when (this) {
     MachineLoad.Loading -> MachineLoad.Loading

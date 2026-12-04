@@ -9,11 +9,12 @@ import app.luxion.shogunai.domain.model.HerdrPane
 import app.luxion.shogunai.domain.model.HerdrPaneProcesses
 import app.luxion.shogunai.domain.model.HerdrPlugin
 import app.luxion.shogunai.domain.model.HerdrPluginStep
+import app.luxion.shogunai.domain.model.HerdrShellDirectory
 import app.luxion.shogunai.domain.model.HerdrWorkspace
 import app.luxion.shogunai.domain.model.AgentState
 import app.luxion.shogunai.domain.model.HerdrWorktreeOpening
 import app.luxion.shogunai.domain.model.WorktreeError
-import app.luxion.shogunai.domain.runSuspendCatching
+import app.luxion.shogunai.domain.model.runSuspendCatching
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -79,7 +80,7 @@ class CliHerdrClient(
             val directory = agent.string("foreground_cwd") ?: agent.string("cwd")
             val paneId = agent.string("pane_id")
             if (name != null && directory != null && paneId != null) {
-                HerdrAgent(name, agentState(agent.string("agent_status")), directory, paneId)
+                HerdrAgent(name, agentState(agent.string("agent_status")), directory, paneId, agent.flag("focused"))
             } else {
                 null
             }
@@ -137,7 +138,19 @@ class CliHerdrClient(
         val shellPid = info.long("shell_pid")
         val foregroundProcessGroupId = info.long("foreground_process_group_id")
         if (shellPid == null || foregroundProcessGroupId == null) return null
-        return HerdrPaneProcesses(shellPid, foregroundProcessGroupId)
+        return HerdrPaneProcesses(shellPid, foregroundProcessGroupId, shellDirectory(info, shellPid))
+    }
+
+    override suspend fun readPane(paneId: String): String? {
+        val command = command(listOf("pane", "read", paneId, "--source", "recent", "--lines", PANE_READ_LINES, "--format", "text"))
+        val result = runSuspendCatching { executor.executeWithin(command, CommandTimeouts.LOCAL_TOOL) }.getOrNull()
+        return result?.takeIf { it.isSuccess }?.stdout
+    }
+
+    private fun shellDirectory(info: JsonObject, shellPid: Long): HerdrShellDirectory {
+        val shell = (info["foreground_processes"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+            .firstOrNull { it.long("pid") == shellPid } ?: return HerdrShellDirectory.Unknown
+        return shell.string("cwd")?.let(HerdrShellDirectory::At) ?: HerdrShellDirectory.Lost
     }
 
     override suspend fun listPlugins(): List<HerdrPlugin> {
@@ -202,6 +215,13 @@ class CliHerdrClient(
     private fun JsonObject.long(name: String): Long? =
         (this[name] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull
 
+    private fun JsonObject.flag(name: String): Boolean =
+        (this[name] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull == true
+
     private fun JsonObject.string(name: String): String? =
         (this[name] as? JsonPrimitive)?.stringOrNull()
+
+    private companion object {
+        const val PANE_READ_LINES = "50"
+    }
 }

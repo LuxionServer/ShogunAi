@@ -4,6 +4,8 @@ import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.executor.CommandExecutionException
 import app.luxion.shogunai.domain.model.FlutterProvider
+import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
 import app.luxion.shogunai.domain.FakeMachineCapacity
 import app.luxion.shogunai.domain.FakeResourceLimitsRepository
 import app.luxion.shogunai.domain.model.RepositoryApprovalSubject
@@ -1869,7 +1871,7 @@ class ShogunCliTest {
         val worktrees = Json.parseToJsonElement(out.toString()).jsonObject.getValue("worktrees").jsonArray
         assertEquals(
             Json.parseToJsonElement(
-                """[{"name": "claude", "state": "blocked", "stateSource": "claude-code", "herdrState": null,
+                """[{"name": "claude", "state": "blocked", "stateSource": "claude-code", "herdrState": null, "background": [],
                     "sessions": [{"name": "main-repo-task-1", "pid": 4242}, {"name": "main-repo-task-1-2", "pid": 4243}], "activity": null}]""",
             ),
             worktrees[1].jsonObject.getValue("agents"),
@@ -1882,7 +1884,7 @@ class ShogunCliTest {
 
         val worktrees = Json.parseToJsonElement(out.toString()).jsonObject.getValue("worktrees").jsonArray
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "claude-code", "herdrState": null, "sessions": [], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "claude-code", "herdrState": null, "background": [], "sessions": [], "activity": null}]"""),
             worktrees[1].jsonObject.getValue("agents"),
         )
     }
@@ -1969,7 +1971,7 @@ class ShogunCliTest {
         assertEquals(0, exitCode, err.toString())
         val worktrees = Json.parseToJsonElement(out.toString()).jsonObject.getValue("worktrees").jsonArray
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "orca", "herdrState": null, "sessions": [], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "orca", "herdrState": null, "background": [], "sessions": [], "activity": null}]"""),
             worktrees[1].jsonObject.getValue("agents"),
         )
         assertEquals("orca", worktrees[1].jsonObject.getValue("origin").jsonPrimitive.content)
@@ -1989,11 +1991,11 @@ class ShogunCliTest {
         assertEquals(0, exitCode, err.toString())
         val worktrees = Json.parseToJsonElement(out.toString()).jsonObject.getValue("worktrees").jsonArray
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "herdr", "herdrState": "blocked", "sessions": [], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "claude", "state": "blocked", "stateSource": "herdr", "herdrState": "blocked", "background": [], "sessions": [], "activity": null}]"""),
             worktrees[1].jsonObject.getValue("agents"),
         )
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "aider", "state": null, "stateSource": null, "herdrState": null, "sessions": [], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "aider", "state": null, "stateSource": null, "herdrState": null, "background": [], "sessions": [], "activity": null}]"""),
             worktrees[2].jsonObject.getValue("agents"),
         )
     }
@@ -2048,7 +2050,7 @@ class ShogunCliTest {
                     "uncommittedChanges": 0, "upstream": null, "mainBranch": null, "base": null,
                     "merged": false, "lastCommitAt": null, "createdAt": null
                   },
-                  "desktop": null, "devices": {"android": null, "ios": null}, "listeningPorts": null
+                  "desktop": null, "build": null, "devices": {"android": null, "ios": null}, "pools": [], "listeningPorts": null
                 },
                 {
                   "path": "$merged", "branch": "feature/TASK-1", "head": "2222222222222222222222222222222222222222",
@@ -2058,7 +2060,7 @@ class ShogunCliTest {
                     "base": {"branch": "main", "ahead": 0, "behind": 3},
                     "merged": true, "lastCommitAt": null, "createdAt": null
                   },
-                  "desktop": null, "devices": {"android": null, "ios": null}, "listeningPorts": null
+                  "desktop": null, "build": null, "devices": {"android": null, "ios": null}, "pools": [], "listeningPorts": null
                 },
                 {
                   "path": "$dirty", "branch": "worktree-spike", "head": "3333333333333333333333333333333333333333",
@@ -2068,7 +2070,7 @@ class ShogunCliTest {
                     "base": {"branch": "main", "ahead": 2, "behind": 0},
                     "merged": false, "lastCommitAt": null, "createdAt": null
                   },
-                  "desktop": null, "devices": {"android": null, "ios": null}, "listeningPorts": null
+                  "desktop": null, "build": null, "devices": {"android": null, "ios": null}, "pools": [], "listeningPorts": null
                 }
               ]
             }
@@ -2595,7 +2597,7 @@ class ShogunCliTest {
         cli(repositoryExecutor()).run(listOf("help"))
 
         val hookLines = out.lines().filter { it.trimStart().startsWith("hook ") }
-        assertEquals(7, hookLines.size)
+        assertEquals(8, hookLines.size)
         assertEquals(1, hookLines.map { it.indexOf("  ", it.indexOf("hook") + 5).let { gap -> it.substring(gap).indexOfFirst { c -> c != ' ' } + gap } }.distinct().size)
     }
 
@@ -3277,7 +3279,7 @@ class ShogunCliTest {
         assertEquals("opened $merged in Herdr with Claude (pane w1:p2)\n", out.toString())
         assertEquals(listOf(Triple(base, merged, "TASK-1")), herdr.opened)
         assertEquals(listOf(FakeHerdrClient.Split("w1:p1", merged, listOf("APP" to "app"))), herdr.splits)
-        assertEquals(listOf("w1:p2" to "claude -n main-repo-task-1"), herdr.ran)
+        assertEquals(listOf("w1:p2" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "claude -n main-repo-task-1")), herdr.ran)
     }
 
     @Test
@@ -3369,6 +3371,63 @@ class ShogunCliTest {
         assertEquals(0, cli(repositoryExecutor(), orca = orca).run(listOf("open", "TASK-1", "--orca")), err.toString())
         assertTrue(orca.updates.isEmpty())
         assertEquals("", err.toString())
+    }
+
+    @Test
+    fun `orca sync updates the named worktree's card and says so`() {
+        val orca = FakeOrcaClient(psRows = listOf(OrcaWorktree(merged, false, comment = "", workspaceStatus = "in-review")))
+
+        val exitCode = cli(repositoryExecutor(), orca = orca).run(listOf("orca", "sync", "TASK-1"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertEquals("updated $merged in Orca\n", out.toString())
+        assertEquals("completed", orca.updates.single().second.workspaceStatus)
+    }
+
+    @Test
+    fun `orca sync without a target updates every worktree whose card is behind`() {
+        val inStep = OrcaWorktree(merged, false, comment = "ShogunAi: merged into main", workspaceStatus = "completed")
+        val orca = FakeOrcaClient(psRows = listOf(inStep, OrcaWorktree(dirty, false, comment = "", workspaceStatus = "todo")))
+
+        val exitCode = cli(repositoryExecutor(), orca = orca).run(listOf("orca", "sync"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertEquals("updated $dirty in Orca\n", out.toString())
+        assertEquals(listOf(dirty), orca.updates.map { it.first })
+    }
+
+    @Test
+    fun `orca sync says when Orca isn't running and starts nothing`() {
+        val orca = FakeOrcaClient(running = false, psRows = listOf(OrcaWorktree(merged, false, comment = "")))
+
+        val exitCode = cli(repositoryExecutor(), orca = orca).run(listOf("orca", "sync", "TASK-1"))
+
+        assertEquals(1, exitCode)
+        assertEquals("shogun: Orca isn't running, so its board wasn't updated\n", err.toString())
+        assertTrue(orca.updates.isEmpty())
+        assertEquals(0, orca.starts)
+    }
+
+    @Test
+    fun `orca sync fails when an update fails and reports it in JSON`() {
+        val orca = FakeOrcaClient(
+            psRows = listOf(OrcaWorktree(merged, false, comment = "")),
+            updateFailures = mapOf(merged to WorktreeError.OrcaCommandFailed(listOf("orca"), "selector_not_found")),
+        )
+
+        val exitCode = cli(repositoryExecutor(), orca = orca).run(listOf("orca", "sync", "TASK-1", "--json"))
+
+        assertEquals(1, exitCode)
+        assertEquals("""{"orcaRunning":true,"updated":[],"failures":[{"path":"$merged","message":"selector_not_found"}]}""" + "\n", out.toString())
+        assertEquals("shogun: couldn't update $merged in Orca: selector_not_found\n", err.toString())
+    }
+
+    @Test
+    fun `orca sync in JSON says when Orca isn't running`() {
+        val exitCode = cli(repositoryExecutor(), orca = FakeOrcaClient(running = false)).run(listOf("orca", "sync", "--json"))
+
+        assertEquals(1, exitCode)
+        assertEquals("""{"orcaRunning":false,"updated":[],"failures":[]}""" + "\n", out.toString())
     }
 
     @Test
@@ -3569,7 +3628,7 @@ class ShogunCliTest {
                 "focused $merged in Herdr (already open, pane w1:p1)\n",
             out.toString(),
         )
-        assertEquals(listOf("w1:p1" to "claude -n main-repo-task-1", "w1:p1" to "claude -n main-repo-task-1"), herdr.ran)
+        assertEquals(listOf("w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "claude -n main-repo-task-1"), "w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "claude -n main-repo-task-1")), herdr.ran)
         assertTrue(herdr.splits.isEmpty())
         assertTrue(herdr.closed.isEmpty())
     }
@@ -3596,7 +3655,7 @@ class ShogunCliTest {
             .run(listOf("open", "TASK-1", "--herdr", "--agent", "codex"))
 
         assertEquals(0, exitCode, err.toString())
-        assertEquals(listOf("w1:p1" to "codex"), herdr.ran)
+        assertEquals(listOf("w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "codex")), herdr.ran)
     }
 
     @Test
@@ -3663,7 +3722,7 @@ class ShogunCliTest {
         val exitCode = cli(repositoryExecutor(), herdr = herdr, claudeSessions = sessions).run(listOf("open", "TASK-1", "--herdr"))
 
         assertEquals(0, exitCode, err.toString())
-        assertEquals(listOf("w1:p1" to "claude -n main-repo-task-1"), herdr.ran)
+        assertEquals(listOf("w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "claude -n main-repo-task-1")), herdr.ran)
         assertEquals("opened $merged in Herdr with Claude (pane w1:p1) as session main-repo-task-1\n", out.toString())
     }
 
@@ -3702,7 +3761,7 @@ class ShogunCliTest {
         cli(repositoryExecutor(), projects = listOf(withCodex), herdr = herdr, claudeSessions = sessions)
             .run(listOf("open", "TASK-1", "--herdr", "--agent", "codex", "--json"))
 
-        assertEquals(listOf("w1:p1" to "codex"), herdr.ran)
+        assertEquals(listOf("w1:p1" to typedInHerdr("/home/dev/projects/worktrees/TASK-1", "codex")), herdr.ran)
         assertEquals(JsonNull, Json.parseToJsonElement(out.toString()).jsonObject.getValue("session_name"))
     }
 
@@ -4285,7 +4344,7 @@ class ShogunCliTest {
 
         assertEquals(0, exitCode, err.toString())
         val json = jsonOut()
-        assertEquals(setOf("repository", "commands", "env", "envFile", "approved", "changed"), json.keys)
+        assertEquals(setOf("repository", "commands", "env", "envFile", "pools", "nodeInstall", "pythonInstall", "approved", "changed"), json.keys)
         assertEquals(base, (json.getValue("repository") as JsonPrimitive).content)
         assertEquals(JsonPrimitive(false), json.getValue("approved"))
         assertEquals(JsonPrimitive(false), json.getValue("changed"))
@@ -4569,7 +4628,7 @@ class ShogunCliTest {
         assertEquals(setOf("active", "folders", "orphans", "unavailableVolumeFolders", "compilationCacheBytes", "swiftPmCacheBytes", "cocoaPodsCacheBytes"), json.keys)
         assertEquals(JsonPrimitive(true), json.getValue("active"))
         val folder = json.getValue("folders").jsonArray.single().jsonObject
-        assertEquals(setOf("path", "sizeBytes", "sourcePackagesBytes", "worktree"), folder.keys)
+        assertEquals(setOf("kind", "path", "sizeBytes", "sourcePackagesBytes", "worktree"), folder.keys)
         assertEquals(base, (folder.getValue("worktree") as JsonPrimitive).content)
         assertEquals(JsonPrimitive(1_073_741_824L), folder.getValue("sizeBytes"))
         val orphan = json.getValue("orphans").jsonArray.single().jsonObject
@@ -5087,6 +5146,158 @@ class ShogunCliTest {
         val pubGet = jsonOut().getValue("flutter").jsonObject.getValue("pubGet").jsonObject
         assertEquals("needed", pubGet.getValue("status").jsonPrimitive.content)
         assertEquals("exited with code 69: pub failed", pubGet.getValue("reason").jsonPrimitive.content)
+    }
+
+    private val nodeProvisioning = declaring(RepositoryProviders(node = NodeProvider))
+
+    private fun nodeFiles(worktree: String) = FakeFileManager(existing = listOf(base, "$base/local.properties", "$worktree/package.json", "$worktree/package-lock.json"))
+
+    @Test
+    fun `stacks lists a node repository and its suggestion`() {
+        val fileManager = FakeFileManager(existing = listOf(base, "$base/package.json", "$base/pnpm-lock.yaml"))
+
+        cli(repositoryExecutor(), projects = noLocalFiles, fileManager = fileManager).run(listOf("stacks"))
+        assertEquals(listOf("Node  evidence=package.json,pnpm-lock.yaml  node=suggested"), out.lines().filter { it.isNotEmpty() })
+
+        out.clear()
+        cli(repositoryExecutor(), projects = noLocalFiles, fileManager = fileManager).run(listOf("stacks", "--json"))
+        assertEquals("node", jsonOut().getValue("stacks").jsonArray.single().jsonObject.getValue("stack").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `new notes that node dependencies need an approval and the command to run`() {
+        val executor = repositoryExecutor()
+
+        val exitCode = cli(executor, provisioning = nodeProvisioning, fileManager = nodeFiles("$worktreesRoot/TASK-123")).run(listOf("new", "TASK-123"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(
+            err.contains(
+                "shogun: node dependencies needed: the repository isn't approved on this machine (review it with 'shogun trust'); run 'npm ci' in the worktree",
+            ),
+            err.toString(),
+        )
+        assertFalse(executor.ran("npm", "ci"))
+    }
+
+    @Test
+    fun `new json reports node dependencies installed once the repository is approved`() {
+        val executor = repositoryExecutor()
+        val trust = FakeRepositoryTrust(approvesEverything = true)
+
+        cli(executor, provisioning = nodeProvisioning, fileManager = nodeFiles("$worktreesRoot/TASK-123"), trust = trust)
+            .run(listOf("new", "TASK-123", "--json"))
+
+        val dependencies = jsonOut().getValue("node").jsonObject.getValue("dependencies").jsonObject
+        assertEquals("installed", dependencies.getValue("status").jsonPrimitive.content)
+        assertEquals("npm", dependencies.getValue("manager").jsonPrimitive.content)
+        assertTrue(executor.calls.any { it.first == listOf("npm", "ci") && it.second == "$worktreesRoot/TASK-123" })
+    }
+
+    @Test
+    fun `provision reports node dependencies in text and json`() {
+        val trust = FakeRepositoryTrust(approvesEverything = true)
+        cli(repositoryExecutor(), provisioning = nodeProvisioning, fileManager = nodeFiles(merged), workingDirectory = merged, trust = trust)
+            .run(listOf("provision"))
+        assertTrue(out.contains("node dependencies: installed with npm\n"), out.toString())
+
+        out.clear()
+        val failing = repositoryExecutor { command, _ -> if (command.firstOrNull() == "npm") Executor.fail(command, stderr = "npm ERR! missing lockfile", exitCode = 1) else null }
+        cli(failing, provisioning = nodeProvisioning, fileManager = nodeFiles(merged), workingDirectory = merged, trust = trust).run(listOf("provision", "--json"))
+        val dependencies = jsonOut().getValue("node").jsonObject.getValue("dependencies").jsonObject
+        assertEquals("needed", dependencies.getValue("status").jsonPrimitive.content)
+        assertEquals("exited with code 1: npm ERR! missing lockfile", dependencies.getValue("reason").jsonPrimitive.content)
+        assertEquals(listOf("npm", "ci"), dependencies.getValue("command").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun `trust shows the node install and reports it in json`() {
+        cli(linkingExecutor(), provisioning = nodeProvisioning, answer = "n").run(listOf("trust"))
+        assertTrue(out.contains("Installs Node dependencies with the repository's package manager"), out.toString())
+        assertTrue(out.contains("not approved on this machine"), out.toString())
+
+        out.clear()
+        cli(linkingExecutor(), provisioning = nodeProvisioning).run(listOf("trust", "--json"))
+        assertEquals(JsonPrimitive(true), jsonOut().getValue("nodeInstall"))
+    }
+
+    private val pythonProvisioning = declaring(RepositoryProviders(python = PythonProvider))
+
+    private fun pythonFiles(worktree: String, lockfile: String = "uv.lock") =
+        FakeFileManager(existing = listOf(base, "$base/local.properties", "$worktree/pyproject.toml", "$worktree/$lockfile"))
+
+    @Test
+    fun `stacks lists a python repository and its suggestion`() {
+        val fileManager = FakeFileManager(existing = listOf(base, "$base/pyproject.toml", "$base/uv.lock"))
+
+        cli(repositoryExecutor(), projects = noLocalFiles, fileManager = fileManager).run(listOf("stacks"))
+        assertEquals(listOf("Python  evidence=pyproject.toml,uv.lock  python=suggested"), out.lines().filter { it.isNotEmpty() })
+
+        out.clear()
+        cli(repositoryExecutor(), projects = noLocalFiles, fileManager = fileManager).run(listOf("stacks", "--json"))
+        assertEquals("python", jsonOut().getValue("stacks").jsonArray.single().jsonObject.getValue("stack").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `new notes that the python environment needs an approval and the command to run`() {
+        val executor = repositoryExecutor()
+
+        val exitCode = cli(executor, provisioning = pythonProvisioning, fileManager = pythonFiles("$worktreesRoot/TASK-123", "poetry.lock"))
+            .run(listOf("new", "TASK-123"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(
+            err.contains(
+                "shogun: python environment needed: the repository isn't approved on this machine (review it with 'shogun trust'); " +
+                    "run 'poetry install --no-interaction' in the worktree",
+            ),
+            err.toString(),
+        )
+        assertFalse(executor.ran("poetry", "install", "--no-interaction"))
+    }
+
+    @Test
+    fun `new json reports the python environment created once the repository is approved`() {
+        val executor = repositoryExecutor()
+        val trust = FakeRepositoryTrust(approvesEverything = true)
+
+        cli(executor, provisioning = pythonProvisioning, fileManager = pythonFiles("$worktreesRoot/TASK-123"), trust = trust)
+            .run(listOf("new", "TASK-123", "--json"))
+
+        val environment = jsonOut().getValue("python").jsonObject.getValue("environment").jsonObject
+        assertEquals("created", environment.getValue("status").jsonPrimitive.content)
+        assertEquals("uv", environment.getValue("tool").jsonPrimitive.content)
+        assertTrue(executor.calls.any { it.first == listOf("uv", "sync", "--locked") && it.second == "$worktreesRoot/TASK-123" })
+    }
+
+    @Test
+    fun `provision reports the python environment in text and json`() {
+        val trust = FakeRepositoryTrust(approvesEverything = true)
+        cli(repositoryExecutor(), provisioning = pythonProvisioning, fileManager = pythonFiles(merged), workingDirectory = merged, trust = trust)
+            .run(listOf("provision"))
+        assertTrue(out.contains("python environment: .venv created with uv\n"), out.toString())
+
+        out.clear()
+        val failing = repositoryExecutor { command, _ -> if (command.firstOrNull() == "uv") Executor.fail(command, stderr = "error: the lockfile needs to be updated", exitCode = 1) else null }
+        cli(failing, provisioning = pythonProvisioning, fileManager = pythonFiles(merged), workingDirectory = merged, trust = trust).run(listOf("provision", "--json"))
+        val environment = jsonOut().getValue("python").jsonObject.getValue("environment").jsonObject
+        assertEquals("needed", environment.getValue("status").jsonPrimitive.content)
+        assertEquals("exited with code 1: error: the lockfile needs to be updated", environment.getValue("reason").jsonPrimitive.content)
+        assertEquals(
+            listOf(listOf("uv", "sync", "--locked")),
+            environment.getValue("commands").jsonArray.map { command -> command.jsonArray.map { it.jsonPrimitive.content } },
+        )
+    }
+
+    @Test
+    fun `trust shows the python install and reports it in json`() {
+        cli(linkingExecutor(), provisioning = pythonProvisioning, answer = "n").run(listOf("trust"))
+        assertTrue(out.contains("Creates a Python virtual environment in .venv and installs its dependencies"), out.toString())
+        assertTrue(out.contains("not approved on this machine"), out.toString())
+
+        out.clear()
+        cli(linkingExecutor(), provisioning = pythonProvisioning).run(listOf("trust", "--json"))
+        assertEquals(JsonPrimitive(true), jsonOut().getValue("pythonInstall"))
     }
 
     private fun failingProjects(error: Exception) = object : ProjectRepository {

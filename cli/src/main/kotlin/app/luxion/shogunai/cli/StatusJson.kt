@@ -1,6 +1,9 @@
 package app.luxion.shogunai.cli
 
+import app.luxion.shogunai.domain.model.CustomPoolState
+import app.luxion.shogunai.domain.model.BuildTurnState
 import app.luxion.shogunai.domain.model.DesktopTurnState
+import app.luxion.shogunai.domain.model.AgentState
 import app.luxion.shogunai.domain.model.AgentStateSource
 import app.luxion.shogunai.domain.model.AgentActivity
 import app.luxion.shogunai.domain.model.Divergence
@@ -13,6 +16,7 @@ import app.luxion.shogunai.domain.model.WorktreeStatus
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -27,6 +31,8 @@ data class WorktreeEntry(
     val base: String? = null,
     val listeningPorts: List<ObservedPort>? = null,
     val devices: PhysicalDevicesState? = null,
+    val pools: List<CustomPoolState> = emptyList(),
+    val builds: BuildTurnState = BuildTurnState.EMPTY,
 )
 
 val WorktreeOrigin.label: String
@@ -58,7 +64,9 @@ private fun worktreeJson(entry: WorktreeEntry): JsonObject = buildJsonObject {
     put("status", entry.status?.let(::statusObject).orJsonNull())
     entry.statusProblem?.let { put("statusProblem", it) }
     put("desktop", worktreeDesktopJson(entry.desktop, worktree.path).orJsonNull())
+    put("build", worktreeBuildJson(entry.builds, worktree.path).orJsonNull())
     put("devices", worktreeDevicesJson(entry.devices, worktree.path))
+    put("pools", worktreePoolsJson(entry.pools, worktree.path))
     put("listeningPorts", entry.listeningPorts?.let { ports -> buildJsonArray { ports.forEach { add(portJson(it)) } } }.orJsonNull())
 }
 
@@ -72,7 +80,8 @@ internal fun agentJson(agent: RunningAgent): JsonObject = buildJsonObject {
     put("name", agent.name)
     put("state", agent.state?.let { it.name.lowercase() })
     put("stateSource", agent.stateSource?.let(::sourceLabel))
-    put("herdrState", agent.state?.takeIf { agent.stateSource == AgentStateSource.HERDR }?.let { it.name.lowercase() })
+    put("herdrState", agent.state?.takeIf { agent.stateSource == AgentStateSource.HERDR && it != AgentState.BACKGROUND }?.let { it.name.lowercase() })
+    put("background", buildJsonArray { agent.backgroundShells.forEach { add(JsonPrimitive(it.command)) } })
     put("sessions", buildJsonArray {
         agent.sessions.forEach { session ->
             add(buildJsonObject {

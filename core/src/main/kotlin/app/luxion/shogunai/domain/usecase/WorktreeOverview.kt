@@ -6,6 +6,7 @@ import app.luxion.shogunai.domain.model.RunningAgent
 import app.luxion.shogunai.domain.model.Worktree
 import app.luxion.shogunai.domain.model.WorktreeOrigin
 import app.luxion.shogunai.domain.model.WorktreeStatus
+import app.luxion.shogunai.domain.model.normalizePath
 import java.time.Duration
 import java.time.Instant
 
@@ -84,13 +85,14 @@ fun worktreeActivity(
 val RunningAgent.waitsForUser: Boolean
     get() = state == AgentState.BLOCKED || state == AgentState.DONE
 
+val RunningAgent.keepsWorktreeInUse: Boolean
+    get() = state == AgentState.WORKING || state == AgentState.BLOCKED || state == AgentState.BACKGROUND
+
 val WorktreeStatus.hasUnpushedCommits: Boolean
     get() = if (upstream != null) upstream.ahead > 0 else isUnpushedBranch
 
 val WorktreeStatus.isUnpushedBranch: Boolean
     get() = upstream == null && hasOwnCommits && !isNotStarted && !isMerged
-
-internal fun normalizePath(path: String): String = path.replace('\\', '/').trimEnd('/')
 
 internal fun isInside(path: String, parent: String): Boolean =
     parent.isNotEmpty() && (path == parent || path.startsWith("$parent/"))

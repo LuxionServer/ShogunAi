@@ -7,6 +7,8 @@ import app.luxion.shogunai.domain.executor.CommandTimeouts
 import app.luxion.shogunai.domain.io.HostEnvironment
 import app.luxion.shogunai.domain.io.RepositoryApproval
 import app.luxion.shogunai.domain.io.ApprovalDecision
+import app.luxion.shogunai.domain.model.CustomPoolWait
+import app.luxion.shogunai.domain.model.BuildTurnState
 import app.luxion.shogunai.domain.model.DesktopTurnState
 import app.luxion.shogunai.domain.model.DesktopWait
 import app.luxion.shogunai.domain.model.DevicePlatform
@@ -19,6 +21,8 @@ import app.luxion.shogunai.domain.model.approvalSubject
 import app.luxion.shogunai.domain.model.ANDROID_SERIAL
 import app.luxion.shogunai.domain.model.AgentSessionRecord
 import app.luxion.shogunai.domain.model.AgentState
+import app.luxion.shogunai.domain.usecase.ClaudeBackgroundShells
+import app.luxion.shogunai.domain.usecase.keepsWorktreeInUse
 import app.luxion.shogunai.domain.model.DerivedDataQuota
 import app.luxion.shogunai.domain.model.DerivedDataQuotaMode
 import app.luxion.shogunai.domain.model.DerivedDataTrim
@@ -32,6 +36,7 @@ import app.luxion.shogunai.domain.model.DaemonOwner
 import app.luxion.shogunai.domain.model.DaemonProcess
 import app.luxion.shogunai.domain.model.DaemonState
 import app.luxion.shogunai.domain.model.DaemonStopReport
+import app.luxion.shogunai.domain.model.DerivedDataKind
 import app.luxion.shogunai.domain.model.DerivedDataOwner
 import app.luxion.shogunai.domain.model.EmulatorState
 import app.luxion.shogunai.domain.model.AGENT_START_SECONDS
@@ -44,6 +49,8 @@ import app.luxion.shogunai.domain.model.RunnerOutcome
 import app.luxion.shogunai.domain.model.runnerInUse
 import app.luxion.shogunai.domain.model.MainBranch
 import app.luxion.shogunai.domain.model.Multirepo
+import app.luxion.shogunai.domain.model.MultirepoUnavailability
+import app.luxion.shogunai.domain.model.UnavailableMultirepo
 import app.luxion.shogunai.domain.model.GradleDaemon
 import app.luxion.shogunai.domain.model.HoldingBuild
 import app.luxion.shogunai.domain.model.IOS_SIMULATOR_UDID
@@ -61,7 +68,6 @@ import app.luxion.shogunai.domain.model.PodsInstallReason
 import app.luxion.shogunai.domain.model.PodsPreparation
 import app.luxion.shogunai.domain.model.ProvisionedFile
 import app.luxion.shogunai.domain.model.ShellQuoting
-import app.luxion.shogunai.domain.model.UnresolvedReason
 import app.luxion.shogunai.domain.model.WorkflowContext
 import app.luxion.shogunai.domain.model.WorkflowRules
 import app.luxion.shogunai.domain.model.WorkflowTopic
@@ -75,7 +81,7 @@ import app.luxion.shogunai.domain.usecase.AgentInstructionsBlock
 import app.luxion.shogunai.domain.usecase.ClaudeCodeHooks
 import app.luxion.shogunai.domain.usecase.GuideBlockState
 import app.luxion.shogunai.domain.usecase.GuideBlockStatus
-import app.luxion.shogunai.domain.usecase.HooksInstallState
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.usecase.HooksPreview
 import app.luxion.shogunai.domain.executor.OutputChannel
 import app.luxion.shogunai.domain.model.ComposeAction
@@ -98,6 +104,9 @@ import app.luxion.shogunai.domain.model.HerdrPluginStatus
 import app.luxion.shogunai.domain.usecase.isLiveClaudeProcess
 import app.luxion.shogunai.domain.usecase.HerdrAgentRunner
 import app.luxion.shogunai.domain.usecase.usesFvm
+import app.luxion.shogunai.domain.usecase.findNodeProject
+import app.luxion.shogunai.domain.usecase.findPythonProject
+import app.luxion.shogunai.domain.usecase.AndroidSkillFolders
 import app.luxion.shogunai.domain.usecase.CheckInstallationUseCase
 import app.luxion.shogunai.domain.usecase.CheckMultireposUseCase
 import app.luxion.shogunai.domain.usecase.CheckProviderToolsUseCase
@@ -109,11 +118,7 @@ import app.luxion.shogunai.domain.usecase.GitFailureCause
 import app.luxion.shogunai.domain.usecase.resolveWorktreeTarget
 import app.luxion.shogunai.domain.usecase.herdrDetail
 import app.luxion.shogunai.domain.usecase.ClaudeSessionNaming
-import app.luxion.shogunai.domain.usecase.orcaDetail
 import app.luxion.shogunai.domain.usecase.OrcaAgentRunner
-import app.luxion.shogunai.domain.usecase.OrcaSyncItem
-import app.luxion.shogunai.domain.usecase.OrcaWorktreeSync
-import app.luxion.shogunai.domain.usecase.worktreeActivity
 import app.luxion.shogunai.domain.usecase.ResourceAcquisition
 import app.luxion.shogunai.domain.usecase.classifyOrigin
 import app.luxion.shogunai.domain.usecase.formatEnvironment
@@ -155,6 +160,7 @@ import app.luxion.shogunai.domain.usecase.selectLooseCleanup
 import app.luxion.shogunai.domain.usecase.withWorkspaceAt
 import app.luxion.shogunai.domain.usecase.selectGroupCleanup
 import java.io.File
+import app.luxion.shogunai.domain.io.NotificationSetup
 import app.luxion.shogunai.domain.io.AppInstanceLock
 import app.luxion.shogunai.domain.io.AppLauncher
 import app.luxion.shogunai.domain.io.AppRequestChannel
@@ -212,6 +218,7 @@ class ShogunCli(
     private val appLauncher: AppLauncher = DesktopAppLauncher(),
     private val isClaudeProcessAlive: (Long) -> Boolean = ::isLiveClaudeProcess,
     private val onShutdown: (Thread) -> () -> Unit = ::addJvmShutdownHook,
+    private val notificationSetup: NotificationSetup? = null,
     private val commandLineTool: CommandLineTool = CommandLineTool(
         os = environment.os,
         appLauncher = null,
@@ -243,6 +250,7 @@ class ShogunCli(
     private val gitHub = ports.gitHub
     private val orcaWorkspaces = ports.orcaWorkspaces
     private val sessionStore = ports.agentSessions
+    private val notificationHook by lazy { AgentNotificationHook(notificationSetup, sessionStore, herdr, projectRepository, appLock, isClaudeProcessAlive, { now().toEpochMilli() }, ::sameDirectory, ClaudeBackgroundShells(executor)::hasAny) }
     private val claudeSessions = ports.claudeSessions
     private val mavenDaemonSource = ports.mavenDaemons
     private val composeSource = ports.composeProjects
@@ -287,10 +295,13 @@ class ShogunCli(
     private val acquireDesktopTurn = engine.acquireDesktopTurn
     private val releaseDesktopTurn = engine.releaseDesktopTurn
     private val readDesktopTurn = engine.readDesktopTurn
+    private val orcaBoard = OrcaBoardCommands(engine, workingDirectory, { out.line(it) }, { err.line(it) }, ::configFor, ::canonical, now, notificationSetup)
+    private val buildTurn = BuildTurnCommands(engine, workingDirectory, { out.line(it) }, { err.line(it) }, readInput, ::worktreeTopLevel)
     private val physicalDevices = engine.physicalDeviceLedger
     private val readPhysicalDevices = engine.readPhysicalDevices
     private val acquirePhysicalDevice = engine.acquirePhysicalDevice
     private val releasePhysicalDevice = engine.releasePhysicalDevice
+    private val readCustomPools = engine.readCustomPools
     private val managePhysicalDevices = engine.managePhysicalDevices
 
     fun run(args: List<String>): Int = when (val parsed = parseArguments(args)) {
@@ -334,6 +345,8 @@ class ShogunCli(
             is CliCommand.Open -> open(command)
             is CliCommand.Status -> status(command)
             is CliCommand.Base -> base(command)
+            is OverlapCommand -> overlap(command)
+            is OrcaSyncCommand -> orcaBoard.run(command)
             is CliCommand.Clean -> clean(command)
             CliCommand.HookWorktreeCreate -> hookWorktreeCreate()
             CliCommand.HookWorktreeRemove -> hookWorktreeRemove()
@@ -351,18 +364,24 @@ class ShogunCli(
             is CliCommand.Simulator -> simulator(command)
             is CliCommand.Headless -> headless(command)
             is CliCommand.Desktop -> desktop(command)
+            is BuildCommand -> buildTurn.run(command)
             is CliCommand.Device -> device(command)
             is CliCommand.SimulatorGradleInit -> simulatorGradleInit(command)
+            is SimulatorStorageCommand -> SimulatorStorageCommands(engine) { out.line(it) }.run(command)
+            is AndroidCliCommand -> AndroidCliCommands(ports.androidCli, ports.androidCliPreferences, androidSkillFolders()::installed) { out.line(it) }.run(command)
             CliCommand.HookSessionStart -> hookSessionStart()
             CliCommand.HookHerdr -> hookHerdr()
             is CliCommand.HookOrca -> hookOrca(command.action)
             CliCommand.HookAgentState -> hookAgentState()
+            CliCommand.HookNotifyPending -> notificationHook.notifyPending()
             CliCommand.HookDesktopTurn -> hookDesktopTurn()
+            HookBuildTurn -> buildTurn.hook()
             is CliCommand.Hooks -> hooks(command)
             is CliCommand.Guide -> guide(command)
             is CliCommand.GuideBlock -> guideBlock(command)
             is CliCommand.GradleStop -> gradleStop(command)
             is CliCommand.Pool -> pool(command)
+            is PoolSlotCommand -> poolSlot(command)
             is CliCommand.Project -> project(command)
             is CliCommand.App -> app(command)
             is CliCommand.Xcode -> xcode(command)
@@ -430,14 +449,13 @@ class ShogunCli(
         }
         val worktree = created.getOrThrow()
         if (command.json) {
-            printJson(newJson(worktree.path, worktree.branch, worktree.skippedPostCreateCommands, worktree.skippedVariables, null, worktree.skippedLinks, worktree.pods, worktree.flutter))
+            printJson(newJson(worktree.path, worktree.branch, worktree.skippedPostCreateCommands, worktree.skippedVariables, null, worktree.skippedLinks, worktree.pods, worktree.flutter, worktree.node, worktree.python))
             return EXIT_OK
         }
         out.line(worktree.path)
         startPoint?.let { noteStartCommit(it, command.from) }
         noteSkippedLinks(worktree.skippedLinks)
-        podsLines(worktree.pods).forEach { err.line("shogun: $it") }
-        worktree.flutter?.let { err.line("shogun: ${flutterPubGetLine(it)}") }
+        preparationLines(podsLines(worktree.pods), worktree.flutter, worktree.node, worktree.python).forEach { err.line("shogun: $it") }
         noteSkipped(config.baseRepositoryPath, worktree.skippedPostCreateCommands, worktree.skippedVariables)
         return EXIT_OK
     }
@@ -617,6 +635,7 @@ class ShogunCli(
 
     private suspend fun trustMultirepo(configure: ConfigureMultirepoUseCase, action: MultirepoAction.Trust, json: Boolean): Int {
         val directory = absolute(action.folder ?: workingDirectory)
+        if (action.revoke) resolveMultirepo.unavailableAt(directory)?.let { return forgetUnavailableMultirepo(configure, it, json) }
         val multirepo = resolveMultirepo.nearestDeclaration(directory) ?: throw WorktreeError.MultirepoNotFound(directory)
         if (action.revoke) {
             configure.revoke(multirepo).getOrThrow()
@@ -648,6 +667,22 @@ class ShogunCli(
         }
         configure.trust(multirepo).getOrThrow()
         out.line("approved")
+        return EXIT_OK
+    }
+
+    private fun forgetUnavailableMultirepo(configure: ConfigureMultirepoUseCase, multirepo: UnavailableMultirepo, json: Boolean): Int {
+        configure.forget(multirepo).getOrThrow()
+        if (json) {
+            printJson(forgottenMultirepoJson(multirepo))
+        } else {
+            val reason = when (val unavailability = multirepo.reason) {
+                MultirepoUnavailability.FolderUnreachable -> "its folder can't be reached"
+                MultirepoUnavailability.DeclarationMissing -> "its folder has no declaration"
+                is MultirepoUnavailability.InvalidDeclaration ->
+                    "its declaration is invalid" + unavailability.detail.takeIf { it.isNotBlank() }?.let { ": ${printable(it)}" }.orEmpty()
+            }
+            out.line("forgot ${printable(multirepo.declarationPath)}; $reason")
+        }
         return EXIT_OK
     }
 
@@ -946,6 +981,9 @@ class ShogunCli(
             subject.variables.forEach { (name, template) -> append("  $name = $template\n") }
         }
         subject.envFile?.let { append("Environment file: $it\n") }
+        append(poolDeclarationLines(repository, subject.pools))
+        if (subject.nodeInstall) append("$NODE_INSTALL_APPROVAL_LINE\n")
+        if (subject.pythonInstall) append("$PYTHON_INSTALL_APPROVAL_LINE\n")
     }
 
     private fun shellLine(command: List<String>): String = ShellQuoting.posixCommand(command)
@@ -966,7 +1004,7 @@ class ShogunCli(
         }
         val subject = provisioningSource.read(repository).approvalSubject
         if (subject.isEmpty) {
-            out.line("$repository declares no post-creation commands, environment variables nor environment file.")
+            out.line("$repository declares no post-creation commands, environment variables, environment file, pools nor dependency installs.")
             return EXIT_OK
         }
         val approved = trust.isApproved(repository, subject)
@@ -1066,7 +1104,7 @@ class ShogunCli(
             printJson(
                 provisionJson(
                     worktree.path, result.files, result.skippedPostCreateCommands, result.skippedVariables, null,
-                    result.removed, result.skippedLinks, result.pods, result.flutter,
+                    result.removed, result.skippedLinks, result.pods, result.flutter, result.node, result.python,
                 ),
             )
             return EXIT_OK
@@ -1074,8 +1112,7 @@ class ShogunCli(
         result.files.forEach { out.line(provisionedLabel(it)) }
         result.removed.forEach { out.line("$it (removed: deleted from the base folder)") }
         result.skippedLinks.forEach { out.line("$it (skipped: symbolic link)") }
-        podsLines(result.pods).forEach { out.line(it) }
-        result.flutter?.let { out.line(flutterPubGetLine(it)) }
+        preparationLines(podsLines(result.pods), result.flutter, result.node, result.python).forEach { out.line(it) }
         noteSkipped(config.baseRepositoryPath, result.skippedPostCreateCommands, result.skippedVariables)
         onProvisioned(worktree, config)
         return EXIT_OK
@@ -1093,7 +1130,9 @@ class ShogunCli(
                 engine.detectRunningAgents(config, worktrees.filterNot { it.isPrunable }).getOrNull().orEmpty()
             }
             val desktopRead = async { readDesktopTurn().getOrElse { DesktopTurnState(holder = null, waiting = emptyList()) } }
+            val buildsRead = async { engine.readBuildTurn().getOrElse { BuildTurnState.EMPTY } }
             val devicesRead = async { readPhysicalDevices.ifAnyHeld() }
+            val poolsRead = async { readCustomPools(config.baseRepositoryPath).getOrElse { emptyList() } }
             val basesRead = async { engine.project(config).readBaseBranches().getOrElse { emptyMap() } }
             val resolvedBasesRead = async { engine.project(config).resolveRecordedBases() }
             val mainBranch = mainBranchRead.await()
@@ -1106,6 +1145,7 @@ class ShogunCli(
             }.awaitAll()
             val agents = agentsRead.await()
             val desktop = desktopRead.await()
+            val builds = buildsRead.await()
             val devices = devicesRead.await()
             val bases = basesRead.await()
             val listeningPorts = orcaReader.ports(worktrees)
@@ -1120,6 +1160,8 @@ class ShogunCli(
                     worktree.branch?.let(bases::get),
                     listeningPorts?.get(worktree.path),
                     devices,
+                    poolsRead.await(),
+                    builds,
                 )
             }
         }
@@ -1154,6 +1196,25 @@ class ShogunCli(
             return EXIT_FAILURE
         }
         if (!command.json) out.line(base)
+        return EXIT_OK
+    }
+
+    private suspend fun overlap(command: OverlapCommand): Int {
+        val config = configFor(workingDirectory)
+        val worktrees = engine.project(config).listWorktrees().getOrThrow()
+        val target = if (command.target != null) {
+            findWorktreeTarget(command.target, worktrees, config, ::canonical)
+        } else {
+            val containing = canonical(configAndWorktreeContaining(workingDirectory).second.path)
+            worktrees.first { canonical(it.path) == containing }.takeUnless { it.isMain }
+        }
+        val overlap = engine.project(config).readOverlap(worktrees, target, command.all).getOrThrow()
+        overlap.skipped.forEach { err.line(skippedLine(it)) }
+        if (command.json) {
+            printJson(overlapJson(config.baseRepositoryPath, target?.path, overlap))
+        } else {
+            overlapLines(overlap, target?.branch, scoped = target != null).forEach { out.line(it) }
+        }
         return EXIT_OK
     }
 
@@ -1195,6 +1256,7 @@ class ShogunCli(
         removal.herdrFailure?.let { err.line(herdrCloseFailure(worktree.path, it)) }
         removal.orcaFailure?.let { err.line(orcaCloseFailure(worktree.path, it)) }
         removal.headlessAppFailure?.let { err.line(headlessStopFailure(worktree.path, it)) }
+        removal.poolReleaseFailures.forEach { err.line("shogun: ${it.message}") }
         val released = releaseResources.release(config, plan)
         released.stoppedEmulators.forEach { say("stopped emulator $it") }
         released.stoppedSimulators.forEach { say("stopped simulator $it") }
@@ -1244,7 +1306,7 @@ class ShogunCli(
         }
         val opening = runnerFor(command).openWorktree(config, worktree, agent).getOrThrow()
         reportSkippedDevices(worktree.path, opening)
-        if (opening.runner == RunnerId.ORCA) syncWithOrca(worktree, config)
+        if (opening.runner == RunnerId.ORCA) orcaBoard.syncAfterOpen(worktree, config)
         if (command.json) printJson(openJson(worktree.path, worktree.branch, opening)) else out.line(openingLine(worktree.path, opening))
         return EXIT_OK
     }
@@ -1270,7 +1332,7 @@ class ShogunCli(
         ClaudeSessionNaming(claudeSessions, isClaudeProcessAlive, timeout, processEnvironment = SystemProcessEnvironmentReader(executor))
 
     private fun herdrLauncher() =
-        HerdrAgentLauncher(herdr, herdrAgentStartTimeout, registry = claudeSessions, isClaudeProcessAlive = isClaudeProcessAlive)
+        HerdrAgentLauncher(herdr, herdrAgentStartTimeout, registry = claudeSessions, isClaudeProcessAlive = isClaudeProcessAlive, usesPowerShell = environment.os.isWindows)
 
     private fun openingLine(path: String, opening: RunnerOpening): String {
         val agent = opening.agent
@@ -1412,6 +1474,7 @@ class ShogunCli(
         report.herdrFailures.forEach { err.line(herdrCloseFailure(it.path, it.error)) }
         report.orcaFailures.forEach { err.line(orcaCloseFailure(it.path, it.error)) }
         report.headlessAppFailures.forEach { err.line(headlessStopFailure(it.path, it.error)) }
+        report.poolReleaseFailures.forEach { err.line("shogun: ${it.error.message}") }
         report.composeDown?.let { down ->
             down.takenDown.forEach { say("took down Compose project $it") }
             down.failures.forEach { err.line("shogun: couldn't take down Compose project ${it.name}: ${it.detail}") }
@@ -1505,12 +1568,6 @@ class ShogunCli(
     private fun groupFailureReason(error: Throwable): String =
         if (error is WorktreeError.LocalFilesUnavailable) error.message else failureReason(error)
 
-    private fun failureReason(error: Throwable): String {
-        val gitOutput = (error as? WorktreeError.GitCommandFailed)?.errorOutput.orEmpty()
-        val line = gitOutput.ifBlank { error.message.orEmpty() }.lineSequence().firstOrNull { it.isNotBlank() }
-        return if (line == null) error::class.simpleName.orEmpty() else line.trim()
-    }
-
     private data class SimulatorCleanup(
         val byWorktree: Map<String, WorktreeSimulator> = emptyMap(),
         val orphans: List<SimulatorDevice> = emptyList(),
@@ -1602,8 +1659,7 @@ class ShogunCli(
         out.line(FileKmpTestWiring.INIT_SCRIPT.trimEnd())
         if (!command.confirmed) {
             out.append("Install it? [y/N] ")
-            val answer = readInput().trim().lowercase()
-            if (answer != "y" && answer != "yes") {
+            if (readInput().trim().lowercase() !in setOf("y", "yes")) {
                 out.line("Nothing installed.")
                 return EXIT_OK
             }
@@ -1658,6 +1714,7 @@ class ShogunCli(
         acquisition?.releases.orEmpty().forEach { err.line("released the emulator of ${releasedName(it)} to make room") }
         reportWaited(acquisition)
         if (emulator != null) reportOrcaView("emulator", emulator.serial, orcaView)
+        if (emulator?.state == EmulatorState.UNRESPONSIVE) err.line(unresponsiveEmulatorHint(emulator.serial))
         val released = if (emulator == null) readReleaseRecord(worktree.path, ResourceKind.EMULATOR) else null
         if (command.json) {
             printJson(emulatorJson(worktree.path, emulator, acquisition, released, orcaView))
@@ -1716,8 +1773,9 @@ class ShogunCli(
             usage.kind to if (usage.kind == ResourceKind.GRADLE_DAEMON) emptyList() else acquireResource.waiting(usage.kind)
         }
         val devices = readPhysicalDevices().getOrThrow()
+        val customPools = readCustomPools(config.baseRepositoryPath).getOrThrow()
         if (command.json) {
-            printJson(JsonObject(poolJson(usages) { waiting.getValue(it) } + ("physicalDevices" to devicePoolJson(devices))))
+            printJson(JsonObject(poolJson(usages) { waiting.getValue(it) } + ("physicalDevices" to devicePoolJson(devices)) + ("customPools" to customPoolsJson(customPools))))
             return EXIT_OK
         }
         usages.forEach { usage ->
@@ -1729,6 +1787,28 @@ class ShogunCli(
             }
         }
         devicePoolLines(devices).forEach { out.line(it) }
+        customPoolStatusLines(customPools).forEach { out.line(it) }
+        return EXIT_OK
+    }
+
+    private suspend fun poolSlot(command: PoolSlotCommand): Int {
+        val worktree = worktreeTopLevel(absolute(command.path ?: workingDirectory))
+        if (command.action == PoolSlotAction.RELEASE) {
+            val release = engine.releaseCustomPool(worktree, command.pool).getOrThrow()
+            if (command.json) printJson(poolReleaseJson(release)) else out.line(poolReleaseLine(release))
+            return EXIT_OK
+        }
+        var lastLine: String? = null
+        val wait = command.wait?.let { timeout ->
+            CustomPoolWait(timeout) { progress ->
+                val line = poolWaitProgressLine(progress)
+                if (line != lastLine) err.line(line)
+                lastLine = line
+            }
+        }
+        val acquisition = engine.acquireCustomPool(worktree, command.pool, wait).getOrThrow()
+        acquisition.waitedSeconds?.takeIf { it > 0 }?.let { err.line("waited ${Duration.ofSeconds(it).toWaitText()}") }
+        if (command.json) printJson(poolAcquisitionJson(acquisition)) else poolAcquisitionLines(acquisition).forEach { out.line(it) }
         return EXIT_OK
     }
 
@@ -1859,7 +1939,8 @@ class ShogunCli(
     }
 
     private suspend fun workflowContext(repository: String, worktree: Worktree): WorkflowContext {
-        val providers = provisioningSource.read(repository).providers
+        val provisioning = provisioningSource.read(repository)
+        val providers = provisioning.providers
         val runner = runnerInUse()
         return WorkflowContext(
             inMainCheckout = worktree.isMain,
@@ -1871,6 +1952,13 @@ class ShogunCli(
             runner = runner,
             flutterProvider = providers.flutter != null,
             flutterUsesFvm = usesFvm(fileManager, worktree.path),
+            customPools = provisioning.pools.map { it.name },
+            nodeProvider = providers.node != null,
+            nodeProject = findNodeProject(fileManager, worktree.path),
+            pythonProvider = providers.python != null,
+            pythonProject = findPythonProject(fileManager, worktree.path, environment.os.isWindows),
+            androidCliInstalled = providers.emulator != null && ports.androidCli.location() != null,
+            androidCliMetrics = ports.androidCliPreferences.metricsAllowed(),
         )
     }
 
@@ -2091,18 +2179,12 @@ class ShogunCli(
         } else {
             val registration = RegisterProjectUseCase(projectRepository, resolveRepository)(repository).getOrThrow()
             if (registration is ProjectRegistration.Added) out.line("Added project ${registration.project.name} (${repository})")
-            AppRequest.openProject(createdAt, registration.project.id, command.settings)
+            val directory = if (command.path != null) absolute(command.path) else workingDirectory
+            projectOrWorktreeRequest(createdAt, registration.project.id, command.settings, linkedWorktreeOf(directory, repository, ::worktreeTopLevel, ::sameDirectory))
         }
         appRequests.send(request)
         if (!running) appLauncher.launch()
-        out.line(
-            when {
-                repository == null -> "Opening ShogunAi"
-                multirepoFolder != null -> "Opening ShogunAi; ${multirepoFolder.name} is a multirepo, its workspace repository belongs to it"
-                command.settings -> "Opening the settings of ${repository.substringAfterLast('/')} in ShogunAi"
-                else -> "Opening ${repository.substringAfterLast('/')} in ShogunAi"
-            },
-        )
+        out.line(appOpeningMessage(repository, multirepoFolder?.name, request))
         return EXIT_OK
     }
 
@@ -2120,12 +2202,15 @@ class ShogunCli(
             projects = projectRepository,
             fileManager = fileManager,
             provisioningSource = provisioningSource,
-            providerTools = CheckProviderToolsUseCase(executor, findExecutable, fileManager, androidSdk, appleSimulators, environment::variable, environment.os, environment.home),
+            providerTools = CheckProviderToolsUseCase(executor, findExecutable, fileManager, androidSdk, ports.androidCli, appleSimulators, environment::variable, environment.os, environment.home),
             multirepos = CheckMultireposUseCase(multirepoSource, resolveMultirepo, engine.detectGroups, projectRepository),
+            androidSkillFolders = androidSkillFolders()::installed,
         )()
         if (command.json) printJson(doctorJson(report)) else InstallationReportText.lines(report).forEach { out.line(it) }
         return if (report.failed) EXIT_FAILURE else EXIT_OK
     }
+
+    private fun androidSkillFolders() = AndroidSkillFolders(fileManager, userHome, environment.variable("CLAUDE_CONFIG_DIR"))
 
     private suspend fun stacks(command: CliCommand.Stacks): Int {
         val config = configFor(workingDirectory)
@@ -2162,6 +2247,8 @@ class ShogunCli(
         app.luxion.shogunai.domain.model.Stack.MAVEN -> "Maven"
         app.luxion.shogunai.domain.model.Stack.DOCKER_COMPOSE -> "Docker Compose"
         app.luxion.shogunai.domain.model.Stack.FLUTTER -> "Flutter"
+        app.luxion.shogunai.domain.model.Stack.NODE -> "Node"
+        app.luxion.shogunai.domain.model.Stack.PYTHON -> "Python"
     }
 
     private suspend fun maven(command: CliCommand.Maven): Int {
@@ -2392,15 +2479,15 @@ class ShogunCli(
         }
         val config = configFor(workingDirectory)
         val worktrees = engine.project(config).listWorktrees().getOrThrow()
-        val listing = listDerivedData(worktrees, includeCompilationCache = provider.compilationCache, measure = DerivedDataMeasure.ALL).getOrThrow()
+        val listing = listDerivedData(worktrees, provider.compilationCache, DerivedDataMeasure.ALL, packageWorktrees = worktrees).getOrThrow()
         if (command.json) {
             printJson(xcodeJson(active = true, listing = listing))
             return EXIT_OK
         }
         listing.ofWorktrees().forEach { item ->
-            val worktree = (item.owner as DerivedDataOwner.Worktree).path
+            val label = if (item.folder.kind == DerivedDataKind.SWIFT_BUILD) item.folder.path else (item.owner as DerivedDataOwner.Worktree).path
             val packages = item.folder.packagesBytes?.takeIf { it > 0 }?.let { "  (packages ${formatMemory(it)})" }.orEmpty()
-            out.line("$worktree  ${formatMemory(item.folder.sizeOrZero())}$packages")
+            out.line("$label  ${formatMemory(item.folder.sizeOrZero())}$packages")
         }
         val orphans = listing.orphans
         out.line("orphans: ${orphans.size} (${formatMemory(orphans.sumOf { it.sizeOrZero() })})")
@@ -2420,9 +2507,14 @@ class ShogunCli(
         val repository = engine.resolveRepository(workingDirectory).getOrNull()
         val provider = repository?.let { xcodeProvider(it) }
         if (repository == null || provider == null || !derivedDataSource.isSupported()) {
-            if (command.json) printJson(xcodeCleanJson(active = false, deletion = null)) else out.line("The Xcode provider isn't active.")
+            if (command.json) {
+                printJson(if (command.swiftBuild) xcodeCleanSwiftBuildJson(false, null) else xcodeCleanJson(active = false, deletion = null))
+            } else {
+                out.line("The Xcode provider isn't active.")
+            }
             return EXIT_OK
         }
+        if (command.swiftBuild) return xcodeCleanSwiftBuilds(command)
         val deletion = deleteOrphanedDerivedData().getOrThrow()
         if (command.json) {
             printJson(xcodeCleanJson(active = true, deletion = deletion))
@@ -2441,6 +2533,29 @@ class ShogunCli(
         return if (deletion.failures.isEmpty()) EXIT_OK else EXIT_FAILURE
     }
 
+    private suspend fun xcodeCleanSwiftBuilds(command: CliCommand.XcodeClean): Int {
+        val config = configFor(workingDirectory)
+        val worktrees = engine.project(config).listWorktrees().getOrThrow().filterNot { it.isPrunable }
+        val search = AgentSearch(config.agents.map { it.agentCommand }, worktrees)
+        val active = activeWorktrees(listOf(search))
+        val deletion = engine.deleteUnusedSwiftBuilds(worktrees, active).getOrThrow()
+        if (command.json) {
+            printJson(xcodeCleanSwiftBuildJson(active = true, deletion = deletion))
+        } else {
+            if (deletion.deleted.isEmpty() && deletion.inUse.isEmpty() && deletion.failures.isEmpty()) out.line("Nothing to delete.")
+            deletion.deleted.forEach { out.line("deleted ${it.path}  ${formatMemory(it.sizeOrZero())}") }
+            if (deletion.deleted.isNotEmpty()) out.line("freed ${formatMemory(deletion.bytesFreed)}")
+            deletion.inUse.forEach { out.line("kept ${it.path}  (in use)") }
+        }
+        deletion.failures.forEach { err.line("shogun: couldn't delete ${it.path}: ${it.detail}") }
+        return if (deletion.failures.isEmpty()) EXIT_OK else EXIT_FAILURE
+    }
+
+    private suspend fun activeWorktrees(searches: List<AgentSearch>): Set<String> {
+        val agents = DetectRunningAgentsUseCase(executor, herdr, sessionStore, orca = orcaReader)(searches).getOrNull().orEmpty()
+        return agents.filterValues { running -> running.any { it.keepsWorktreeInUse } }.keys
+    }
+
     private suspend fun xcodeTrim(command: CliCommand.XcodeTrim): Int {
         val repository = engine.resolveRepository(workingDirectory).getOrNull()
         val provider = repository?.let { xcodeProvider(it) }
@@ -2452,16 +2567,17 @@ class ShogunCli(
         if (settings.quotaMode == DerivedDataQuotaMode.NONE) return noDerivedDataQuota(command, DerivedDataQuota(DerivedDataQuotaMode.NONE, null))
         val configs = (listOf(configFor(workingDirectory)) + projectRepository.list().map { it.config })
             .distinctBy { it.baseRepositoryPath.trimEnd('/') }
-        val searches = configs.mapNotNull { config ->
-            engine.project(config).listWorktrees().getOrNull()?.let { listed -> AgentSearch(config.agents.map { agent -> agent.agentCommand }, listed.filterNot { it.isPrunable }) }
+        val listed = configs.mapNotNull { config ->
+            engine.project(config).listWorktrees().getOrNull()?.let { config to AgentSearch(config.agents.map { agent -> agent.agentCommand }, it.filterNot { worktree -> worktree.isPrunable }) }
         }
+        val searches = listed.map { it.second }
         val worktrees = searches.flatMap { it.worktrees }.distinctBy { it.path.trimEnd('/') }
-        val listing = listDerivedData(worktrees, includeCompilationCache = false, measure = DerivedDataMeasure.ALL).getOrThrow()
+        val packageWorktrees = listed.filter { xcodeProvider(it.first.baseRepositoryPath) != null }.flatMap { it.second.worktrees }.distinctBy { it.path.trimEnd('/') }
+        val listing = listDerivedData(worktrees, false, DerivedDataMeasure.ALL, packageWorktrees).getOrThrow()
         val quota = engine.resolveDerivedDataQuota(settings, listing.folders.sumOf { it.folder.sizeOrZero() })
         val quotaBytes = quota.bytes ?: return noDerivedDataQuota(command, quota)
-        val agents = DetectRunningAgentsUseCase(executor, herdr, sessionStore, orca = orcaReader)(searches).getOrNull().orEmpty()
-        val active = agents.filterValues { running -> running.any { it.state == AgentState.WORKING || it.state == AgentState.BLOCKED } }.keys
-        val trim = TrimDerivedDataUseCase(derivedDataSource, listDerivedData, now)(quotaBytes, worktrees, active, command.dryRun, listing, quota.mode).getOrThrow()
+        val active = activeWorktrees(searches)
+        val trim = TrimDerivedDataUseCase(derivedDataSource, listDerivedData, ports.swiftBuilds, now)(quotaBytes, worktrees, active, command.dryRun, listing, quota.mode).getOrThrow()
         if (command.json) {
             printJson(xcodeTrimJson(active = true, trim = trim))
             trim.failures.forEach { err.line("shogun: couldn't delete ${it.path}: ${it.detail}") }
@@ -2564,8 +2680,7 @@ class ShogunCli(
             when (val failure = created.exceptionOrNull()) {
                 null -> created.getOrThrow().also {
                     noteSkippedLinks(it.skippedLinks, "shogun: hook worktree-create")
-                    podsLines(it.pods).forEach { line -> err.line("shogun: hook worktree-create: $line") }
-                    it.flutter?.let { pubGet -> err.line("shogun: hook worktree-create: ${flutterPubGetLine(pubGet)}") }
+                    preparationLines(podsLines(it.pods), it.flutter, it.node, it.python).forEach { line -> err.line("shogun: hook worktree-create: $line") }
                     noteSkipped(config.baseRepositoryPath, it.skippedPostCreateCommands, it.skippedVariables, "shogun: hook worktree-create")
                 }.path
                 is WorktreeError.PostCreateCommandFailed -> {
@@ -2596,6 +2711,7 @@ class ShogunCli(
         removal.herdrFailure?.let { err.line(herdrCloseFailure(worktree.path, it)) }
         removal.orcaFailure?.let { err.line(orcaCloseFailure(worktree.path, it)) }
         removal.headlessAppFailure?.let { err.line(headlessStopFailure(worktree.path, it)) }
+        removal.poolReleaseFailures.forEach { err.line("shogun: ${it.message}") }
         reportKeptBranch(worktree.branch, removal.branch)
         return EXIT_OK
     }
@@ -2743,12 +2859,6 @@ class ShogunCli(
         return topLevel
     }
 
-    private fun herdrCloseFailure(path: String, error: WorktreeError) =
-        "shogun: couldn't close the Herdr workspace of $path: ${error.herdrDetail()}"
-
-    private fun orcaCloseFailure(path: String, error: WorktreeError) =
-        "shogun: couldn't close the Orca terminals of $path: ${error.orcaDetail()}"
-
     private suspend fun hookAgentState(): Int {
         val input = hookInput("agent-state") ?: return EXIT_USAGE
         val sessionId = input.string("session_id") ?: return EXIT_OK
@@ -2758,7 +2868,9 @@ class ShogunCli(
             val directory = input.string("cwd") ?: workingDirectory
             val folder = unversionedMultirepoFolder(directory)
             if (folder == null && engine.resolveRepository(directory).isFailure) return EXIT_OK
-            val sessionPath = folder ?: worktreeContaining(directory).second.path
+            val owner = if (folder == null) worktreeContaining(directory) else null
+            val sessionPath = folder ?: owner!!.second.path
+            val notify = notificationHook.before(owner, sessionId)
             if (state == null) {
                 sessionStore.remove(sessionPath, sessionId)
             } else {
@@ -2769,6 +2881,8 @@ class ShogunCli(
                 if (folder == null && state == AgentState.WORKING) renewLeases(sessionPath)
             }
             if (folder == null && event in DESKTOP_RELEASING_EVENTS) releaseDesktopTurn.ifHeldBy(sessionPath)
+            notify(state)
+            if (folder == null) orcaBoard.startSync(owner!!.second)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -2977,28 +3091,7 @@ class ShogunCli(
 
     private suspend fun noteOutsideWorktreesRootAndSyncWithOrca(worktree: Worktree, config: ProjectConfig) {
         noteOutsideWorktreesRoot(worktree, config)
-        syncWithOrca(worktree, config)
-    }
-
-    private suspend fun syncWithOrca(worktree: Worktree, config: ProjectConfig) {
-        val failures = try {
-            val agents = engine.detectRunningAgents(config, listOf(worktree))
-                .getOrNull().orEmpty()[worktree.path].orEmpty()
-            val rows = orcaReader.lastRows() ?: return
-            val mainBranch = engine.project(config).resolveMainBranch().getOrNull()
-            val base = worktree.branch?.let(engine.project(config).resolveRecordedBases()::get) ?: mainBranch
-            val status = engine.readWorktreeStatus(worktree, mainBranch, base).getOrNull()
-            val item = OrcaSyncItem(worktree, status, agents, worktreeActivity(worktree, status, agents, now()))
-            OrcaWorktreeSync(orca, orcaWorkspaces, gitHub).sync(listOf(item), rows).map { it.error }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            listOf(error)
-        }
-        failures.forEach { error ->
-            val reason = if (error is WorktreeError) error.orcaDetail() else failureReason(error)
-            err.line("shogun: couldn't update ${worktree.path} in Orca: $reason")
-        }
+        orcaBoard.syncAfterOpen(worktree, config)
     }
 
     private suspend fun repositoryOfOrcaWorktree(path: String): String {
@@ -3013,6 +3106,7 @@ class ShogunCli(
             val worktree = worktrees.firstOrNull { sameDirectory(it.path, path) } ?: throw WorktreeError.NotAWorktree(path)
             stopHeadlessApp.beforeRemoving(worktree.path)?.let { err.line(headlessStopFailure(worktree.path, it)) }
             releaseDesktopTurn.onWorktreeRemoved(worktree.path)
+            engine.releaseCustomPool.onWorktreeRemoved(worktree.path).forEach { err.line("shogun: hook orca: ${it.message}") }
             val released = releaseResources.release(config, releaseResources.plan(config, worktree, worktrees))
             released.stoppedEmulators.forEach { out.line("stopped emulator $it") }
             released.stoppedSimulators.forEach { out.line("stopped simulator $it") }
@@ -3104,7 +3198,9 @@ class ShogunCli(
             entry.agents.takeIf { it.isNotEmpty() }?.let { agents -> add("agents=${agents.joinToString(",") { agentLabel(it) }}") }
             entry.listeningPorts?.takeIf { it.isNotEmpty() }?.let { ports -> add("listening=${ports.joinToString(",") { it.port.toString() }}") }
             desktopTurnStatusNote(entry.desktop, worktree.path)?.let(::add)
+            buildStatusNote(entry.builds, worktree.path)?.let(::add)
             addAll(deviceStatusNotes(entry.devices, worktree.path))
+            addAll(customPoolStatusNotes(entry.pools, worktree.path))
             when {
                 worktree.isPrunable -> add("folder-missing")
                 status == null -> add(statusUnavailable(entry.statusProblem!!))
@@ -3213,29 +3309,4 @@ class ShogunCli(
 
 
     }
-}
-
-internal fun unresolvedReason(reason: UnresolvedReason): String = when (reason) {
-    is UnresolvedReason.RepositoryNotApproved ->
-        "the environment of '${reason.alias}' isn't approved on this machine; run 'shogun trust' in ${reason.repositoryPath} to review it"
-    is UnresolvedReason.PortNotDeclared -> "'${reason.alias}' doesn't declare the port '${reason.key}' (\${port:${reason.key}} in its .shogunai.json)"
-    is UnresolvedReason.PortNotReserved -> "'${reason.alias}' hasn't reserved the port '${reason.key}' yet"
-    is UnresolvedReason.WorktreeUnreadable -> "the worktree of '${reason.alias}' can't be read: ${reason.detail}"
-    is UnresolvedReason.InvalidDeclaration -> "${reason.declarationPath}: ${reason.detail}"
-}
-
-internal fun absolutePath(path: String, workingDirectory: String, isAbsolute: (String) -> Boolean = { File(it).isAbsolute }): String =
-    if (path.startsWith('/') || isAbsolute(path)) path else File(workingDirectory, path).toPath().normalize().toString().replace('\\', '/')
-
-internal fun claudeAncestorPid(
-    start: ProcessHandle? = ProcessHandle.current().parent().orElse(null),
-    commandOf: (ProcessHandle) -> String = { it.info().command().orElse("") },
-): Long? =
-    generateSequence(start) { it.parent().orElse(null) }
-        .firstOrNull { commandOf(it).substringAfterLast('/') == "claude" }
-        ?.pid()
-
-private fun addJvmShutdownHook(hook: Thread): () -> Unit {
-    Runtime.getRuntime().addShutdownHook(hook)
-    return { runCatching { Runtime.getRuntime().removeShutdownHook(hook) } }
 }

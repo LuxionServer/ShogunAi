@@ -2,15 +2,24 @@ package app.luxion.shogunai.cli
 
 import app.luxion.shogunai.domain.executor.ShellCommandExecutor
 import app.luxion.shogunai.domain.io.AgentSessionStore
+import app.luxion.shogunai.domain.FakeAndroidCli
+import app.luxion.shogunai.domain.io.AndroidCli
+import app.luxion.shogunai.domain.io.AndroidCliPreferenceRepository
 import app.luxion.shogunai.domain.io.AndroidSdk
+import app.luxion.shogunai.infrastructure.JsonAndroidCliPreferenceRepository
+import app.luxion.shogunai.infrastructure.JsonSettingsFile
 import app.luxion.shogunai.domain.io.AppWindowService
 import app.luxion.shogunai.domain.io.AppleSimulators
 import app.luxion.shogunai.domain.io.ClaudeSessionRegistry
 import app.luxion.shogunai.domain.io.ComposeProjectRegistry
 import app.luxion.shogunai.domain.io.ComposeProjectSource
 import app.luxion.shogunai.domain.io.DerivedDataSizeStore
+import app.luxion.shogunai.domain.io.SwiftBuildSource
 import app.luxion.shogunai.domain.io.DerivedDataSource
+import app.luxion.shogunai.domain.FakeForegroundCommandRunner
+import app.luxion.shogunai.domain.io.BuildTurnStore
 import app.luxion.shogunai.domain.io.DesktopTurnStore
+import app.luxion.shogunai.domain.io.ForegroundCommandRunner
 import app.luxion.shogunai.domain.io.DeviceWaitQueue
 import app.luxion.shogunai.domain.io.EnvironmentStateStore
 import app.luxion.shogunai.domain.io.FileManager
@@ -28,6 +37,7 @@ import app.luxion.shogunai.domain.io.OrcaClient
 import app.luxion.shogunai.domain.io.OrcaWorkspaceStore
 import app.luxion.shogunai.domain.io.PackageCacheSource
 import app.luxion.shogunai.domain.io.PhysicalDeviceInventoryStore
+import app.luxion.shogunai.domain.io.CustomPoolLeaseStore
 import app.luxion.shogunai.domain.io.PhysicalDeviceLeaseStore
 import app.luxion.shogunai.domain.io.PhysicalDevices
 import app.luxion.shogunai.domain.io.PortProbe
@@ -37,9 +47,10 @@ import app.luxion.shogunai.domain.io.ProvisioningRecordStore
 import app.luxion.shogunai.domain.io.RepositoryProvisioningSource
 import app.luxion.shogunai.domain.io.RepositoryTrust
 import app.luxion.shogunai.domain.io.ResourceLimitsRepository
-import app.luxion.shogunai.domain.usecase.ClaudeCodeHooks
+import app.luxion.shogunai.domain.model.claudeSessionsDirectory
 import app.luxion.shogunai.domain.model.HostOs
-import app.luxion.shogunai.engine.EnginePorts
+import app.luxion.shogunai.domain.io.DyldCacheSource
+import app.luxion.shogunai.domain.io.EnginePorts
 import app.luxion.shogunai.infrastructure.AdbPhysicalDevices
 import app.luxion.shogunai.infrastructure.DevicectlPhysicalDevices
 import app.luxion.shogunai.infrastructure.CliGitHubClient
@@ -54,9 +65,11 @@ import app.luxion.shogunai.infrastructure.JsonComposeProjectRegistry
 import app.luxion.shogunai.infrastructure.JsonMultirepoSource
 import app.luxion.shogunai.infrastructure.JsonOrcaWorkspaceStore
 import app.luxion.shogunai.infrastructure.MacAppWindowService
+import app.luxion.shogunai.infrastructure.NioBuildTurnStore
 import app.luxion.shogunai.infrastructure.NioDesktopTurnStore
 import app.luxion.shogunai.infrastructure.NioDeviceWaitQueue
 import app.luxion.shogunai.infrastructure.NioPhysicalDeviceInventoryStore
+import app.luxion.shogunai.infrastructure.NioCustomPoolLeaseStore
 import app.luxion.shogunai.infrastructure.NioPhysicalDeviceLeaseStore
 import app.luxion.shogunai.infrastructure.ProcessHandleLiveness
 import app.luxion.shogunai.infrastructure.ProcessMavenDaemonSource
@@ -93,12 +106,15 @@ fun cliEnginePorts(
     multirepos: MultirepoSource = JsonMultirepoSource(files.multirepos),
     provisioningRecords: ProvisioningRecordStore = ProvisioningRecordStore.NONE,
     derivedDataSizes: DerivedDataSizeStore = DerivedDataSizeStore.NONE,
+    swiftBuilds: SwiftBuildSource = SwiftBuildSource.NONE,
     packageCaches: PackageCacheSource = PackageCacheSource.NONE,
     deviceWaitQueue: DeviceWaitQueue = NioDeviceWaitQueue(files.folder),
     processLiveness: ProcessLiveness = ProcessHandleLiveness(),
     headlessLauncher: HeadlessAppLauncher = GradleHeadlessAppLauncher(executor, files.headless.toString()),
     appWindows: AppWindowService = MacAppWindowService(executor, files.headless.toString()),
     desktopTurns: DesktopTurnStore = NioDesktopTurnStore(files.folder),
+    buildTurns: BuildTurnStore = NioBuildTurnStore(files.folder),
+    foregroundCommands: ForegroundCommandRunner = FakeForegroundCommandRunner(),
     workingDirectory: String = environment.home,
     physicalDevices: List<PhysicalDevices> = listOf(
         AdbPhysicalDevices(androidSdk) { workingDirectory },
@@ -106,8 +122,12 @@ fun cliEnginePorts(
     ),
     deviceInventory: PhysicalDeviceInventoryStore = NioPhysicalDeviceInventoryStore(files.folder),
     deviceLeases: PhysicalDeviceLeaseStore = NioPhysicalDeviceLeaseStore(files.folder),
+    poolLeases: CustomPoolLeaseStore = NioCustomPoolLeaseStore(files.folder),
+    androidCli: AndroidCli = FakeAndroidCli(),
+    androidCliPreferences: AndroidCliPreferenceRepository = JsonAndroidCliPreferenceRepository(JsonSettingsFile(files.settings)),
+    dyldCaches: DyldCacheSource = DyldCacheSource.NONE,
     claudeSessions: ClaudeSessionRegistry = FileClaudeSessionRegistry(
-        ClaudeCodeHooks.claudeSessionsDirectory(environment.variable("CLAUDE_CONFIG_DIR"), environment.home),
+        claudeSessionsDirectory(environment.variable("CLAUDE_CONFIG_DIR"), environment.home),
     ),
 ) = EnginePorts(
     executor = executor,
@@ -131,6 +151,7 @@ fun cliEnginePorts(
     composeRegistry = composeRegistry,
     derivedData = derivedData,
     derivedDataSizes = derivedDataSizes,
+    swiftBuilds = swiftBuilds,
     packageCaches = packageCaches,
     herdr = herdr,
     herdrConfig = herdrConfig,
@@ -145,7 +166,13 @@ fun cliEnginePorts(
     headlessLauncher = headlessLauncher,
     appWindows = appWindows,
     desktopTurns = desktopTurns,
+    buildTurns = buildTurns,
+    foregroundCommands = foregroundCommands,
     physicalDevices = physicalDevices,
     deviceInventory = deviceInventory,
     deviceLeases = deviceLeases,
+    poolLeases = poolLeases,
+    androidCli = androidCli,
+    androidCliPreferences = androidCliPreferences,
+    dyldCaches = dyldCaches,
 )

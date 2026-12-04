@@ -1,7 +1,9 @@
 package app.luxion.shogunai.domain.usecase
 
-import app.luxion.shogunai.domain.io.HostPathSource
+import app.luxion.shogunai.domain.model.HostPathSource
 import app.luxion.shogunai.domain.model.CheckState
+import app.luxion.shogunai.domain.model.CommandLineToolState
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.model.HostOs
 import app.luxion.shogunai.domain.model.JavaSource
 import app.luxion.shogunai.domain.model.InstallationCheck
@@ -50,6 +52,7 @@ object InstallationReportText {
             if (finding.location != null) "${finding.tool.displayName} at ${finding.location}" else "${finding.tool.displayName} not found"
         is InstallationFinding.ProjectFiles -> projectSummary(finding)
         is InstallationFinding.ProviderTool -> providerSummary(finding)
+        is InstallationFinding.AndroidSkill -> androidSkillSummary(finding)
         is InstallationFinding.MultirepoCheck -> multirepoSummary(finding)
     }
 
@@ -76,9 +79,14 @@ object InstallationReportText {
                 else -> finding.unavailable.joinToString("\n") { "${it.path}: ${it.problemText()}, ${it.removalText()}" }
             }
             is InstallationFinding.ProviderTool -> if (finding.problem != null) providerFix(finding.tool, finding.problem) else null
+            is InstallationFinding.AndroidSkill -> ANDROID_SKILL_FIX
             is InstallationFinding.MultirepoCheck -> finding.problems.joinToString("\n") { multirepoFix(finding, it) }
         }
     }
+
+    private fun androidSkillSummary(finding: InstallationFinding.AndroidSkill): String =
+        if (finding.folders.isEmpty()) "Google's android-cli agent skill isn't installed"
+        else "Google's android-cli agent skill is installed in ${finding.folders.joinToString()}; it manages emulators outside ShogunAi's pool"
 
     private fun gitSummary(state: CheckState, finding: InstallationFinding.Git): String = when {
         finding.location == null && finding.detail != null -> "Couldn't look for Git: ${finding.detail}"
@@ -111,7 +119,7 @@ object InstallationReportText {
         val subject = "${finding.project}: $tool"
         return when (val problem = finding.problem) {
             null -> passingSummary(finding, subject)
-            is ProviderToolProblem.NotFound -> "$subject not found, needed by the ${finding.tool.provider} provider (looked in ${(problem.searched + problem.commands.map { "$it on the PATH" }).joinToString()})"
+            is ProviderToolProblem.NotFound -> if (finding.tool.optional) "$subject not found (optional)" else "$subject not found, needed by the ${finding.tool.provider} provider (looked in ${(problem.searched + problem.commands.map { "$it on the PATH" }).joinToString()})"
             is ProviderToolProblem.Unusable -> "$subject${finding.location?.let { " at $it" }.orEmpty()} doesn't work" + problem.detail.suffix()
             ProviderToolProblem.NeedsMacOs -> "${finding.project}: the ${finding.tool.provider} provider needs macOS with Xcode"
             ProviderToolProblem.NoAndroidVirtualDevice -> "$subject at ${finding.location} has no Android Virtual Device"
@@ -142,6 +150,7 @@ object InstallationReportText {
     private fun passingSummary(finding: InstallationFinding.ProviderTool, subject: String): String = when {
         finding.tool == ProviderToolId.ANDROID_GRADLE_PLUGIN_JAVA -> "${finding.project}: Android Gradle Plugin ${finding.version} runs on Java ${finding.java}"
         finding.provisioned -> "$subject ${finding.version}, which Gradle downloads when it's missing"
+        finding.tool == ProviderToolId.ANDROID_CLI && finding.version == null -> "$subject${finding.at()} (couldn't read its version)"
         else -> subject + finding.version?.let { " $it" }.orEmpty() + finding.at() + installedSuffix(finding)
     }
 
@@ -199,11 +208,18 @@ object InstallationReportText {
         ProviderToolId.ANDROID_GRADLE_PLUGIN_JAVA,
         ->
             "Install a JDK (for example from https://adoptium.net) and set JAVA_HOME to it or put its java on your PATH; on macOS, /usr/bin/java only works once a JDK is installed"
+        ProviderToolId.ANDROID_CLI -> "Install Google's Android CLI if you use it: https://developer.android.com/tools/agents/android-cli"
         ProviderToolId.ANDROID_SDK -> "Install the Android SDK and its emulator with Android Studio (https://developer.android.com/studio), or set ANDROID_HOME to where it is"
         ProviderToolId.IOS_SIMULATOR, ProviderToolId.XCODE -> "Install Xcode from the App Store and select it: sudo xcode-select -s /Applications/Xcode.app"
         ProviderToolId.COCOAPODS -> "Install CocoaPods: https://cocoapods.org"
         ProviderToolId.DOCKER_COMPOSE, ProviderToolId.DOCKER_DAEMON -> "Install Docker with its Compose plugin, for example Docker Desktop: https://docs.docker.com/get-docker/"
         ProviderToolId.FLUTTER -> "Install Flutter (https://docs.flutter.dev/get-started/install), or FVM if the repository uses it, and make sure it's on your PATH"
+        ProviderToolId.NODE, ProviderToolId.NPM -> "Install Node.js, which includes npm (https://nodejs.org), and make sure it's on your PATH"
+        ProviderToolId.PNPM, ProviderToolId.YARN -> "Enable it with Corepack (corepack enable) or install it, and make sure it's on your PATH"
+        ProviderToolId.BUN -> "Install bun (https://bun.sh) and make sure it's on your PATH"
+        ProviderToolId.PYTHON -> "Install Python 3 (https://www.python.org/downloads/) and make sure it's on your PATH"
+        ProviderToolId.UV -> "Install uv (https://docs.astral.sh/uv/getting-started/installation/) and make sure it's on your PATH"
+        ProviderToolId.POETRY -> "Install Poetry (https://python-poetry.org/docs/#installation) and make sure it's on your PATH"
         ProviderToolId.PROVIDERS -> "Correct the repository's ${RepositoryProvisioning.CONFIG_FILE_NAME} so it's valid"
     }
 
@@ -216,9 +232,11 @@ object InstallationReportText {
         }
     }
 
+    private fun forgetCommand(finding: InstallationFinding.MultirepoCheck): String = "'shogun multirepo trust ${finding.folder} --revoke'"
+
     private fun multirepoFix(finding: InstallationFinding.MultirepoCheck, problem: MultirepoProblem): String = when (problem) {
-        MultirepoProblem.DeclarationMissing -> "Restore ${finding.folder}; otherwise ShogunAi forgets it the next time it starts"
-        is MultirepoProblem.InvalidDeclaration -> "${problem.path}${problem.detail.suffix()}; correct it"
+        MultirepoProblem.DeclarationMissing -> "Restore ${finding.folder}, or forget it with ${forgetCommand(finding)}"
+        is MultirepoProblem.InvalidDeclaration -> "${problem.path}${problem.detail.suffix()}; correct it, or forget it with ${forgetCommand(finding)}"
         is MultirepoProblem.RepositoryMissing ->
             "'${problem.alias}': ${problem.path} isn't a Git repository; restore it, or change its path in ${joinPath(finding.folder, MULTIREPO_FILE_NAME)}"
         MultirepoProblem.NotTrusted -> "It isn't trusted on this machine; review it and run 'shogun multirepo trust ${finding.folder}'"
@@ -242,4 +260,8 @@ object InstallationReportText {
     private fun String?.suffix(): String = this?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
 
     private const val MARKER_WIDTH = 6
+
+    private const val ANDROID_SKILL_FIX =
+        "In repositories with the emulator provider, ShogunAi's session rules take precedence over it; " +
+            "to remove it, run 'android --no-metrics skills remove android-cli'"
 }

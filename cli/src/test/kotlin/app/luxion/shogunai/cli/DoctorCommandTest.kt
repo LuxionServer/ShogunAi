@@ -23,6 +23,7 @@ import app.luxion.shogunai.domain.io.LauncherFiles
 import app.luxion.shogunai.domain.io.UserPathEntries
 import app.luxion.shogunai.domain.model.CapacityProfile
 import app.luxion.shogunai.domain.model.DockerComposeProvider
+import app.luxion.shogunai.domain.model.EmulatorProvider
 import app.luxion.shogunai.domain.model.GradleProvider
 import app.luxion.shogunai.domain.model.HostOs
 import app.luxion.shogunai.domain.model.MavenProvider
@@ -347,5 +348,23 @@ class DoctorCommandTest {
         assertEquals(0, run(listOf("doctor", "--json")))
         val ids = Json.parseToJsonElement(out.toString()).jsonObject.getValue("checks").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content }
         assertTrue(ids.containsAll(listOf("provider:main-repo:gradle-daemon-java", "provider:main-repo:gradle-toolchains", "provider:main-repo:agp-java")), "$ids")
+    }
+
+    @Test
+    fun `a missing android cli isn't a warning and an installed android skill warns, in json`() {
+        val base = "$home/projects/main-repo"
+        val project = Project("1", "main-repo", ProjectConfig(base, "$home/worktrees", emptyList()))
+        val provisioning = FakeRepositoryProvisioningSource(mapOf(base to RepositoryProvisioning(providers = RepositoryProviders(emulator = EmulatorProvider()))))
+        val files = FakeFileManager(existing = listOf("$home/.claude/skills/android-cli/SKILL.md"), directories = setOf(base))
+
+        val exit = cli(projects = listOf(project), fileManager = files, provisioning = provisioning).run(listOf("doctor", "--json"))
+
+        assertEquals(0, exit, out.toString())
+        val checks = Json.parseToJsonElement(out.toString()).jsonObject.getValue("checks").jsonArray.map { it.jsonObject }
+        val cli = checks.single { it.getValue("id").jsonPrimitive.content == "provider:main-repo:android-cli" }
+        assertEquals("not_found", cli.getValue("state").jsonPrimitive.content)
+        val skill = checks.single { it.getValue("id").jsonPrimitive.content == "android-cli-skill" }
+        assertEquals("warning", skill.getValue("state").jsonPrimitive.content)
+        assertTrue("$home/.claude/skills" in skill.getValue("summary").jsonPrimitive.content, skill.toString())
     }
 }

@@ -8,11 +8,14 @@ import app.luxion.shogunai.domain.io.RepositoryTrust
 import app.luxion.shogunai.domain.io.RepositoryProvisioningSource
 import app.luxion.shogunai.domain.model.ProjectConfig
 import app.luxion.shogunai.domain.model.FlutterPubGet
+import app.luxion.shogunai.domain.model.NodeDependencies
+import app.luxion.shogunai.domain.model.PythonEnvironment
 import app.luxion.shogunai.domain.model.PodsPreparation
 import app.luxion.shogunai.domain.model.ProvisionedFile
 import app.luxion.shogunai.domain.model.Worktree
 import app.luxion.shogunai.domain.model.WorktreeError
-import app.luxion.shogunai.domain.runSuspendCatching
+import app.luxion.shogunai.domain.model.normalizePath
+import app.luxion.shogunai.domain.model.runSuspendCatching
 
 class ProvisionWorktreeUseCase(
     private val config: ProjectConfig,
@@ -39,6 +42,8 @@ class ProvisionWorktreeUseCase(
             skippedLinks = provisioned.skippedLinks,
             pods = prepared.pods,
             flutter = prepared.flutter,
+            node = prepared.node,
+            python = prepared.python,
         )
     }
 }
@@ -51,6 +56,8 @@ data class ProvisionResult(
     val skippedLinks: List<String> = emptyList(),
     val pods: PodsPreparation = PodsPreparation(),
     val flutter: FlutterPubGet? = null,
+    val node: NodeDependencies? = null,
+    val python: PythonEnvironment? = null,
 )
 
 internal suspend fun findLinkedWorktree(

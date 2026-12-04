@@ -38,8 +38,9 @@ fun machineStatusItems(
         val summary = summaries[resource]
         val failure = failures[resource]
         val warning = summary?.warning(resource, strings)
+        val measured = summary?.takeUnless { it.calculating }
         val details = listOfNotNull(
-            summary?.takeUnless { it.calculating }?.text(resource, strings) ?: strings.notMeasuredYet.takeIf { failure == null },
+            if (measured != null) measured.text(resource, strings) else strings.notMeasuredYet.takeIf { failure == null },
             warning,
             strings.overLimitBuildsRunning.takeIf { summary?.poolHeldByBuilds == true },
             failure?.reason(strings),

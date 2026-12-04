@@ -1,10 +1,12 @@
 package app.luxion.shogunai.domain.model
 
-import app.luxion.shogunai.domain.io.HostPathSource
-import app.luxion.shogunai.domain.usecase.CommandLineToolState
-import app.luxion.shogunai.domain.usecase.HooksInstallState
-
 enum class CheckState { PASSED, WARNING, FAILED, NOT_FOUND }
+
+enum class HostPathSource { LOGIN_SHELL, PROCESS, FALLBACK }
+
+enum class CommandLineToolState { AVAILABLE, INSTALLED_NOT_ON_PATH, BROKEN, MISSING }
+
+enum class HooksInstallState { INSTALLED, OUTDATED, MISSING }
 
 enum class AgentToolId(val id: String, val displayName: String, val website: String) {
     CLAUDE_CODE("claude-code", "Claude Code", "https://docs.claude.com/en/docs/claude-code/setup"),
@@ -12,7 +14,7 @@ enum class AgentToolId(val id: String, val displayName: String, val website: Str
     ORCA("orca", "Orca", "https://www.onorca.dev"),
 }
 
-enum class ProviderToolId(val id: String, val displayName: String, val provider: String) {
+enum class ProviderToolId(val id: String, val displayName: String, val provider: String, val optional: Boolean = false) {
     PROVIDERS("providers", "Providers", ""),
     GRADLE("gradle", "Gradle", "gradle"),
     GRADLE_JAVA("gradle-java", "Java for Gradle", "gradle"),
@@ -22,12 +24,21 @@ enum class ProviderToolId(val id: String, val displayName: String, val provider:
     ANDROID_GRADLE_PLUGIN_JAVA("agp-java", "Java for the Android Gradle Plugin", "gradle"),
     MAVEN_JAVA("maven-java", "Java for Maven", "maven"),
     ANDROID_SDK("android-sdk", "Android SDK", "emulator"),
+    ANDROID_CLI("android-cli", "Android CLI", "emulator", optional = true),
     IOS_SIMULATOR("ios-simulator", "iOS Simulator", "ios-simulator"),
     XCODE("xcode", "Xcode", "xcode"),
     COCOAPODS("cocoapods", "CocoaPods", "xcode"),
     DOCKER_COMPOSE("docker-compose", "Docker Compose", "docker-compose"),
     DOCKER_DAEMON("docker-daemon", "Docker daemon", "docker-compose"),
     FLUTTER("flutter", "Flutter", "flutter"),
+    NODE("node", "Node.js", "node"),
+    NPM("npm", "npm", "node"),
+    PNPM("pnpm", "pnpm", "node"),
+    YARN("yarn", "Yarn", "node"),
+    BUN("bun", "bun", "node"),
+    PYTHON("python", "Python", "python"),
+    UV("uv", "uv", "python"),
+    POETRY("poetry", "Poetry", "python"),
 }
 
 sealed interface ProviderToolProblem {
@@ -134,6 +145,10 @@ sealed interface InstallationFinding {
         val java: Int? = null,
     ) : InstallationFinding {
         override val id: String get() = "provider:$project:${tool.id}"
+    }
+
+    data class AndroidSkill(val folders: List<String>) : InstallationFinding {
+        override val id: String get() = "android-cli-skill"
     }
 
     data class MultirepoCheck(

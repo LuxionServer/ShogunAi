@@ -18,15 +18,16 @@ import app.luxion.shogunai.domain.model.AppLanguage
 import app.luxion.shogunai.domain.usecase.HookEntry
 import app.luxion.shogunai.domain.usecase.HookReplacement
 import app.luxion.shogunai.domain.model.HerdrPluginState
-import app.luxion.shogunai.domain.usecase.HooksInstallState
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.model.HostOs
 import app.luxion.shogunai.domain.usecase.CommandLineToolInstallation
-import app.luxion.shogunai.domain.usecase.CommandLineToolState
+import app.luxion.shogunai.domain.model.CommandLineToolState
 import app.luxion.shogunai.domain.usecase.CommandLineToolStatus
 import app.luxion.shogunai.ui.shell.HooksAction
 import app.luxion.shogunai.domain.usecase.GitFailureCause
+import app.luxion.shogunai.domain.model.PodsInstallReason
 
-object SpanishStrings : Strings {
+object SpanishStrings : Strings, XcodeStrings by SpanishXcodeStrings {
     override val language = AppLanguage.SPANISH
     override val languageName = "Español"
 
@@ -292,6 +293,7 @@ object SpanishStrings : Strings {
         AgentPhase.NEEDS_YOU -> "te necesita"
         AgentPhase.DONE -> "terminado"
         AgentPhase.WORKING -> "trabajando"
+        AgentPhase.BACKGROUND -> "en segundo plano"
         AgentPhase.RUNNING -> "en ejecución"
         AgentPhase.IDLE -> "inactivo"
     }
@@ -307,6 +309,7 @@ object SpanishStrings : Strings {
         AgentStateSource.ORCA -> "Estado de Orca"
         AgentStateSource.CLAUDE_CODE -> "Estado de los hooks de Claude Code"
     }
+    override val backgroundStateSource = "Estado de los procesos en segundo plano de Claude Code"
     override fun agentsUpdated(relative: String) = "Actualizado $relative"
     override fun noAgentRunningRunsWith(runsWith: String) = "Ningún agente en ejecución · se ejecuta con $runsWith"
     override val runsWithKey = "Se ejecuta con"
@@ -467,6 +470,7 @@ object SpanishStrings : Strings {
     override val emulatorStopped = "Parado"
     override val emulatorBooting = "Arrancando"
     override val emulatorRunning = "En marcha"
+    override val emulatorUnresponsive = "No responde"
     override val startEmulator = "Arrancar"
     override val stopEmulator = "Parar"
     override val alsoStopEmulators = "Parar también los emuladores de los worktrees que se eliminan"
@@ -484,6 +488,8 @@ object SpanishStrings : Strings {
     override val daemonBusy = "ocupado"
     override fun daemonIdle(since: String) = "ocioso · $since"
     override val daemonStateUnknown = "estado desconocido"
+    override fun daemonBuild(tasks: String?, started: String?, session: String?) =
+        listOfNotNull(tasks?.let { "Compilando $it" } ?: "Ejecutando una build", started?.let { "empezó $it" }, session?.let { "sesión de agente $it" }).joinToString(" · ")
     override val daemonOwnerRemoved = "worktree eliminado"
     override val stopDaemon = "Parar"
     override val stopIdleDaemons = "Parar los ociosos"
@@ -502,31 +508,8 @@ object SpanishStrings : Strings {
     ).joinToString(", ")
     override val justNow = "ahora mismo"
 
-    override val xcodeDerivedDataTitle = "DerivedData de Xcode"
-    override val xcodeDerivedDataUnavailable = "No se pueden inspeccionar los DerivedData en este sistema"
     override val calculating = "Calculando…"
-    override fun derivedDataSummary(count: Int, totalSize: String) =
-        (if (count == 1) "1 carpeta de DerivedData" else "$count carpetas de DerivedData") + " · $totalSize"
-    override fun derivedDataOrphans(count: Int, size: String) =
-        if (count == 1) "1 carpeta huérfana · $size" else "$count carpetas huérfanas · $size"
     override val deleteOrphans = "Eliminar huérfanas"
-    override fun derivedDataOnUnavailableVolumes(count: Int) =
-        if (count == 1) "1 carpeta está en un volumen no montado y se conserva"
-        else "$count carpetas están en volúmenes no montados y se conservan"
-    override fun derivedDataCompilationCache(size: String) = "Caché de compilación · $size"
-    override fun derivedDataSwiftPmCache(size: String) = "Caché de SwiftPM · $size"
-    override fun derivedDataCocoaPodsCache(size: String) = "Caché de CocoaPods · $size"
-    override fun derivedDataWithPackages(name: String, size: String) = "$name · paquetes $size"
-    override fun derivedDataQuotaUsage(usage: String, quota: String, automatic: Boolean) =
-        "$usage de $quota de cuota" + if (automatic) " (automática)" else ""
-    override val derivedDataQuotaUnknown = "Cuota automática desconocida: no se pudo leer el espacio libre en disco"
-    override fun derivedDataQuotaExceeded(inUse: List<String>) =
-        "Por encima de la cuota" + if (inUse.isEmpty()) "" else "; se conservan por estar en uso: ${inUse.joinToString(", ")}"
-    override fun derivedDataReleased(count: Int, freed: String) =
-        "Se ${if (count == 1) "liberó 1 carpeta" else "liberaron $count carpetas"} para cumplir la cuota, liberando $freed"
-    override fun derivedDataDeleted(count: Int, freed: String) =
-        if (count == 1) "1 carpeta de DerivedData borrada · $freed liberados"
-        else "$count carpetas de DerivedData borradas · $freed liberados"
     override val resourcesLabel = "Recursos"
     override fun profileName(profile: CapacityProfile) = when (profile) {
         CapacityProfile.AUTOMATIC -> "Automático"
@@ -605,6 +588,7 @@ object SpanishStrings : Strings {
     override val deviceUnpaired = "No está emparejado con este Mac"
     override val deviceDeveloperModeOff = "Activa el modo desarrollador"
     override val deviceConnecting = "Conectando"
+    override val deviceUnresponsive = "No responde"
     override fun devicesWaitingTitle(platform: String) = "Esperando un dispositivo $platform"
     override val releaseDevice = "Liberar"
     override val withdrawDevice = "Retirar"
@@ -720,6 +704,14 @@ object SpanishStrings : Strings {
     override fun worktreeCreated(folder: String) = "Worktree creado: $folder"
     override fun worktreeCreatedCommandsSkipped(folder: String) =
         "Worktree creado: $folder. La configuración del repositorio no se aprobó, así que se omitieron sus comandos posteriores a la creación y sus variables de entorno."
+    override fun podInstallNeeded(folders: List<String>) = "hace falta pod install en ${folders.joinToString(", ")}"
+    override val podInstallRoot = "la raíz del worktree"
+    override fun podInstallReason(reason: PodsInstallReason) = when (reason) {
+        PodsInstallReason.BASE_HAS_NO_PODS -> "la base no tiene pods"
+        PodsInstallReason.BASE_PODS_DIFFER -> "los pods de la base no coinciden con Podfile.lock"
+        PodsInstallReason.CLONE_FAILED -> "no se pudieron clonar los pods de la base"
+    }
+    override fun podsPreparationFailed(detail: String) = "no se pudieron preparar los pods: $detail"
     override val postCreateApprovalTitle = "Aprobar la configuración de este repositorio"
     override val postCreateApprovalExplanation =
         "Este repositorio pide a ShogunAi ejecutar estos comandos en el nuevo worktree y dar estas variables de entorno a su agente, sus terminales y su archivo de entorno. Apruébalos solo si confías en el repositorio."
@@ -733,6 +725,10 @@ object SpanishStrings : Strings {
     override val variableNameReserved = "Este nombre está reservado porque cambia el comportamiento de otras herramientas, así que no se puede declarar."
     override val approvalVariablesTitle = "Variables de entorno"
     override fun approvalEnvFile(path: String) = "Archivo de entorno: $path"
+    override val approvalPoolsTitle = "Pools"
+    override fun approvalPool(name: String, max: Int) = "$name, como máximo $max a la vez"
+    override val approvalNodeInstall = "Instala las dependencias de Node con el gestor de paquetes del repositorio (npm ci, pnpm, yarn o bun install)"
+    override val approvalPythonInstall = "Crea un entorno virtual de Python en .venv e instala sus dependencias (uv sync, poetry install o pip)"
     override fun variablesAwaitingApproval(names: List<String>) =
         "Pendientes de aprobación: ${names.joinToString(", ")}. Apruébalas en los ajustes del proyecto o con shogun trust."
     override val templateInvalidCharacters = "Las plantillas no pueden contener saltos de línea ni caracteres de control."
@@ -750,6 +746,11 @@ object SpanishStrings : Strings {
     override val editorToolLabel = "IDE"
     override val noTerminalFound = "No se ha encontrado ningún terminal compatible"
     override val noEditorFound = "No se ha encontrado ningún IDE compatible"
+    override val androidCliLabel = "CLI de Android de Google"
+    override val androidCliNotInstalled = "No está instalado"
+    override fun androidCliFound(version: String?, location: String) = if (version == null) "En $location" else "$version en $location"
+    override val androidCliMetrics = "Enviar sus métricas de uso a Google"
+    override val androidCliMetricsHint = "Si está desactivado, ShogunAi pasa --no-metrics y pide a los agentes que también lo pasen"
     override fun openInTool(name: String) = "Abrir en $name"
     override val claudeDesktopName = "Claude Desktop"
     override val openFolder = "Abrir carpeta"
@@ -795,6 +796,8 @@ object SpanishStrings : Strings {
     override val providerMaven = "Maven"
     override val providerDockerCompose = "Docker Compose"
     override val providerFlutter = "Flutter"
+    override val providerNode = "Node"
+    override val providerPython = "Python"
     override val mavenMaxHeapLabel = "Memoria de las compilaciones"
     override val composePortVariablesLabel = "Variables de puerto"
     override val composePortVariablesHelp = "Nombres separados por comas, por ejemplo DB_PORT, API_PORT. Cada uno recibe su propio puerto libre en cada worktree."
@@ -909,6 +912,9 @@ object SpanishStrings : Strings {
     override val showIconInMenuBar = "Mostrar el icono en la barra de menús"
     override val showIconInTray = "Mostrar el icono en la bandeja del sistema"
     override val keepRunningWhenClosed = "Seguir ejecutándose al cerrar la ventana"
+    override val notificationsLabel = "Notificaciones"
+    override val notifyWhenBlocked = "Cuando un agente te necesita"
+    override val notifyWhenDone = "Cuando un agente termina"
     override val menuCopyDiagnosticReport = "Copiar informe de diagnóstico"
     override val menuCheckInstallation = "Comprobar instalación…"
     override val installationCheckTitle = "Comprobar instalación"

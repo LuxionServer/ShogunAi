@@ -16,10 +16,14 @@ Un provider añade soporte para un tipo de herramienta a los worktrees de un rep
 | [`docker-compose`](#docker-compose) | Un proyecto de Docker Compose y puertos por worktree. | Todas, con la CLI de Docker |
 | [`desktop-app`](#app-de-compose-desktop) | Una app de Compose Desktop por worktree, ejecutada en segundo plano sin ocupar el escritorio. | macOS |
 | [`flutter`](#flutter) | Apps Flutter: `flutter pub get` en cada worktree nuevo, y agentes que ejecutan Flutter en los dispositivos de su worktree. | Todas, con Flutter |
+| [`node`](#node) | Repositorios Node: `node_modules` clonado de la base o instalado en cada worktree nuevo. | Todas, con Node; el clon en macOS |
+| [`python`](#python) | Repositorios Python: un entorno virtual en `.venv` creado con uv, Poetry o pip en cada worktree nuevo. | Todas, con Python |
+
+Para un recurso que ninguno cubre, un repositorio puede declarar sus propios [pools](#pools-propios).
 
 ## Detección de stacks
 
-No hace falta saber qué providers existen. ShogunAi mira los archivos de la carpeta principal del repositorio y de sus subcarpetas directas (nunca las ocultas, `build`, `node_modules` ni `Pods`) y reconoce seis stacks:
+No hace falta saber qué providers existen. ShogunAi mira los archivos de la carpeta principal del repositorio y de sus subcarpetas directas (nunca las ocultas, `build`, `node_modules` ni `Pods`) y reconoce ocho stacks:
 
 | Stack | Lo delatan | Sugiere |
 |---|---|---|
@@ -29,6 +33,8 @@ No hace falta saber qué providers existen. ShogunAi mira los archivos de la car
 | Maven | `pom.xml` o `mvnw` en la carpeta principal | `maven` |
 | Docker Compose | `compose.yaml`, `compose.yml`, `docker-compose.yaml` o `docker-compose.yml` en la carpeta principal | `docker-compose` |
 | Flutter | un `pubspec.yaml` en la carpeta principal que depende del SDK de Flutter (`sdk: flutter`) | `flutter` |
+| Node | un `package.json` en la carpeta principal, con sus lockfiles como evidencia adicional | `node` |
+| Python | un `pyproject.toml` o `requirements.txt` en la carpeta principal, con `uv.lock` y `poetry.lock` como evidencia adicional | `python` |
 
 En los ajustes del proyecto, "Configuración del repositorio" lista los providers que el repositorio podría usar y aún no declara, con los archivos que los delataron, y "Activar" enciende el provider como un cambio sin guardar: no se escribe nada hasta que guardas y confirmas la vista previa. `shogun stacks` imprime lo mismo desde un terminal y no cambia nada. Una sugerencia es solo una pista (un `pom.xml` en una carpeta de pruebas también cuenta), por eso siempre se muestra la evidencia.
 
@@ -150,6 +156,16 @@ shogun emulator stop
 - El SDK se busca en `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `sdk.dir` de `local.properties` (el de la carpeta principal o, si no, el de una build de Gradle en una subcarpeta como `android/`) o la ubicación por defecto de Android Studio.
 - Todos los worktrees comparten el servidor de adb: los agentes nunca deben reiniciarlo (`adb kill-server`) ni forzar un dispositivo con `-s`, `-e` o `-d`. El hook `SessionStart` se lo dice a Claude.
 
+### El CLI de Android de Google
+
+Cuando el [CLI `android`](https://developer.android.com/tools/agents/android-cli) de Google está en el `PATH`, los agentes lo usan con el emulador del propio worktree, sin saltarse el pool:
+
+- El hook `SessionStart` y `shogun guide resources` le dicen a Claude que arranque el emulador del worktree con `shogun emulator start` y pase `--device "$ANDROID_SERIAL"` a `android run`, `install`, `layout`, `screen` e `input`, porque `android` no lee `ANDROID_SERIAL` y los emuladores de otros worktrees también están conectados.
+- También le dicen que nunca arranque ni pare emuladores con `android emulator start` o `stop`. No admiten puerto ni modo de solo lectura, así que lanzarían un emulador fuera del pool de ShogunAi. El pool sigue arrancando los emuladores con el `emulator` del SDK, esté o no instalado `android`.
+- `android` envía métricas de uso a Google salvo que reciba `--no-metrics`. ShogunAi lo pasa en cada llamada que hace y les dice a los agentes que hagan lo mismo. Si quieres enviarlas, actívalas con `shogun android metrics on` o en Preferencias › Herramientas de la app de escritorio; entonces la regla deja de pedir la opción.
+- `android init` copia la skill `android-cli` de Google en la carpeta de skills de todos los agentes que encuentra en el equipo (`~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` y otras). Esa skill gestiona los emuladores con `android emulator` y saca los serials de `adb devices`. ShogunAi nunca ejecuta ni sugiere `android init`, les dice a los agentes que sus reglas mandan sobre la skill para emuladores y dispositivos, y `shogun doctor` avisa cuando la skill está instalada.
+- `shogun android` muestra dónde está `android`, su versión, el ajuste de métricas y las carpetas que tienen la skill ([`android`](cli.md#android)).
+
 ## App de Compose Desktop
 
 Un agente que comprueba una app de Compose Desktop con computer use te quita la pantalla, el ratón y el teclado, y solo un agente puede hacerlo a la vez. Activa el provider de app de escritorio para que el agente de cada worktree ejecute su app en segundo plano:
@@ -201,6 +217,16 @@ Si prefieres no tocar el repositorio, `shogun simulator gradle-init install` (o 
 - Cuando el worktree está abierto en Orca, arrancar su simulador también lo muestra en la vista de emuladores de Orca, salvo que el emulador del worktree también esté en marcha; ver [Orca](../agents.md#orca).
 - "Limpiar" (o `shogun clean --delete-simulators`) borra los simuladores de los worktrees eliminados y los de ShogunAi cuyo worktree ya no existe.
 
+### Almacenamiento de simuladores
+
+Xcode descarga un runtime de simulador, de unos 8 GB, con cada versión nueva de iOS y nunca quita los anteriores, y los dispositivos de un runtime borrado se quedan. En macOS, la vista de simuladores de iOS (disponible en cuanto un proyecto guardado declara el proveedor de simulador de iOS o el de Xcode) tiene una sección "Almacenamiento de simuladores", y `shogun simulator storage` muestra lo mismo desde cualquier carpeta:
+
+- Cada runtime con su tamaño, su último uso y quién lo usa: los worktrees cuyo simulador de ShogunAi corre en él, los proyectos cuyos ajustes o preferencias lo nombran, y el runtime de iOS más reciente, con el que ShogunAi crea los simuladores nuevos. "Eliminar" borra un runtime tras preguntar; está desactivado, con el motivo, para un runtime en uso, que viene con Xcode o con un simulador arrancado, y ShogunAi lo comprueba otra vez justo antes de borrar. Xcode puede volver a descargar un runtime borrado desde sus ajustes de Components.
+- Los dispositivos de simulador que se han quedado sin runtime, con su tamaño, y "Eliminar dispositivos no disponibles".
+- Las cachés dyld de CoreSimulator por build de macOS. macOS las regenera, así que ShogunAi solo las mide y marca las carpetas de una build distinta de la que está en marcha; son del sistema, así que "Copiar comando" te da el comando `sudo rm -rf` para borrar una tú mismo. ShogunAi nunca ejecuta nada como administrador.
+
+"Limpiar" y `shogun clean` nunca borran nada de esto: los runtimes y los dispositivos son de toda la máquina, no de un worktree.
+
 ## Dispositivos físicos
 
 Algunos fallos solo aparecen en hardware real: la capa de un fabricante, la cámara, Bluetooth, NFC, las notificaciones push, el rendimiento real o la build firmada de un iPhone. Además del emulador y el simulador de cada worktree, los agentes de repositorios con el provider `emulator` o `ios-simulator` pueden tomar prestados los teléfonos y tabletas conectados a la máquina con [`shogun device`](cli.md#device). No hay que declarar nada: un dispositivo está disponible en cuanto se conecta y queda registrado.
@@ -212,6 +238,42 @@ Algunos fallos solo aparecen en hardware real: la capa de un fabricante, la cám
 - **Liberar no cambia nada en el dispositivo**: la app sigue instalada y sus datos también. Eliminar un worktree libera sus dispositivos.
 - **Orca.** Obtener un dispositivo Android en un worktree abierto en Orca lo muestra en la vista de emulador del worktree, y abrir un worktree que tiene uno lo muestra en lugar de su emulador, salvo que el simulador del worktree esté arrancado. Orca aún no puede mostrar un iPhone físico.
 - **Coste.** `adb devices` solo se ejecuta cuando algo necesita los dispositivos, como mucho una vez cada 2 segundos y compartido con los estados de los emuladores, y `getprop` una vez por conexión. La app de escritorio no busca dispositivos en máquinas sin ningún dispositivo registrado y sin proyectos que declaren el provider del emulador o del simulador de iOS.
+
+## Pools propios
+
+Un repositorio cuyos worktrees comparten algo para lo que ShogunAi no tiene provider, como una base de datos por worktree, un dispositivo de pruebas, una licencia o una GPU, lo declara en `pools` de su `.shogunai.json`, sin esperar a un provider:
+
+```json
+{
+  "pools": {
+    "db": {
+      "max": 3,
+      "acquire": ["./scripts/db-up.sh", "${slot}"],
+      "release": ["./scripts/db-down.sh", "${slot}"],
+      "env": { "DATABASE_URL": "postgres://localhost/app_${slot}" }
+    }
+  }
+}
+```
+
+| Clave | Significado |
+|---|---|
+| nombre | La clave dentro de `pools`: de 1 a 32 letras minúsculas, dígitos y guiones, empezando por letra o dígito. |
+| `max` | El máximo de instancias a la vez en la máquina, un número entero de 1 a 64 (no una cadena). Cada worktree que tiene una recibe una plaza de 1 a `max`. |
+| `acquire` | Obligatorio. Un comando, como lista no vacía de cadenas que se pasa como argv, nunca a través de una shell, que se ejecuta en el worktree cuando toma o renueva una plaza. |
+| `release` | Opcional. Un comando, como `acquire`, que se ejecuta cuando el worktree devuelve su plaza, cuando otro worktree se la quita y cuando se elimina el worktree. |
+| `env` | Variables que recibe el worktree mientras tiene una plaza, con las mismas reglas de nombre que el `env` del repositorio; un nombre no puede repetir uno de `env` ni de otro pool. |
+
+Los comandos y las variables aceptan `${slot}` (el número de plaza de quien la tiene), `${worktree}` (el nombre de su carpeta) y `$$` (un `$` literal); cualquier otro marcador hace el archivo inválido. Usa la plaza para separar las instancias: el nombre de una base de datos, un desplazamiento de puerto en el script, el índice de un dispositivo.
+
+- **Aprobación.** Los comandos y las variables de los pools se ejecutan en tu máquina, así que forman parte de la [aprobación](configuration.md#aprobar-un-repositorio) única del repositorio: nada de un pool se ejecuta hasta que lo apruebas, y un pull que cambia un pool vuelve a preguntar. En un repositorio sin aprobar, `shogun pool acquire` falla nombrando `shogun trust`.
+- **Bajo demanda.** Un worktree toma una plaza con [`shogun pool acquire <nombre>`](cli.md#pool) cuando la necesita, lo que ejecuta `acquire` con su plaza; volver a ejecutarlo renueva el lease y vuelve a ejecutar `acquire`, así que el comando debe poder repetirse. `shogun pool release <nombre>` ejecuta `release` y libera la plaza. Al crear un worktree no se adquiere nada.
+- **Leases y relevo.** Las plazas tienen el mismo lease que los dispositivos (la duración de lease de la máquina, 20 minutos por defecto), protegidas mientras el agente del worktree trabaja o mientras se ejecuta un comando de la plaza. Cuando el pool está lleno, adquirir toma una plaza cuyo lease caducó, en el mismo orden que los dispositivos, ejecutando antes `release` para quien la tenía; si ese `release` falla, la conserva. Con `--wait`, el worktree espera en la cola por una plaza, por orden de llegada.
+- **Por repositorio.** Las plazas de un pool las comparten los worktrees del repositorio que lo declara; otro repositorio con un pool del mismo nombre cuenta las suyas. Para un recurso de toda la máquina, como una GPU, dale el mismo `max` en cada repositorio sabiendo que no se ven entre sí.
+- **Variables.** Mientras un worktree tiene una plaza, las variables del pool llegan a su entorno: `shogun env`, las sesiones de agente que se inicien después, los terminales y el archivo de entorno que se escriba después. Una shell que ya estaba abierta las lee con `eval "$(shogun env)"`.
+- **Eliminación.** Eliminar o limpiar un worktree ejecuta `release` por cada plaza que tiene y las libera aunque `release` falle, cosa que se informa.
+- **Estado.** `shogun pool status` lista los pools del repositorio con quién tiene cada plaza y quién espera, y `shogun status` muestra las plazas de cada worktree (`pool=db#2`). La app de escritorio aún no muestra los pools propios.
+- **Límite.** `max` es el único límite que fija un repositorio: el perfil de capacidad y las Preferencias no lo cambian.
 
 ## Capacidad
 
@@ -268,6 +330,7 @@ Cuando las carpetas suman más que la cuota, ShogunAi libera primero las carpeta
 ```bash
 shogun xcode                               # carpetas de DerivedData de este repositorio con sus paquetes, huérfanas y cachés compartidas
 shogun xcode clean                         # borrar las carpetas huérfanas
+shogun xcode clean --swift-build           # borrar las carpetas .build de los worktrees que no están en uso
 shogun xcode trim [--dry-run]              # liberar carpetas hasta que el DerivedData quepa en la cuota
 shogun clean --yes --delete-derived-data   # borrarlas también tras eliminar worktrees
 ```
@@ -286,6 +349,12 @@ Xcode resuelve los paquetes Swift de un proyecto dentro de su carpeta de Derived
 
 Las cachés de paquetes compartidas, la de SwiftPM (`~/Library/Caches/org.swift.swiftpm`) y la de CocoaPods (`~/Library/Caches/CocoaPods`), se muestran debajo de la caché de compilación cuando existen. Como ella, no cuentan en la cuota y ShogunAi nunca las borra; solo se miden sus ubicaciones por defecto.
 
+### Builds de paquetes Swift
+
+Un repositorio que es un paquete Swift (un `Package.swift` en la carpeta principal del worktree) compilado con `swift build` deja una carpeta `.build` en cada worktree, que el DerivedData de Xcode no cubre. Con el provider de Xcode declarado, ShogunAi lee también la carpeta `.build` de cada worktree: la sección la lista como una fila de su worktree ("TASK-123 · .build", con sus paquetes de `.build/checkouts` y `.build/repositories`), y `shogun xcode` por su ruta. Su último acceso es la última vez que un build escribió en ella, y su tamaño se mide y se recuerda como el de una carpeta de DerivedData.
+
+Las carpetas `.build` cuentan en la cuota de DerivedData, y la cuota las libera como el DerivedData de un worktree que no está en uso, de la compilada hace más tiempo a la más reciente. "Borrar .build sin uso" en la sección, y `shogun xcode clean --swift-build`, borran en el acto las carpetas `.build` de los worktrees que no están en uso; el siguiente `swift build` las vuelve a crear. Una carpeta `.build` nunca queda huérfana: eliminar un worktree la elimina con el resto de sus ficheros.
+
 ### CocoaPods
 
 La carpeta `Pods` de un proyecto CocoaPods suele estar ignorada por Git, así que un worktree nuevo no compila hasta que se ejecuta `pod install`. Activa `cocoaPods` y ShogunAi da a cada worktree nuevo o provisionado los pods del repositorio base:
@@ -294,7 +363,7 @@ La carpeta `Pods` de un proyecto CocoaPods suele estar ignorada por Git, así qu
 { "providers": { "xcode": { "cocoaPods": true } } }
 ```
 
-Por cada `Podfile.lock` versionado en Git, a cualquier profundidad, cuyo worktree aún no tenga `Pods`, ShogunAi lo compara con el `Pods/Manifest.lock` de la base, la misma comprobación que hace la fase de build "Check Pods Manifest.lock" de CocoaPods. Si coinciden, el `Pods` de la base se clona en el worktree con copy-on-write de APFS (`cp -c`): es instantáneo y no ocupa disco hasta que cambia un fichero. Si no coinciden, la base nunca ejecutó `pod install` o el volumen no puede clonar, no se copia nada (nunca una copia completa lenta) y `shogun new`, `shogun provision` y el hook de creación de worktrees dicen qué carpetas necesitan `pod install` y por qué (`pods` en su JSON). Los pods se preparan después de copiar los ficheros y antes de los comandos post-creación, así que un `pod install` declarado ahí los encuentra en su sitio; un problema con los pods nunca hace fallar el worktree.
+Por cada `Podfile.lock` versionado en Git, a cualquier profundidad, cuyo worktree aún no tenga `Pods`, ShogunAi lo compara con el `Pods/Manifest.lock` de la base, la misma comprobación que hace la fase de build "Check Pods Manifest.lock" de CocoaPods. Si coinciden, el `Pods` de la base se clona en el worktree con copy-on-write de APFS (`cp -c`): es instantáneo y no ocupa disco hasta que cambia un fichero. Si no coinciden, la base nunca ejecutó `pod install` o el volumen no puede clonar, no se copia nada (nunca una copia completa lenta) y `shogun new`, `shogun provision` y el hook de creación de worktrees dicen qué carpetas necesitan `pod install` y por qué (`pods` en su JSON), y también lo dice el mensaje de la app de escritorio al crear un worktree o un cambio multirepo. Los pods se preparan después de copiar los ficheros y antes de los comandos post-creación, así que un `pod install` declarado ahí los encuentra en su sitio; un problema con los pods nunca hace fallar el worktree.
 
 ## Flutter
 
@@ -312,3 +381,38 @@ Un worktree recién creado de un repositorio Flutter no compila: `.dart_tool/`, 
 - **CocoaPods.** Con `cocoaPods` activado, un worktree nuevo recibe los pods del repositorio base junto al `ios/Podfile.lock` versionado. La primera build de Flutter en ese worktree aún ejecuta `pod install` por su cuenta, porque lo decide a partir de una huella que guarda en `build/`; con los pods ya en su sitio no descarga nada. Un aviso de "necesita `pod install`" también lo resuelve la propia build de Flutter.
 - **Puertos.** `flutter run` enlaza su VM service y DevTools a puertos libres que elige él, así que los worktrees no chocan. Si el repositorio fija el puerto del servidor web, reserva uno por worktree con `env` y pásalo: `"env": { "FLUTTER_WEB_PORT": "${port}" }` y `flutter run -d chrome --web-port "$FLUTTER_WEB_PORT"`.
 - `build/` y `.dart_tool/` siguen siendo de cada worktree: guardan rutas absolutas y el estado incremental del compilador. La caché de pub (`~/.pub-cache`) ya la comparten todos los worktrees.
+
+## Node
+
+Un worktree recién creado de un repositorio Node no arranca: `node_modules` está ignorado por Git, así que todos los scripts, los test runners y los servidores de desarrollo fallan hasta que se instalan las dependencias. Activa el provider de Node y cada worktree nuevo o provisionado las recibe:
+
+```json
+{ "providers": { "node": {} } }
+```
+
+- **Gestor de paquetes.** ShogunAi lo encuentra por el lockfile de la carpeta principal del repositorio: `package-lock.json` o `npm-shrinkwrap.json` (npm), `pnpm-lock.yaml` (pnpm), `yarn.lock` (Yarn) o `bun.lock`/`bun.lockb` (bun). Si hay varios lockfiles, decide `packageManager` en `package.json`; si no, pnpm, Yarn, bun y npm, en ese orden. Un repositorio sin lockfile se informa como pendiente de dependencias y no se ejecuta nada.
+- **Clonadas cuando la base coincide.** En macOS, cuando el lockfile del worktree es igual al del repositorio base y la base se instaló después del último cambio de su lockfile (`node_modules/.package-lock.json` de npm, `node_modules/.modules.yaml` de pnpm, `node_modules/.yarn-integrity` o `.yarn-state.yml` de Yarn), cada `node_modules` ignorado de la base se clona con copy-on-write. Tarda segundos, no ocupa disco extra hasta que cambian los ficheros y no ejecuta nada. Si un clon falla, se borran los clones hechos hasta entonces y las dependencias se instalan.
+- **Instaladas si no, una vez aprobado el repositorio.** Cuando no se pueden clonar (la rama cambió el lockfile, la base no está instalada, bun o Yarn Plug'n'Play, Linux o Windows), ShogunAi ejecuta en el worktree `npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable` (Yarn Berry, con `.yarnrc.yml`) o `yarn install --frozen-lockfile`, o `bun install --frozen-lockfile`. Instalar ejecuta los scripts del repositorio y de sus dependencias, así que solo ocurre cuando el repositorio está [aprobado](configuration.md#aprobar-un-repositorio): declarar `node` hace que la aprobación lo cubra, y los diálogos de aprobación y `shogun trust` lo dicen. Hasta entonces el informe dice que faltan las dependencias y qué comando ejecutar.
+- **Workspaces.** Los workspaces de npm, pnpm, Yarn y bun tienen un solo lockfile en la raíz, así que el único clon cubre el `node_modules` de cada paquete, y la única instalación en la raíz los llena. Los proyectos Node independientes en subcarpetas, cada uno con su lockfile, aún no se preparan: declara sus instalaciones como comandos post-creación.
+- **Orden e informes.** Las dependencias se preparan después de copiar los ficheros, preparar los pods y `flutter pub get`, y antes de los comandos post-creación, así que un `npm run build` declarado ahí las encuentra. Un worktree que ya tiene `node_modules` se deja como está. `shogun new`, `shogun provision` y el hook de creación de worktrees informan del resultado (`node.dependencies` en su JSON). Una instalación fallida (el gestor no está en el `PATH`, el lockfile no cuadra con `package.json`) conserva el worktree y dice por qué.
+- **Puertos.** Da a los servidores de desarrollo un puerto por worktree con `env`, como `"env": { "PORT": "${port}" }`, y arráncalos con esa variable en vez de con un puerto fijo.
+- **Después de un clon.** Los ficheros que generan en `node_modules` los propios scripts del repositorio (un cliente de Prisma, por ejemplo) vienen del checkout de la base; vuelve a ejecutar el generador cuando la rama cambió sus fuentes. El hook `SessionStart` le dice a Claude que reinstale con el gestor del repositorio cuando cambien `package.json` o el lockfile, y que nunca enlace ni copie `node_modules` de otro worktree.
+- `shogun doctor` comprueba `node` y el gestor del lockfile (solo `bun` con bun).
+
+## Python
+
+Un worktree recién creado de un repositorio Python no funciona: Git ignora su entorno virtual, así que los tests, los scripts y los servidores de desarrollo fallan hasta que alguien lo vuelve a crear. Activa el provider de Python y cada worktree nuevo o reaprovisionado tiene su propio `.venv`:
+
+```json
+{ "providers": { "python": {} } }
+```
+
+- **Herramienta según la carpeta principal.** `uv.lock` indica uv, `poetry.lock` indica Poetry y `requirements.txt` indica pip, en ese orden cuando hay varios (un repositorio Poetry que exporta un `requirements.txt` se instala con Poetry). Un repositorio sin ninguno se informa como pendiente de entorno, sin escribir ningún lockfile.
+- **Creado, nunca clonado.** Un entorno virtual guarda rutas absolutas a la carpeta que lo creó: `bin/activate`, la primera línea de los scripts y la instalación editable del propio proyecto apuntan allí. Una copia del `.venv` de la base haría que el worktree ejecutara el código de la base, así que la herramienta crea el entorno de cada worktree: `uv sync --locked`, `poetry install --no-interaction` con `POETRY_VIRTUALENVS_IN_PROJECT=true` para que Poetry lo deje en el worktree, o `python3 -m venv .venv` seguido de `.venv/bin/python -m pip install -r requirements.txt` (`python` y `.venv\Scripts\python.exe` en Windows). Ninguno reescribe el lockfile. uv llena el entorno desde su caché, así que un segundo worktree tarda segundos.
+- **Solo con el repositorio aprobado.** Instalar compila el proyecto y los paquetes de código fuente, lo que ejecuta sus scripts de compilación, así que solo ocurre cuando el repositorio está [aprobado](configuration.md#aprobar-un-repositorio): declarar `python` hace que la aprobación lo cubra, y los diálogos de aprobación y `shogun trust` lo dicen. Hasta entonces el informe dice que falta el entorno y qué comandos ejecutar.
+- **Ignorado y nunca a medias.** `.venv` recibe un `.gitignore` que ignora todo su contenido cuando la herramienta no lo escribe, así el worktree queda limpio. Cuando un paso falla, se borra el `.venv` que creó para que el siguiente `shogun provision` lo intente de nuevo; el worktree se conserva y el informe dice por qué (la herramienta no está en el `PATH`, el lockfile no coincide con `pyproject.toml`).
+- **Orden e informes.** El entorno se prepara después de las dependencias de Node y antes de los comandos post-creación, así un `uv run python manage.py migrate` declarado allí lo encuentra. Un worktree que ya tiene `.venv` se deja como está. `shogun new`, `shogun provision` y el hook de creación de worktrees informan del resultado (`python.environment` en su JSON).
+- **Tu propia configuración.** Si tu shell define `UV_PROJECT_ENVIRONMENT`, uv pone el entorno allí en lugar de en `.venv`, y cada provision vuelve a sincronizar. Un repositorio Poetry con `virtualenvs.create = false` instala en el Python que ejecuta Poetry; no declares el provider en él.
+- **Puertos.** Da a los servidores de desarrollo un puerto por worktree con `env`, como `"env": { "PORT": "${port}" }`, y arráncalos con esa variable en lugar de un puerto fijo.
+- El hook `SessionStart` indica a Claude que sincronice el entorno con la herramienta del repositorio cuando cambien sus archivos de dependencias, y que nunca enlace ni copie `.venv` de otro worktree.
+- `shogun doctor` comprueba `uv` en un repositorio uv, el intérprete de Python y `poetry` en Poetry, y el intérprete en pip.

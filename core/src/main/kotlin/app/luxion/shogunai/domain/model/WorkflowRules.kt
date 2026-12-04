@@ -22,7 +22,11 @@ enum class WorkflowCondition(val label: String) {
     COMPOSE_PROVIDER("when the repository declares the docker-compose provider"),
     DESKTOP_APP_PROVIDER("when the repository declares the desktop-app provider, on macOS"),
     FLUTTER_PROVIDER("when the repository declares the flutter provider"),
+    NODE_PROVIDER("when the repository declares the node provider"),
+    PYTHON_PROVIDER("when the repository declares the python provider"),
     MOBILE_PROVIDER("when the repository declares the emulator or ios-simulator provider"),
+    CUSTOM_POOLS("when the repository declares pools in .shogunai.json"),
+    ANDROID_CLI("when the repository declares the emulator provider and Google's `android` CLI is installed"),
 }
 
 data class WorkflowRule(
@@ -45,6 +49,13 @@ data class WorkflowContext(
     val runner: RunnerId = RunnerId.HERDR,
     val flutterProvider: Boolean = false,
     val flutterUsesFvm: Boolean = false,
+    val customPools: List<String> = emptyList(),
+    val nodeProvider: Boolean = false,
+    val nodeProject: NodeProject? = null,
+    val pythonProvider: Boolean = false,
+    val pythonProject: PythonProject? = null,
+    val androidCliInstalled: Boolean = false,
+    val androidCliMetrics: Boolean = false,
 ) {
     fun holds(condition: WorkflowCondition): Boolean = when (condition) {
         WorkflowCondition.ALWAYS -> true
@@ -56,7 +67,11 @@ data class WorkflowContext(
         WorkflowCondition.COMPOSE_PROVIDER -> composeProvider
         WorkflowCondition.DESKTOP_APP_PROVIDER -> desktopAppProvider
         WorkflowCondition.FLUTTER_PROVIDER -> flutterProvider
+        WorkflowCondition.NODE_PROVIDER -> nodeProvider
+        WorkflowCondition.PYTHON_PROVIDER -> pythonProvider
         WorkflowCondition.MOBILE_PROVIDER -> emulatorProvider || simulatorProvider
+        WorkflowCondition.CUSTOM_POOLS -> customPools.isNotEmpty()
+        WorkflowCondition.ANDROID_CLI -> emulatorProvider && androidCliInstalled
     }
 }
 
@@ -73,6 +88,10 @@ object WorkflowRules {
 
     private fun openSessionText(runner: RunnerId): String = "Open another session with `shogun open <id> --${runner.flag}`."
     private const val FLUTTER_RULE_ID = "resources.flutter"
+    private const val CUSTOM_POOLS_RULE_ID = "resources.custom-pools"
+    private const val NODE_RULE_ID = "resources.node"
+    private const val PYTHON_RULE_ID = "resources.python"
+    private const val ANDROID_CLI_RULE_ID = "resources.android-cli"
 
     val all: List<WorkflowRule> = listOf(
         WorkflowRule(
@@ -107,6 +126,12 @@ object WorkflowRules {
             "Open a pull request against the branch `shogun base` prints, passing it explicitly " +
                 "(`gh pr create --base \"\$(shogun base)\"`); if none is recorded, set it with `shogun base --set <branch>` " +
                 "once the base is clear, or ask the person.",
+        ),
+        WorkflowRule(
+            "worktrees.overlap",
+            WorkflowTopic.WORKTREES,
+            "Before opening a pull request, run `shogun overlap`; if it lists files, tell the person which files " +
+                "and worktrees your change shares, since those pull requests may conflict.",
         ),
         WorkflowRule(
             "worktrees.handoff",
@@ -150,6 +175,7 @@ object WorkflowRules {
             WorkflowCondition.EMULATOR_PROVIDER,
             inSessionStart = true,
         ),
+        WorkflowRule(ANDROID_CLI_RULE_ID, WorkflowTopic.RESOURCES, androidCliRuleText(false), WorkflowCondition.ANDROID_CLI, inSessionStart = true),
         WorkflowRule(
             "resources.simulator",
             WorkflowTopic.RESOURCES,
@@ -177,6 +203,17 @@ object WorkflowRules {
             WorkflowCondition.FLUTTER_PROVIDER,
             inSessionStart = true,
         ),
+        WorkflowRule(NODE_RULE_ID, WorkflowTopic.RESOURCES, nodeRuleText(null), WorkflowCondition.NODE_PROVIDER, inSessionStart = true),
+        WorkflowRule(PYTHON_RULE_ID, WorkflowTopic.RESOURCES, pythonRuleText(null), WorkflowCondition.PYTHON_PROVIDER, inSessionStart = true),
+        WorkflowRule(
+            CUSTOM_POOLS_RULE_ID,
+            WorkflowTopic.RESOURCES,
+            customPoolsRuleText(emptyList()),
+            WorkflowCondition.CUSTOM_POOLS,
+            inSessionStart = true,
+            sessionStartText = customPoolsSessionText(emptyList()),
+            onlyWhenApplicable = true,
+        ),
         WorkflowRule(
             "resources.compose",
             WorkflowTopic.RESOURCES,
@@ -203,6 +240,13 @@ object WorkflowRules {
             "Before driving the desktop with computer use, Orca's `orca computer` commands included, take the machine's desktop turn with `shogun desktop acquire --wait`, " +
                 "run in the background or with a long enough shell timeout, since it can wait up to 30 minutes; " +
                 "run it again to renew the turn during a long check, before it expires, and give it back with `shogun desktop release` as soon as you are done.",
+        ),
+        WorkflowRule(
+            "resources.build-turn",
+            WorkflowTopic.RESOURCES,
+            "Run heavy builds and tests (Gradle, Maven, xcodebuild, `swift build` and `swift test`) through the machine's build turn " +
+                "with `shogun build run -- <command>`, e.g. `shogun build run -- ./gradlew test`; " +
+                "run it in the background or with a long enough shell timeout, since it can wait up to 30 minutes for a build slot.",
         ),
         WorkflowRule(
             "resources.caches",
@@ -233,12 +277,31 @@ object WorkflowRules {
         return WorkflowSelection(applicable.map { it.adaptedTo(context) }, inapplicable.filterNot { it.onlyWhenApplicable })
     }
 
-    private fun WorkflowRule.adaptedTo(context: WorkflowContext): WorkflowRule =
-        if (id == FLUTTER_RULE_ID) {
-            copy(text = flutterRuleText(context.flutterUsesFvm, context.emulatorProvider, context.simulatorProvider))
-        } else {
-            this
-        }
+    private fun WorkflowRule.adaptedTo(context: WorkflowContext): WorkflowRule = when (id) {
+        FLUTTER_RULE_ID -> copy(text = flutterRuleText(context.flutterUsesFvm, context.emulatorProvider, context.simulatorProvider))
+        CUSTOM_POOLS_RULE_ID -> copy(text = customPoolsRuleText(context.customPools), sessionStartText = customPoolsSessionText(context.customPools))
+        NODE_RULE_ID -> copy(text = nodeRuleText(context.nodeProject))
+        PYTHON_RULE_ID -> copy(text = pythonRuleText(context.pythonProject))
+        ANDROID_CLI_RULE_ID -> copy(text = androidCliRuleText(context.androidCliMetrics))
+        else -> this
+    }
+
+    private fun poolArgument(pools: List<String>): String = pools.singleOrNull() ?: "<name>"
+
+    private fun customPoolsRuleText(pools: List<String>): String {
+        val name = poolArgument(pools)
+        val declared = if (pools.isEmpty()) "The repository declares pools in .shogunai.json. " else "The repository declares the pools ${pools.joinToString()} in .shogunai.json. "
+        return declared +
+            "Before using one, take a slot with `shogun pool acquire $name --wait`, run in the background or with a long enough shell timeout, " +
+            "since it can wait up to 30 minutes; the slot's variables then reach `shogun env`. " +
+            "Run it again to renew the lease during long work, and free the slot with `shogun pool release $name` when done."
+    }
+
+    private fun customPoolsSessionText(pools: List<String>): String {
+        val name = poolArgument(pools)
+        return "Take a slot of the repository's pool ${pools.joinToString().ifEmpty { name }} with `shogun pool acquire $name --wait` before using it, " +
+            "run in the background, and free it with `shogun pool release $name`."
+    }
 
     private fun flutterRuleText(usesFvm: Boolean, android: Boolean, ios: Boolean): String {
         val flutter = if (usesFvm) "fvm flutter" else "flutter"

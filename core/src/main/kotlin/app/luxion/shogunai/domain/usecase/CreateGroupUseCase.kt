@@ -9,8 +9,9 @@ import app.luxion.shogunai.domain.io.RepositoryProvisioningSource
 import app.luxion.shogunai.domain.io.RepositoryTrust
 import app.luxion.shogunai.domain.model.BranchType
 import app.luxion.shogunai.domain.model.REMOTE_PREFIX
+import app.luxion.shogunai.domain.model.PodsPreparation
 import app.luxion.shogunai.domain.model.WorktreeError
-import app.luxion.shogunai.domain.runSuspendCatching
+import app.luxion.shogunai.domain.model.runSuspendCatching
 
 enum class GroupRepositoryOutcome { CREATED, EXISTING, FAILED, SKIPPED }
 
@@ -22,6 +23,7 @@ data class GroupRepositoryResult(
     val skippedVariables: List<String> = emptyList(),
     val error: Throwable? = null,
     val blockedBy: List<String> = emptyList(),
+    val pods: PodsPreparation = PodsPreparation(),
 )
 
 data class GroupCreation(val branch: String, val repositories: List<GroupRepositoryResult>) {
@@ -106,7 +108,14 @@ class CreateGroupUseCase(
                 CreateWorktreeUseCase(config, executor, fileManager, provisioningSource, environment, trust, approval, records)(id, branchType, base.ref, base.name)
             }
             val worktree = created.getOrThrow()
-            GroupRepositoryResult(member.alias, GroupRepositoryOutcome.CREATED, worktree.path, worktree.skippedPostCreateCommands, worktree.skippedVariables)
+            GroupRepositoryResult(
+                member.alias,
+                GroupRepositoryOutcome.CREATED,
+                worktree.path,
+                worktree.skippedPostCreateCommands,
+                worktree.skippedVariables,
+                pods = worktree.pods,
+            )
         } catch (error: WorktreeError.PostCreateCommandFailed) {
             GroupRepositoryResult(member.alias, GroupRepositoryOutcome.FAILED, error.worktreePath, error = error)
         } catch (error: kotlinx.coroutines.CancellationException) {

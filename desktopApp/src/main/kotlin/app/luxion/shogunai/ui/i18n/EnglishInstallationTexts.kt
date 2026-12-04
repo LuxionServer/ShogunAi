@@ -1,6 +1,6 @@
 package app.luxion.shogunai.ui.i18n
 
-import app.luxion.shogunai.domain.io.HostPathSource
+import app.luxion.shogunai.domain.model.HostPathSource
 import app.luxion.shogunai.domain.model.CheckState
 import app.luxion.shogunai.domain.model.HostOs
 import app.luxion.shogunai.domain.model.InstallationCheck
@@ -13,8 +13,8 @@ import app.luxion.shogunai.domain.model.ProviderToolId
 import app.luxion.shogunai.domain.model.ProviderToolProblem
 import app.luxion.shogunai.domain.model.UnavailableLocalFile
 import app.luxion.shogunai.domain.model.UnavailableReason
-import app.luxion.shogunai.domain.usecase.CommandLineToolState
-import app.luxion.shogunai.domain.usecase.HooksInstallState
+import app.luxion.shogunai.domain.model.CommandLineToolState
+import app.luxion.shogunai.domain.model.HooksInstallState
 
 private const val ENGLISH_PREFERENCES = "Preferences › Claude Code"
 private const val GIT_DOWNLOADS = "https://git-scm.com/downloads"
@@ -76,6 +76,9 @@ internal fun englishInstallationSummary(check: InstallationCheck): String = when
         else -> "${finding.project}: ${englishFiles(finding.checked)} available"
     }
     is InstallationFinding.ProviderTool -> englishProviderSummary(finding)
+    is InstallationFinding.AndroidSkill ->
+        if (finding.folders.isEmpty()) "Google's android-cli agent skill isn't installed"
+        else "Google's android-cli agent skill is installed in ${finding.folders.joinToString()}; it manages emulators outside ShogunAi's pool"
     is InstallationFinding.MultirepoCheck -> when {
         finding.problems.isEmpty() ->
             "Multirepo ${finding.name}: ${finding.repositories.joinToString()}; ${englishCount(finding.groups, "group", "groups")}"
@@ -107,6 +110,8 @@ internal fun englishInstallationFix(check: InstallationCheck): String? {
             else -> (finding.unavailable.map(::englishLocalFileProblem) + englishLocalFilesFix(finding.unavailable)).joinToString("\n")
         }
         is InstallationFinding.ProviderTool -> finding.problem?.let { englishProviderFix(finding.tool, it) }
+        is InstallationFinding.AndroidSkill ->
+            "In repositories with the emulator provider, ShogunAi's session rules take precedence over it. To remove it, run android --no-metrics skills remove android-cli."
         is InstallationFinding.MultirepoCheck -> finding.problems.takeIf { it.isNotEmpty() }?.joinToString("\n") { englishMultirepoFix(finding, it) }
     }
 }
@@ -139,9 +144,11 @@ private fun englishProviderSummary(finding: InstallationFinding.ProviderTool): S
                 else "$subject: Java ${finding.version} installed"
             ProviderToolId.ANDROID_GRADLE_PLUGIN_JAVA -> "${finding.project}: the Android Gradle Plugin ${finding.version} runs on Java ${finding.java}"
             ProviderToolId.DOCKER_DAEMON -> "${finding.project}: Docker's daemon${finding.version?.let { " $it" }.orEmpty()} is running"
+            ProviderToolId.ANDROID_CLI ->
+                if (finding.version == null) "$subject is at ${finding.location}, but its version couldn't be read" else "$subject ${finding.version} is at ${finding.location}"
             else -> "$subject${finding.version?.let { " $it" }.orEmpty()} is at ${finding.location}"
         }
-        is ProviderToolProblem.NotFound -> "$subject isn't installed; the ${finding.tool.provider} provider needs it (looked in ${(problem.searched + problem.commands.map { "$it on the PATH" }).joinToString()})"
+        is ProviderToolProblem.NotFound -> if (finding.tool.optional) "$subject isn't installed (optional)" else "$subject isn't installed; the ${finding.tool.provider} provider needs it (looked in ${(problem.searched + problem.commands.map { "$it on the PATH" }).joinToString()})"
         is ProviderToolProblem.Unusable -> "$subject${finding.location?.let { " at $it" }.orEmpty()} doesn't work${problem.detail.asSuffix()}"
         ProviderToolProblem.NeedsMacOs -> "${finding.project}: the ${finding.tool.provider} provider needs macOS with Xcode"
         ProviderToolProblem.NoAndroidVirtualDevice -> "$subject at ${finding.location} has no Android Virtual Device"
@@ -209,6 +216,7 @@ private fun englishProviderFix(tool: ProviderToolId, problem: ProviderToolProble
     }
     is ProviderToolProblem.NotFound, is ProviderToolProblem.Unusable -> when (tool) {
         ProviderToolId.GRADLE -> "Add the Gradle wrapper (gradlew) to the repository, or install Gradle from https://gradle.org/install/."
+        ProviderToolId.ANDROID_CLI -> "Install Google's Android CLI if you use it: https://developer.android.com/tools/agents/android-cli"
         ProviderToolId.MAVEN -> "Add the Maven wrapper (mvnw) to the repository, or install Maven from https://maven.apache.org/install.html."
         ProviderToolId.GRADLE_JAVA, ProviderToolId.MAVEN_JAVA, ProviderToolId.GRADLE_DAEMON_JAVA, ProviderToolId.GRADLE_TOOLCHAINS,
         ProviderToolId.ANDROID_GRADLE_PLUGIN_JAVA,
@@ -219,6 +227,12 @@ private fun englishProviderFix(tool: ProviderToolId, problem: ProviderToolProble
         ProviderToolId.COCOAPODS -> "Install CocoaPods from https://cocoapods.org."
         ProviderToolId.DOCKER_COMPOSE, ProviderToolId.DOCKER_DAEMON -> "Install Docker with its Compose plugin, for example Docker Desktop from https://docs.docker.com/get-docker/."
         ProviderToolId.FLUTTER -> "Install Flutter (https://docs.flutter.dev/get-started/install), or FVM if the repository uses it, and make sure it's on your PATH."
+        ProviderToolId.NODE, ProviderToolId.NPM -> "Install Node.js, which includes npm (https://nodejs.org), and make sure it's on your PATH."
+        ProviderToolId.PNPM, ProviderToolId.YARN -> "Enable it with Corepack (corepack enable) or install it, and make sure it's on your PATH."
+        ProviderToolId.BUN -> "Install bun (https://bun.sh) and make sure it's on your PATH."
+        ProviderToolId.PYTHON -> "Install Python 3 (https://www.python.org/downloads/) and make sure it's on your PATH."
+        ProviderToolId.UV -> "Install uv (https://docs.astral.sh/uv/getting-started/installation/) and make sure it's on your PATH."
+        ProviderToolId.POETRY -> "Install Poetry (https://python-poetry.org/docs/#installation) and make sure it's on your PATH."
         ProviderToolId.PROVIDERS -> "Correct the repository's .shogunai.json so it's valid."
     }
 }

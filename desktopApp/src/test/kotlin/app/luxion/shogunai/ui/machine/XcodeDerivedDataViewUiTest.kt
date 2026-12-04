@@ -193,6 +193,19 @@ class XcodeDerivedDataViewUiTest {
     }
 
     @Test
+    fun `a released folder of no worktree is named by its workspace only`() = runComposeUiTest {
+        val job = Job()
+        val released = AttributedDerivedData(DerivedDataFolder("/dd/C", "/home/dev/projects/other/Other.xcodeproj", 20 * gigabyte, null), DerivedDataOwner.OtherProject)
+        val trim = DerivedDataTrim(30 * gigabyte, 40 * gigabyte, 20 * gigabyte, released = listOf(released))
+        showView(quotaMachine(job, trim, quotaGigabytes = 30))
+
+        onNodeWithText("Released 1 folder to honour the quota, freeing 20.0 GB").assertIsDisplayed()
+        onNodeWithText("Other.xcodeproj").assertIsDisplayed()
+        assertTrue(onAllNodesWithText("Other.xcodeproj · ", substring = true).fetchSemanticsNodes().isEmpty())
+        job.cancel()
+    }
+
+    @Test
     fun `without a quota the view shows no quota line`() = runComposeUiTest {
         val job = Job()
         showView(quotaMachine(job, null, quotaGigabytes = 50, mode = DerivedDataQuotaMode.NONE))

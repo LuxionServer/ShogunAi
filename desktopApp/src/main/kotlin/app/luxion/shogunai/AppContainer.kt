@@ -19,7 +19,7 @@ import app.luxion.shogunai.domain.usecase.AddedRepository
 import app.luxion.shogunai.domain.usecase.withWorkspaceAt
 import app.luxion.shogunai.domain.usecase.MultirepoMember
 import app.luxion.shogunai.domain.usecase.RegisteredMultirepo
-import app.luxion.shogunai.domain.usecase.WorktreeGroup
+import app.luxion.shogunai.domain.model.WorktreeGroup
 import app.luxion.shogunai.ui.components.ShownErrorLog
 import app.luxion.shogunai.ui.machine.DesktopTurnWatch
 import app.luxion.shogunai.ui.machine.PhysicalDeviceActions
@@ -38,8 +38,9 @@ import app.luxion.shogunai.domain.model.ResourceSettings
 import app.luxion.shogunai.domain.usecase.DeviceStart
 import app.luxion.shogunai.domain.usecase.GradleTrim
 import app.luxion.shogunai.domain.usecase.AgentSearch
-import app.luxion.shogunai.domain.model.AgentState
+import app.luxion.shogunai.domain.usecase.keepsWorktreeInUse
 import app.luxion.shogunai.domain.model.DerivedDataTrim
+import app.luxion.shogunai.domain.model.SwiftBuildDeletion
 import app.luxion.shogunai.ui.machine.MachineProject
 import app.luxion.shogunai.infrastructure.PmsetPowerSource
 import app.luxion.shogunai.ui.isMacOs
@@ -52,7 +53,7 @@ import app.luxion.shogunai.infrastructure.JsonUpdatePreferenceRepository
 import app.luxion.shogunai.ui.shell.ClaudeHooksState
 import app.luxion.shogunai.ui.shell.TourActions
 import app.luxion.shogunai.ui.shell.TourState
-import app.luxion.shogunai.domain.usecase.CommandLineToolState
+import app.luxion.shogunai.domain.model.CommandLineToolState
 import app.luxion.shogunai.domain.usecase.CreateTourUseCase
 import app.luxion.shogunai.domain.usecase.EndTourUseCase
 import app.luxion.shogunai.domain.usecase.TourLocation
@@ -94,6 +95,7 @@ import app.luxion.shogunai.infrastructure.ZellijTerminalLauncher
 import app.luxion.shogunai.domain.model.AgentLaunchConfig
 import app.luxion.shogunai.domain.model.WorktreeAgents
 import app.luxion.shogunai.ui.shell.AgentChoices
+import app.luxion.shogunai.ui.shell.AndroidCliPreferences
 import app.luxion.shogunai.ui.shell.ToolsPreferences
 import app.luxion.shogunai.domain.model.DaemonProcess
 import app.luxion.shogunai.domain.model.DaemonStopReport
@@ -101,7 +103,6 @@ import app.luxion.shogunai.domain.model.DerivedDataDeletion
 import app.luxion.shogunai.domain.model.DerivedDataFolder
 import app.luxion.shogunai.domain.model.DerivedDataListing
 import app.luxion.shogunai.domain.model.EmulatorState
-import app.luxion.shogunai.domain.model.GradleProvider
 import app.luxion.shogunai.domain.model.HeadlessAppProcess
 import app.luxion.shogunai.domain.model.HeadlessAppStop
 import app.luxion.shogunai.domain.model.HerdrOpening
@@ -116,17 +117,12 @@ import app.luxion.shogunai.domain.model.WorktreeEmulator
 import app.luxion.shogunai.domain.model.ReleaseRecord
 import app.luxion.shogunai.domain.model.WorktreeError
 import app.luxion.shogunai.domain.model.WorktreeSimulator
-import app.luxion.shogunai.domain.model.XcodeProvider
 import app.luxion.shogunai.domain.usecase.CleanUpWorktreesUseCase
 import app.luxion.shogunai.domain.usecase.ListLocalFileCandidatesUseCase
 import app.luxion.shogunai.domain.model.ComposeDownReport
-import app.luxion.shogunai.domain.model.DockerComposeProvider
-import app.luxion.shogunai.domain.model.MavenDaemon
 import app.luxion.shogunai.domain.model.MavenDaemonProcess
 import app.luxion.shogunai.domain.model.MavenDaemonStopReport
-import app.luxion.shogunai.domain.model.MavenProvider
 import app.luxion.shogunai.domain.model.WorktreeComposeProject
-import app.luxion.shogunai.domain.model.ComposeAction
 import app.luxion.shogunai.domain.model.ComposeLeftoversReport
 import app.luxion.shogunai.domain.model.ComposeResource
 import app.luxion.shogunai.domain.model.WorktreeComposeState
@@ -142,16 +138,15 @@ import app.luxion.shogunai.domain.model.OrcaOpening
 import app.luxion.shogunai.domain.usecase.CopyWorktreeLaunchCommandUseCase
 import app.luxion.shogunai.domain.usecase.CreateWorktreeFromBranchUseCase
 import app.luxion.shogunai.domain.usecase.CreateWorktreeUseCase
-import app.luxion.shogunai.domain.usecase.DeleteOrphanedDerivedDataUseCase
 import app.luxion.shogunai.domain.io.DiagnosticsLog
 import app.luxion.shogunai.domain.usecase.DerivedDataMeasure
+import app.luxion.shogunai.domain.usecase.AndroidSkillFolders
 import app.luxion.shogunai.domain.usecase.CheckInstallationUseCase
 import app.luxion.shogunai.domain.usecase.CheckMultireposUseCase
 import app.luxion.shogunai.domain.usecase.CheckProviderToolsUseCase
 import app.luxion.shogunai.ui.shell.InstallationCheckState
 import app.luxion.shogunai.domain.usecase.DiagnosticReport
 import app.luxion.shogunai.domain.usecase.Redactor
-import app.luxion.shogunai.domain.usecase.ListDerivedDataUseCase
 import app.luxion.shogunai.domain.usecase.ListGradleDaemonsUseCase
 import app.luxion.shogunai.domain.usecase.FetchRemoteUseCase
 import app.luxion.shogunai.domain.usecase.ListBranchesUseCase
@@ -177,7 +172,6 @@ import app.luxion.shogunai.domain.usecase.WorktreeEnvironmentCache
 import app.luxion.shogunai.domain.usecase.ResolveRefreshCadenceUseCase
 import app.luxion.shogunai.domain.io.PowerSource
 import app.luxion.shogunai.domain.model.RefreshCadence
-import app.luxion.shogunai.domain.usecase.StopGradleDaemonsUseCase
 import app.luxion.shogunai.infrastructure.AwtClipboardWriter
 import app.luxion.shogunai.infrastructure.FileKmpTestWiring
 import app.luxion.shogunai.domain.usecase.HerdrPluginHealth
@@ -191,6 +185,7 @@ import app.luxion.shogunai.infrastructure.ShogunFiles
 import app.luxion.shogunai.infrastructure.SystemHostEnvironment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import app.luxion.shogunai.infrastructure.desktopAgentNotifications
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
@@ -316,6 +311,7 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
     val tools = ToolsPreferences(
         JsonToolPreferenceRepository(settingsFile),
         LocalToolDetector(shellCommandExecutor, hostEnvironment.os, hostEnvironment.home, locator, editorResolver = editorResolver, isRunnerInstalled = ::isRunnerInstalled),
+        AndroidCliPreferences(ports.androidCli, ports.androidCliPreferences),
     )
     private val terminalLaunchers = listOf(
         MacTerminalLauncher(TerminalId.TERMINAL, shellCommandExecutor),
@@ -383,8 +379,9 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
             projects = projectRepository,
             fileManager = fileManager,
             provisioningSource = repositoryProvisioningSource,
-            providerTools = CheckProviderToolsUseCase(shellCommandExecutor, locator::find, fileManager, androidSdk, appleSimulators, hostEnvironment::variable, hostEnvironment.os, hostEnvironment.home),
+            providerTools = CheckProviderToolsUseCase(shellCommandExecutor, locator::find, fileManager, androidSdk, ports.androidCli, appleSimulators, hostEnvironment::variable, hostEnvironment.os, hostEnvironment.home),
             multirepos = CheckMultireposUseCase(multirepoSource, resolveMultirepo, engine.detectGroups, projectRepository),
+            androidSkillFolders = AndroidSkillFolders(fileManager, hostEnvironment.home, hostEnvironment.variable("CLAUDE_CONFIG_DIR"))::installed,
         )
     }
     val installationCheck = InstallationCheckState { withContext(Dispatchers.IO) { checkInstallation() } }
@@ -432,17 +429,17 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
     private val headlessAppWindows = ports.appWindows
     private val stopHeadlessApp = engine.stopHeadlessApp
     private val readHeadlessApp = engine.readHeadlessApp
-    private val releaseDesktopTurn = engine.releaseDesktopTurn
-    private val readDesktopTurn = engine.readDesktopTurn
     val desktopTurn = DesktopTurnWatch(
-        read = { withContext(Dispatchers.IO) { readDesktopTurn() } },
-        forceRelease = { withContext(Dispatchers.IO) { releaseDesktopTurn.force() } },
+        read = { withContext(Dispatchers.IO) { engine.readDesktopTurn() } },
+        forceRelease = { withContext(Dispatchers.IO) { engine.releaseDesktopTurn.force() } },
     )
+    val agentNotifications = desktopAgentNotifications(hostEnvironment, files, shellCommandExecutor, settingsFile, languagePreferenceRepository::load)
     private val physicalDeviceLedger = engine.physicalDeviceLedger
     private val readPhysicalDevices = engine.readPhysicalDevices
     private val releasePhysicalDevice = engine.releasePhysicalDevice
     private val managePhysicalDevices = engine.managePhysicalDevices
     var declaresMobileProviders: () -> Boolean = { false }
+    val simulatorStorage = simulatorStorageActions(engine)
     val physicalDevices = PhysicalDevicesWatch(
         read = { withContext(Dispatchers.IO) { readPhysicalDevices() } },
         actions = PhysicalDeviceActions(
@@ -486,7 +483,7 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
 
 
     val machineUseCases = MachineUseCases(
-        listDaemons = { runCatching { gradleDaemonSource.list() } },
+        listDaemons = { paths -> ListGradleDaemonsUseCase(gradleDaemonSource, fileManager, ports.agentSessions)(null) { paths }.map { daemons -> daemons.map { it.process } } },
         listMavenDaemons = { runCatching { ports.mavenDaemons.list() } },
         stopMavenDaemons = { pids -> engine.stopMavenDaemons(pids) },
         listComposeProjects = { config, worktrees, root -> engine.listComposeProjects(config.baseRepositoryPath, worktrees, root) },
@@ -496,7 +493,10 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
         },
         takeDownComposeProjects = { names -> engine.takeDownComposeProjects(names) },
         stopDaemons = { pids -> engine.stopGradleDaemons(pids) },
-        listDerivedData = { engine.listDerivedDataFolders(emptyList(), includeCompilationCache = false, measure = DerivedDataMeasure.NONE) },
+        listDerivedData = { declaring ->
+            val worktrees = agentSearches(declaring).flatMap { it.worktrees }
+            engine.listDerivedDataFolders(worktrees, false, DerivedDataMeasure.NONE, worktrees)
+        },
         measureDerivedData = { folders, remeasure -> engine.measureDerivedData(folders, remeasure) },
         measureCompilationCache = { runCatching { derivedDataSource.compilationCacheBytes() } },
         measurePackageCaches = { runCatching { packageCacheSource.sizes() } },
@@ -520,22 +520,27 @@ class AppContainer(private val hostEnvironment: HostEnvironment = SystemHostEnvi
         deleteSimulators = { udids -> deleteSimulators(udids) },
         trimDerivedData = { quotaBytes, declaring, listing ->
             runCatching {
-                val searches = declaring.map { machineProject ->
-                    AgentSearch(
-                        machineProject.project.config.agents.map { it.agentCommand },
-                        machineProject.worktrees.orEmpty().filterNot { it.isPrunable },
-                    )
-                }
-                val worktrees = searches.flatMap { it.worktrees }
-                val agents = detectRunningAgents(searches).getOrNull().orEmpty()
-                val active = agents.filterValues { running -> running.any { it.state == AgentState.WORKING || it.state == AgentState.BLOCKED } }.keys
-                engine.trimDerivedData(quotaBytes, worktrees, active, measured = listing).getOrThrow()
+                val searches = agentSearches(declaring)
+                engine.trimDerivedData(quotaBytes, searches.flatMap { it.worktrees }, activeWorktrees(searches), measured = listing).getOrThrow()
             }
+        },
+        deleteUnusedSwiftBuilds = { declaring ->
+            val searches = agentSearches(declaring)
+            engine.deleteUnusedSwiftBuilds(searches.flatMap { it.worktrees }, activeWorktrees(searches))
         },
         resolveDerivedDataQuota = { settings, usage -> engine.resolveDerivedDataQuota(settings, usage) },
     )
 
     val pathExists: (String) -> Boolean = fileManager::exists
+
+    private fun agentSearches(declaring: List<MachineProject>): List<AgentSearch> = declaring.map { machineProject ->
+        AgentSearch(machineProject.project.config.agents.map { it.agentCommand }, machineProject.worktrees.orEmpty().filterNot { it.isPrunable })
+    }
+
+    private suspend fun activeWorktrees(searches: List<AgentSearch>): Set<String> {
+        val agents = detectRunningAgents(searches).getOrNull().orEmpty()
+        return agents.filterValues { running -> running.any { it.keepsWorktreeInUse } }.keys
+    }
 
     val repositoryApproval = DialogRepositoryApproval()
 
@@ -880,9 +885,9 @@ class ReleaseResourcesUseCases(
 }
 
 class MachineUseCases(
-    val listDaemons: suspend () -> Result<List<DaemonProcess>>,
+    val listDaemons: suspend (worktreePaths: List<String>) -> Result<List<DaemonProcess>>,
     val stopDaemons: suspend (List<Long>?) -> Result<DaemonStopReport>,
-    val listDerivedData: suspend () -> Result<DerivedDataListing>,
+    val listDerivedData: suspend (List<MachineProject>) -> Result<DerivedDataListing>,
     val measureDerivedData: (List<DerivedDataFolder>, Boolean) -> Flow<MeasuredSize>,
     val measureCompilationCache: suspend () -> Result<Long?>,
     val deleteOrphanedDerivedData: suspend () -> Result<DerivedDataDeletion>,
@@ -899,6 +904,7 @@ class MachineUseCases(
     val stopSimulator: suspend (ProjectConfig, String) -> Result<WorktreeSimulator?>,
     val readSimulatorOrphans: suspend (ProjectConfig) -> Result<List<SimulatorDevice>>,
     val deleteSimulators: suspend (List<String>) -> Result<List<String>>,
+    val deleteUnusedSwiftBuilds: suspend (List<MachineProject>) -> Result<SwiftBuildDeletion> = { Result.success(SwiftBuildDeletion()) },
     val trimDerivedData: suspend (Long, List<MachineProject>, DerivedDataListing) -> Result<DerivedDataTrim> =
         { quotaBytes, _, _ -> Result.success(DerivedDataTrim(quotaBytes, 0L, 0L)) },
     val resolveDerivedDataQuota: suspend (ResourceSettings, Long) -> DerivedDataQuota =
@@ -1038,38 +1044,3 @@ data class HeadlessAppUseCases(
         )
     }
 }
-
-data class GradleUseCases(
-    val provider: suspend () -> GradleProvider?,
-    val listDaemons: ListGradleDaemonsUseCase,
-    val stopDaemons: StopGradleDaemonsUseCase,
-    val isBuildCacheEnabled: suspend () -> Boolean,
-)
-
-data class MavenUseCases(
-    val provider: suspend () -> MavenProvider?,
-    val listDaemons: suspend (List<Worktree>) -> Result<List<MavenDaemon>> = { Result.success(emptyList()) },
-    val stopDaemons: suspend (List<Long>) -> Result<MavenDaemonStopReport> = { Result.success(MavenDaemonStopReport()) },
-) {
-    companion object {
-        val NONE = MavenUseCases(provider = { null })
-    }
-}
-
-data class ComposeUseCases(
-    val provider: suspend () -> DockerComposeProvider?,
-    val readStates: suspend (List<Worktree>) -> Result<Map<String, WorktreeComposeState>> = { Result.success(emptyMap()) },
-    val run: suspend (String, ComposeAction) -> Result<String> = { _, _ -> Result.failure(WorktreeError.DockerUnavailable(null)) },
-    val down: suspend (String) -> Result<Unit> = { Result.success(Unit) },
-) {
-    companion object {
-        val NONE = ComposeUseCases(provider = { null })
-    }
-}
-
-data class XcodeUseCases(
-    val provider: suspend () -> XcodeProvider?,
-    val supported: suspend () -> Boolean,
-    val list: ListDerivedDataUseCase,
-    val deleteOrphans: DeleteOrphanedDerivedDataUseCase,
-)

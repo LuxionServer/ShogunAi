@@ -93,6 +93,15 @@ class StringsTest {
     }
 
     @Test
+    fun `a full pool names an unresponsive holder in both languages`() {
+        val hung = listOf(poolHolders.first().copy(state = PoolHolderState.UNRESPONSIVE))
+        val error = WorktreeError.ResourcePoolFull(ResourceKind.EMULATOR, 1, hung)
+
+        assertTrue(EnglishStrings.describe(error).summary.contains("api · TASK-1 (unresponsive)"))
+        assertTrue(SpanishStrings.describe(error).summary.contains("api · TASK-1 (no responde)"))
+    }
+
+    @Test
     fun `a full pool says how many worktrees wait and a timed-out wait names the holders`() {
         val full = WorktreeError.ResourcePoolFull(ResourceKind.EMULATOR, 2, poolHolders, waiting = 2)
 
@@ -224,6 +233,8 @@ class StringsTest {
         WorktreeError.NoAvdAvailable,
         WorktreeError.EmulatorBootTimeout("emulator-5556", 180),
         WorktreeError.EmulatorExitedEarly("emulator-5556", "PANIC: Broken AVD system path"),
+        WorktreeError.EmulatorUnresponsive("emulator-5556", 180),
+        WorktreeError.EmulatorDidNotExit("emulator-5556", 5556),
         WorktreeError.AndroidToolFailed(listOf("adb", "devices"), 1, "adb: device offline"),
         WorktreeError.NoIosRuntime,
         WorktreeError.SimulatorBootTimeout("ShogunAi · main-repo · TASK-123", 120),
@@ -239,6 +250,7 @@ class StringsTest {
         WorktreeError.HerdrNotInstalled,
         WorktreeError.HerdrCommandFailed(listOf("herdr", "pane", "list"), "no herdr server is running"),
         WorktreeError.HerdrAgentNotStarted("w1:p2", "headroom wrap claude"),
+        WorktreeError.HerdrAgentNotStarted("w1:p2", "claude", "~/projects/TASK-123"),
         WorktreeError.OrcaNotInstalled,
         WorktreeError.OrcaNotStarted,
         WorktreeError.OrcaCommandFailed(listOf("orca", "repo", "list", "--json"), "runtime_unavailable"),
@@ -365,6 +377,8 @@ class StringsTest {
             WorktreeError.BranchAlreadyCheckedOut("feature/TASK-123", "~/projects/TASK-123") to "~/projects/TASK-123",
             WorktreeError.NoEmulatorPort(5554, 5584) to "5584",
             WorktreeError.EmulatorBootTimeout("emulator-5556", 180) to "emulator-5556",
+            WorktreeError.EmulatorUnresponsive("emulator-5560", 180) to "emulator-5560",
+            WorktreeError.EmulatorDidNotExit("emulator-5560", 5560) to "5560",
             WorktreeError.EnvironmentFileTracked(".env") to ".env",
             WorktreeError.WorktreeLocked("~/projects/TASK-123", "orca-create-preparation:v1", emptyList(), 128, "") to "orca-create-preparation:v1",
         )
@@ -433,6 +447,18 @@ class StringsTest {
         allStrings.forEach { strings ->
             val output = strings.describe(error).details?.output.orEmpty()
             assertTrue(output.contains("w1:p2") && output.contains("headroom wrap claude"), output)
+        }
+    }
+
+    @Test
+    fun `an agent whose Herdr shell lost its folder suggests changing into it`() {
+        val error = WorktreeError.HerdrAgentNotStarted("w1:p2", "claude", "~/projects/TASK-123")
+
+        allStrings.forEach { strings ->
+            val description = strings.describe(error)
+            assertTrue(description.summary.contains("Herdr"), description.summary)
+            assertTrue(description.nextStep.contains("cd '~/projects/TASK-123'"), description.nextStep)
+            assertTrue(description.details?.output.orEmpty().contains("lost folder: ~/projects/TASK-123"))
         }
     }
 

@@ -586,3 +586,48 @@ A failed post-creation command SHALL be reported with the command, its exit code
 #### Scenario: Program not installed
 - **WHEN** an approved post-creation command names a program that isn't installed
 - **THEN** creation fails with an error naming the command, and the worktree is kept
+
+### Requirement: Declare the Node provider
+The system SHALL read `providers.node` in `.shogunai.json` as an object with no options; unknown options inside it SHALL be ignored and kept when the file is written. A non-object value SHALL make the file invalid.
+
+#### Scenario: Provider declared
+- **WHEN** `.shogunai.json` contains `{ "providers": { "node": {} } }`
+- **THEN** the repository declares the Node provider
+
+#### Scenario: Invalid declaration
+- **WHEN** `providers.node` is `true`
+- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+
+### Requirement: Declare files whose overlaps are expected
+`.shogunai.json` MAY declare `overlap.ignore`, a list of Git glob pathspecs relative to the repository root naming files that several worktrees are expected to change at once, such as a roadmap every change edits line by line. An `overlap` field that isn't an object, or an `ignore` that isn't a list of strings, SHALL make the file invalid with an error naming it, like any other wrong field. Writing `.shogunai.json` from the settings SHALL keep the field unchanged.
+
+#### Scenario: Declared patterns
+- **WHEN** `.shogunai.json` contains `{ "overlap": { "ignore": ["docs/roadmap*.md", "openspec/specs/**"] } }`
+- **THEN** the repository's expected overlaps are `docs/roadmap*.md` and `openspec/specs/**`
+
+#### Scenario: Not declared
+- **WHEN** `.shogunai.json` has no `overlap` field, or the repository has no `.shogunai.json`
+- **THEN** the repository declares no expected overlaps
+
+#### Scenario: Wrong type
+- **WHEN** `.shogunai.json` has `"overlap": { "ignore": "docs/roadmap.md" }`
+- **THEN** reading the file fails with an error that names `.shogunai.json` and says `overlap.ignore` must be a list of strings
+
+#### Scenario: Kept when the settings write the file
+- **WHEN** the user turns on Gradle in the settings of a repository whose `.shogunai.json` declares `overlap.ignore`, and saves
+- **THEN** `overlap.ignore` is unchanged
+
+### Requirement: Declare the Python provider
+The system SHALL read `providers.python` in `.shogunai.json` as an object with no options; unknown options inside it SHALL be ignored and kept when the file is written. A non-object value SHALL make the file invalid.
+
+#### Scenario: Provider declared
+- **WHEN** `.shogunai.json` contains `{ "providers": { "python": {} } }`
+- **THEN** the repository declares the Python provider
+
+#### Scenario: Invalid declaration
+- **WHEN** `providers.python` is `true`
+- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+
+#### Scenario: Unknown option kept
+- **WHEN** `providers.python` is `{ "future": 1 }` and the user saves another provider's change
+- **THEN** `providers.python` still contains `"future": 1`

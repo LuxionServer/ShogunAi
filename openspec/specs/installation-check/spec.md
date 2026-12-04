@@ -128,7 +128,7 @@ The desktop app's "Check Installation…" SHALL open a window that runs the chec
 - **THEN** the hooks check passes in the window
 
 ### Requirement: Check the tools of each project's providers
-For each registered project whose base folder exists, the check SHALL read the providers its repository declares and report one check per tool they need: the Android SDK and an AVD for `emulator`, the simulators and an iOS runtime for `ios-simulator`, Xcode for `xcode` and `pod` when it declares CocoaPods, and `flutter` (or `fvm`) for `flutter`. The tools of `gradle`, `maven` and `docker-compose` are checked as their own requirements say.
+For each registered project whose base folder exists, the check SHALL read the providers its repository declares and report one check per tool they need: the Android SDK and an AVD for `emulator`, simulators and an iOS runtime for `ios-simulator`, Xcode for `xcode` and `pod` when it declares CocoaPods, `flutter` (or `fvm`) for `flutter`, and `node` and its lockfile's package manager for `node`. The tools of `gradle`, `maven` and `docker-compose` follow their own requirements.
 
 #### Scenario: Tools found
 - **WHEN** a project declares `docker-compose`, `docker compose version` runs and `docker info` succeeds
@@ -145,6 +145,10 @@ For each registered project whose base folder exists, the check SHALL read the p
 #### Scenario: Tool missing, no runtime check
 - **WHEN** a project declares `maven` and neither `mvnw` nor `mvn` is found
 - **THEN** the Maven check warns and no Java check is reported for Maven
+
+#### Scenario: Node project
+- **WHEN** a project declares `node` and its main folder has `package-lock.json`
+- **THEN** checks for `node` and `npm` are reported for it
 
 #### Scenario: Plain Gradle build
 - **WHEN** a project declares `gradle`, its wrapper is found, and its repository has no daemon JVM criteria, no `org.gradle.java.home`, no toolchain and no Android Gradle Plugin
@@ -190,11 +194,11 @@ For each multirepo ShogunAi knows, the check SHALL report one check that passes,
 
 #### Scenario: Invalid declaration
 - **WHEN** a multirepo's `.shogunai-multirepo.json` isn't valid
-- **THEN** its check fails, naming the file and the problem, with the fix to correct it
+- **THEN** its check fails, naming the file and the problem, with the fix to correct it or, in `shogun doctor`, to forget the multirepo with `shogun multirepo trust <folder> --revoke`
 
 #### Scenario: Declaration gone
 - **WHEN** a known multirepo's folder no longer has `.shogunai-multirepo.json`
-- **THEN** its check warns that ShogunAi will forget it, with the fix to restore the folder or ignore the warning
+- **THEN** its check warns that the declaration is gone, with the fix to restore the folder or, in `shogun doctor`, to forget the multirepo with `shogun multirepo trust <folder> --revoke`
 
 #### Scenario: Not trusted
 - **WHEN** a multirepo's declaration changed since it was trusted on this machine
@@ -447,3 +451,26 @@ When the version catalog (`gradle/libs.versions.toml`) or a build script uses th
 #### Scenario: No Android Gradle Plugin
 - **WHEN** no build script nor the version catalog uses the Android Gradle Plugin
 - **THEN** no Android Gradle Plugin check is reported
+
+### Requirement: Find the project's Gradle build
+The Gradle checks of a project that declares `gradle` SHALL read its Gradle build: the repository's root when it has `gradlew`, `settings.gradle` or `settings.gradle.kts`, else the first direct subfolder in name order with a settings script, skipping hidden folders, `build`, `node_modules` and `Pods`. Its wrapper, wrapper version, `gradle.properties`, daemon JVM criteria, build scripts and version catalog SHALL be read from that folder. With no build anywhere, the root SHALL be read.
+
+#### Scenario: Gradle build in android/
+- **WHEN** a Flutter repository declares `gradle`, its root has no `gradlew` or settings script, and `android/` has `settings.gradle.kts`, `gradlew` and a wrapper for Gradle 8.10.2
+- **THEN** the Gradle check passes, naming `android/gradlew` and Gradle 8.10.2, and is followed by the Java check for Gradle
+
+#### Scenario: Java settings of the nested build
+- **WHEN** a repository's Gradle build is in `android/`, whose `gradle/gradle-daemon-jvm.properties` asks for Java 21 and whose `gradle/libs.versions.toml` uses Android Gradle Plugin 8.7.0
+- **THEN** the check of the daemon's Java judges Java 21 from that criteria file and the Android Gradle Plugin check names 8.7.0
+
+#### Scenario: Root build wins
+- **WHEN** a repository's root has `settings.gradle.kts` and a subfolder also has one
+- **THEN** the Gradle checks read the root
+
+#### Scenario: First nested build in name order
+- **WHEN** a repository's root isn't a Gradle build and both `android/` and `server/` have a settings script
+- **THEN** the Gradle checks read `android/`
+
+#### Scenario: No Gradle build
+- **WHEN** a project declares `gradle`, no folder has a Gradle build and `gradle` isn't on the `PATH`
+- **THEN** the Gradle check warns, naming the root's `gradlew` as the place searched

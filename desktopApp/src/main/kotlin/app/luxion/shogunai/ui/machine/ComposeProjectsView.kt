@@ -34,40 +34,40 @@ import app.luxion.shogunai.ui.i18n.LocalStrings
 fun ComposeProjectsView(machine: MachineResources, onOpenWorktree: (String, String) -> Unit) {
     val strings = LocalStrings.current
     MachineViewFrame(strings.composeProjectsTitle) {
-        when (val state = machine.composeProjectList) {
-            MachineLoad.Loading -> InlineProgress()
-            MachineLoad.Unavailable -> ErrorState(
-                message = strings.composeDockerUnavailableMessage,
-                action = StateAction(strings.tryAgain, machine::retryComposeProjects),
-                technicalDetails = machine.composeUnavailableReason,
-            )
-            is MachineLoad.Loaded -> {
-                val projects = state.value
-                if (projects.isEmpty()) {
-                    MachineSecondaryText(strings.noComposeProjects)
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        MachineDataText(strings.composeProjectsSummary(projects.size), Modifier.weight(1f))
-                        if (machine.isTakingDownCompose) InlineProgress(modifier = Modifier.padding(end = Spacing.sm))
-                        val takeDownBlock = composeTakeDownBlock(machine.removedComposeProjectNames.size, machine.isTakingDownCompose, strings)
-                        ListActionReason(takeDownBlock, "compose-take-down-reason") { enabled ->
-                            SecondaryButton(onClick = machine::takeDownRemovedComposeProjects, enabled = enabled) {
-                                Text(strings.takeDownRemovedComposeProjects)
-                            }
+        MachineLoadContent(
+            machine.composeProjectList,
+            unavailable = {
+                ErrorState(
+                    message = strings.composeDockerUnavailableMessage,
+                    action = StateAction(strings.tryAgain, machine::retryComposeProjects),
+                    technicalDetails = machine.composeUnavailableReason,
+                )
+            },
+        ) { projects ->
+            if (projects.isEmpty()) {
+                MachineSecondaryText(strings.noComposeProjects)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MachineDataText(strings.composeProjectsSummary(projects.size), Modifier.weight(1f))
+                    if (machine.isTakingDownCompose) InlineProgress(modifier = Modifier.padding(end = Spacing.sm))
+                    val takeDownBlock = composeTakeDownBlock(machine.removedComposeProjectNames.size, machine.isTakingDownCompose, strings)
+                    ListActionReason(takeDownBlock, "compose-take-down-reason") { enabled ->
+                        SecondaryButton(onClick = machine::takeDownRemovedComposeProjects, enabled = enabled) {
+                            Text(strings.takeDownRemovedComposeProjects)
                         }
                     }
-                    projects.forEach { project ->
-                        HorizontalDivider()
-                        MachineRow(
-                            machineCell(MachineMainColumn) { MachineDataText(project.entry.project.name) },
-                            machineCell(ComposeKindColumn) { MachineStateText(project.entry.project.status) },
-                            machineCell(MachineOwnerColumn) { ComposeOwnerCell(machine, project, onOpenWorktree) },
-                        )
-                    }
-                    MachineSecondaryText(strings.composeVolumesKept)
                 }
-                ComposeLeftovers(machine)
+                projects.forEach { project ->
+                    HorizontalDivider()
+                    MachineRow(
+                        machineCell(MachineMainColumn) { MachineDataText(project.entry.project.name) },
+                        machineCell(ComposeKindColumn) { MachineStateText(project.entry.project.status) },
+                        machineCell(MachineOwnerColumn) { ComposeOwnerCell(machine, project, onOpenWorktree) },
+                    )
+                }
+                MachineSecondaryText(strings.composeVolumesKept)
             }
+            ComposeLeftovers(machine)
         }
         machine.composeDownReport?.let { report -> ComposeDownMessage(report, machine::dismissComposeDownReport) }
         machine.composeLeftoversReport?.let { report -> ComposeLeftoversMessage(report, machine::dismissComposeLeftoversReport) }

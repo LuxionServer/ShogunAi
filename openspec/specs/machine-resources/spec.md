@@ -458,3 +458,80 @@ The Devices view SHALL offer, for each device, "Release" when held, after a conf
 #### Scenario: Forget only when disconnected
 - **WHEN** the Pixel 8 is connected
 - **THEN** the view offers no "Forget" for it
+
+### Requirement: Swift build folders in the DerivedData view
+On macOS, the DerivedData view SHALL list the `.build` folders of the worktrees of saved projects that declare the Xcode provider, each as a row of its project and worktree marked as `.build`, with its size, packages size and last access, counted in the total, the usage and the quota. When there are any, the view SHALL show their total and a "Delete unused .build" action that asks for confirmation and deletes the folders whose worktree is not in use.
+
+#### Scenario: Package worktree shown
+- **WHEN** a worktree `task-123` of a saved Swift package project has a 4 GB `.build` folder
+- **THEN** the view shows a `.build` row for `task-123` with 4 GB, and the total includes it
+
+#### Scenario: Delete unused builds
+- **WHEN** two `.build` folders take 5 GB, one worktree's agent is working and the user confirms "Delete unused .build"
+- **THEN** only the other worktree's folder is deleted, the view reports the space freed and refreshes
+
+#### Scenario: No builds
+- **WHEN** no saved project's worktree has a `.build` folder
+- **THEN** the view shows neither a `.build` total nor the "Delete unused .build" action
+
+### Requirement: Quota releases unused worktree folders in the desktop app
+When the desktop app applies the DerivedData quota, the DerivedData folders and `.build` folders of the worktrees of saved projects that declare the Xcode provider SHALL be releasable when their worktree is not in use, not only the orphaned folders.
+
+#### Scenario: Unused worktree folder released
+- **WHEN** the quota is exceeded, there are no orphans and a worktree of a saved project has an unused DerivedData folder
+- **THEN** the app releases that folder and reports it
+
+### Requirement: Build that holds a busy daemon
+The Gradle daemons view SHALL show, under the row of each daemon that has a holding build, a line with the tasks its client asked for, how long ago the build started and the agent session that launched it, as identified by the Gradle provider for `shogun gradle`. It SHALL leave out the start and the session when they aren't known, and SHALL say that the daemon is running a build when the tasks aren't known. Daemons without a holding build SHALL show no such line.
+
+#### Scenario: Build launched by an agent session
+- **WHEN** a busy daemon runs `:app:assembleDebug`, started three minutes ago by a client that descends from the Claude session `1a2b3c4d-0000` of a saved worktree
+- **THEN** under its row the view reads that it is building `:app:assembleDebug`, started 3 minutes ago, in the agent session `claude 1a2b3c4d`
+
+#### Scenario: Client not traceable to a session
+- **WHEN** a busy daemon runs `test`, started a minute ago from a terminal that isn't an agent session
+- **THEN** the line names the task `test` and when it started, and no session
+
+#### Scenario: Client not found
+- **WHEN** a busy daemon's build started two minutes ago but its client can't be found
+- **THEN** the line says it is running a build, started 2 minutes ago
+
+#### Scenario: Idle daemon
+- **WHEN** a daemon is idle
+- **THEN** no build line is shown under its row
+
+### Requirement: Simulator storage in the iOS simulators view
+On macOS, the iOS simulators view SHALL show a storage section with the simulator runtimes (version, size, last use, users or the reason they can't be deleted), the unavailable devices with their count and size, and the dyld caches with their size and stale folders, following the `simulator-storage` rules. It SHALL be read in the background, like the other machine resources.
+
+#### Scenario: Runtimes listed
+- **WHEN** the user opens the iOS simulators view and iOS 26.5 and iOS 27.0 are installed
+- **THEN** the storage section lists both with their size, last use and users, and the total
+
+#### Scenario: Stale dyld cache
+- **WHEN** the dyld caches have a folder of a previous macOS build
+- **THEN** the section marks it as stale and offers to copy the command that removes it
+
+### Requirement: Delete a runtime from the iOS simulators view
+Each runtime row SHALL offer a Delete action, disabled with its reason when the runtime can't be deleted. Activating it SHALL ask for confirmation naming the runtime and its size, and after deleting SHALL report the space freed, offer to delete the unavailable devices, and refresh the view.
+
+#### Scenario: Delete an unused runtime
+- **WHEN** the user activates Delete on iOS 18.5, which has no users, and confirms
+- **THEN** it is deleted, the view reports the space freed and offers to delete the unavailable devices
+
+#### Scenario: Runtime in use
+- **WHEN** a worktree's simulator runs on iOS 26.5
+- **THEN** its Delete action is disabled and says which worktree uses it
+
+### Requirement: Delete unavailable devices from the iOS simulators view
+The storage section SHALL offer a "Delete unavailable devices" action, disabled when there are none, that asks for confirmation with their count and size and reports the space freed.
+
+#### Scenario: Delete unavailable devices
+- **WHEN** four devices are unavailable and the user confirms
+- **THEN** they are deleted and the view reports the space freed
+
+### Requirement: iOS simulators view for Xcode projects
+On macOS, the Machine section SHALL offer the iOS simulators view when a saved project declares the iOS simulator provider or the Xcode provider. When only the Xcode provider is declared, the view SHALL show the storage section without the worktree simulators.
+
+#### Scenario: Only Xcode declared
+- **WHEN** the only saved project declares the Xcode provider and not the iOS simulator provider
+- **THEN** Machine offers the iOS simulators view, which shows the simulator storage alone

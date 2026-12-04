@@ -21,6 +21,16 @@ class ReadAgentActivityUseCaseTest {
         store.write(worktree, AgentSessionRecord(id, "claude", state, updatedAt, transcript, pid))
 
     @Test
+    fun `one session's state is its effective state while it lives`() {
+        val live = AgentSessionRecord("a", "claude", AgentState.DONE, now - 60_000, "/t", pid = 10)
+        transcripts = mapOf("/t" to now)
+
+        assertEquals(AgentState.WORKING, activity().stateOf(live))
+        assertEquals(AgentState.BLOCKED, activity().stateOf(live.copy(state = AgentState.BLOCKED, transcriptPath = null)))
+        assertNull(activity().stateOf(live.copy(pid = 99)))
+    }
+
+    @Test
     fun `no sessions means no agent`() {
         assertNull(activity()(worktree))
     }
@@ -85,5 +95,14 @@ class ReadAgentActivityUseCaseTest {
         session("s1", AgentState.DONE, transcript = "/transcripts/s1.jsonl")
 
         assertEquals(AgentState.DONE, activity()(worktree))
+    }
+
+    @Test
+    fun `a stored background marker reads as done, and as working once the transcript moves on`() {
+        val marked = AgentSessionRecord("a", "claude", AgentState.BACKGROUND, now - 60_000, "/t", pid = 10)
+
+        assertEquals(AgentState.DONE, activity().stateOf(marked))
+        transcripts = mapOf("/t" to now)
+        assertEquals(AgentState.WORKING, activity().stateOf(marked))
     }
 }

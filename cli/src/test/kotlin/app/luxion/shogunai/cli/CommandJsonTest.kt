@@ -2,6 +2,8 @@ package app.luxion.shogunai.cli
 
 import app.luxion.shogunai.domain.model.AgentSessionRef
 import app.luxion.shogunai.domain.model.AgentState
+import app.luxion.shogunai.domain.model.BackgroundShell
+import kotlinx.serialization.json.Json
 import app.luxion.shogunai.domain.model.AgentStateSource
 import app.luxion.shogunai.domain.model.AttributedDerivedData
 import app.luxion.shogunai.domain.model.DaemonKind
@@ -40,11 +42,11 @@ import app.luxion.shogunai.domain.usecase.GroupCreation
 import app.luxion.shogunai.domain.usecase.GroupRepositoryOutcome
 import app.luxion.shogunai.domain.usecase.GroupRepositoryResult
 import app.luxion.shogunai.domain.usecase.GroupState
-import app.luxion.shogunai.domain.usecase.GroupWorktree
+import app.luxion.shogunai.domain.model.GroupWorktree
 import app.luxion.shogunai.domain.usecase.GroupWorktreeState
 import app.luxion.shogunai.domain.usecase.MultirepoState
 import app.luxion.shogunai.domain.usecase.MultirepoWorktrees
-import app.luxion.shogunai.domain.usecase.WorktreeGroup
+import app.luxion.shogunai.domain.model.WorktreeGroup
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -92,6 +94,22 @@ class CommandJsonTest {
         assertEquals("working", fromHerdr.text("herdrState"))
         assertEquals("working", fromOrca.text("state"))
         assertEquals(null, fromOrca.text("herdrState"))
+    }
+
+    @Test
+    fun `an agent in background lists its commands and no Herdr state`() {
+        val agent = RunningAgent(
+            "claude",
+            state = AgentState.BACKGROUND,
+            stateSource = AgentStateSource.HERDR,
+            backgroundShells = listOf(BackgroundShell("./gradlew test"), BackgroundShell(null)),
+        )
+
+        val json = agentJson(agent)
+
+        assertEquals("background", json.text("state"))
+        assertEquals(null, json.text("herdrState"))
+        assertEquals(Json.parseToJsonElement("""["./gradlew test", null]"""), json.getValue("background"))
     }
 
     @Test

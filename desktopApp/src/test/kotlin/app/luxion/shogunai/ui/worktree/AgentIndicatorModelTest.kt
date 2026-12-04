@@ -2,6 +2,7 @@ package app.luxion.shogunai.ui.worktree
 
 import app.luxion.shogunai.domain.model.AgentState
 import app.luxion.shogunai.domain.model.AgentStateSource
+import app.luxion.shogunai.domain.model.BackgroundShell
 import app.luxion.shogunai.domain.model.RunnerId
 import app.luxion.shogunai.domain.model.RunningAgent
 import app.luxion.shogunai.ui.components.AgentPhase
@@ -26,6 +27,7 @@ class AgentIndicatorModelTest {
             AgentState.WORKING to "working",
             AgentState.DONE to "done",
             AgentState.IDLE to "idle",
+            AgentState.BACKGROUND to "in background",
             null to "running",
         )
         AgentStateSource.entries.forEach { source ->
@@ -40,7 +42,7 @@ class AgentIndicatorModelTest {
     @Test
     fun `phases carry their status colors`() {
         assertEquals(
-            listOf("WARNING", "SUCCESS", "INFO", "INFO", "NEUTRAL"),
+            listOf("WARNING", "SUCCESS", "INFO", "INFO", "INFO", "NEUTRAL"),
             AgentPhase.entries.map { it.status.name },
         )
     }
@@ -166,5 +168,42 @@ class AgentIndicatorModelTest {
         val model = agentIndicator(agents, null, now, SpanishStrings, clickToFocus = true)!!
 
         assertEquals("Claude · te necesita · en Herdr — clic para enfocar", model.tooltip.lines().first())
+    }
+
+    @Test
+    fun `an agent in background lists its commands and where its state comes from`() {
+        val long = "./gradlew " + "x".repeat(100)
+        val agents = listOf(
+            RunningAgent(
+                "claude",
+                AgentState.BACKGROUND,
+                stateSource = AgentStateSource.HERDR,
+                backgroundShells = listOf(BackgroundShell("./gradlew test"), BackgroundShell(null), BackgroundShell(long)),
+            ),
+            RunningAgent("codex", AgentState.IDLE),
+        )
+
+        val model = agentIndicator(agents, null, now, EnglishStrings)!!
+        val spanish = agentIndicator(agents, null, now, SpanishStrings)!!
+
+        assertEquals(AgentPhase.BACKGROUND, model.phase)
+        assertEquals("Claude · in background", model.label)
+        val lines = model.tooltip.lines()
+        assertEquals("./gradlew test", lines[1])
+        assertEquals(80, lines[2].length)
+        assertTrue(lines[2].endsWith("…"))
+        assertEquals("Codex · idle", lines[3])
+        assertEquals("State from Claude Code's background processes", lines[4])
+        assertEquals("Claude · en segundo plano", spanish.label)
+        assertTrue("Estado de los procesos en segundo plano de Claude Code" in spanish.tooltip)
+    }
+
+    @Test
+    fun `done is more urgent than in background, which is more urgent than running`() {
+        val done = agentIndicator(listOf(RunningAgent("claude", AgentState.BACKGROUND), RunningAgent("codex", AgentState.DONE)), null, now, EnglishStrings)!!
+        val background = agentIndicator(listOf(RunningAgent("codex"), RunningAgent("claude", AgentState.BACKGROUND)), null, now, EnglishStrings)!!
+
+        assertEquals("Codex · done", done.label)
+        assertEquals("Claude · in background", background.label)
     }
 }

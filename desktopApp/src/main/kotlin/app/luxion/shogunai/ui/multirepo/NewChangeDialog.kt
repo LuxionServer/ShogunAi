@@ -38,6 +38,7 @@ import app.luxion.shogunai.ui.i18n.describe
 import app.luxion.shogunai.ui.theme.ShogunTheme
 import app.luxion.shogunai.ui.worktree.DialogRepositoryApproval
 import app.luxion.shogunai.ui.worktree.RepositoryApprovalStep
+import app.luxion.shogunai.ui.worktree.podsNotice
 
 @Composable
 fun NewChangeDialog(
@@ -146,8 +147,8 @@ fun NewChangeDialog(
     }
 }
 
-private fun GroupRepositoryResult.label(strings: Strings): String = when (outcome) {
-    GroupRepositoryOutcome.CREATED -> strings.groupRepositoryCreated
+internal fun GroupRepositoryResult.label(strings: Strings): String = when (outcome) {
+    GroupRepositoryOutcome.CREATED -> listOfNotNull(strings.groupRepositoryCreated, strings.podsNotice(pods)).joinToString(" · ")
     GroupRepositoryOutcome.EXISTING -> strings.groupRepositoryExisting
     GroupRepositoryOutcome.FAILED -> strings.groupRepositoryFailed(error?.let { strings.describe(it).summary }.orEmpty())
     GroupRepositoryOutcome.SKIPPED -> strings.groupRepositorySkipped(blockedBy)
@@ -186,4 +187,4 @@ private fun Result<RunnerOpening>.label(strings: Strings): String = fold(
     onFailure = { strings.runnerOpenFailed(strings.describe(it).summary) },
 )
 
-private fun RunnerId?.label(strings: Strings): String = this?.displayName ?: strings.dontOpen
+private fun RunnerId?.label(strings: Strings): String = if (this == null) strings.dontOpen else displayName

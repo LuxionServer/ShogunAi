@@ -1,14 +1,20 @@
 package app.luxion.shogunai.engine
 
 import app.luxion.shogunai.domain.FakeAgentSessionStore
+import app.luxion.shogunai.domain.FakeAndroidCli
+import app.luxion.shogunai.domain.FakeAndroidCliPreferences
 import app.luxion.shogunai.domain.FakeAndroidSdk
+import app.luxion.shogunai.domain.io.AndroidCli
+import app.luxion.shogunai.domain.io.AndroidCliPreferenceRepository
 import app.luxion.shogunai.domain.FakeAppWindowService
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeClaudeSessionRegistry
 import app.luxion.shogunai.domain.FakeComposeProjectRegistry
 import app.luxion.shogunai.domain.FakeComposeProjectSource
 import app.luxion.shogunai.domain.FakeDerivedDataSource
+import app.luxion.shogunai.domain.FakeBuildTurnStore
 import app.luxion.shogunai.domain.FakeDesktopTurnStore
+import app.luxion.shogunai.domain.FakeForegroundCommandRunner
 import app.luxion.shogunai.domain.FakeDeviceWaitQueue
 import app.luxion.shogunai.domain.FakeEnvironmentStateStore
 import app.luxion.shogunai.domain.FakeFileManager
@@ -23,6 +29,7 @@ import app.luxion.shogunai.domain.FakeMavenDaemonSource
 import app.luxion.shogunai.domain.FakeMultirepoSource
 import app.luxion.shogunai.domain.FakeOrcaClient
 import app.luxion.shogunai.domain.FakePhysicalDeviceInventoryStore
+import app.luxion.shogunai.domain.FakeCustomPoolLeaseStore
 import app.luxion.shogunai.domain.FakePhysicalDeviceLeaseStore
 import app.luxion.shogunai.domain.FakePortProbe
 import app.luxion.shogunai.domain.FakeProcessLiveness
@@ -31,6 +38,8 @@ import app.luxion.shogunai.domain.FakeRepositoryProvisioningSource
 import app.luxion.shogunai.domain.FakeResourceLimitsRepository
 import app.luxion.shogunai.domain.FakeShellCommandExecutor
 import app.luxion.shogunai.domain.executor.ShellCommandExecutor
+import app.luxion.shogunai.domain.io.DyldCacheSource
+import app.luxion.shogunai.domain.io.EnginePorts
 import app.luxion.shogunai.domain.io.AgentSessionStore
 import app.luxion.shogunai.domain.io.AndroidSdk
 import app.luxion.shogunai.domain.io.AppWindowService
@@ -39,8 +48,11 @@ import app.luxion.shogunai.domain.io.ClaudeSessionRegistry
 import app.luxion.shogunai.domain.io.ComposeProjectRegistry
 import app.luxion.shogunai.domain.io.ComposeProjectSource
 import app.luxion.shogunai.domain.io.DerivedDataSizeStore
+import app.luxion.shogunai.domain.io.SwiftBuildSource
 import app.luxion.shogunai.domain.io.DerivedDataSource
+import app.luxion.shogunai.domain.io.BuildTurnStore
 import app.luxion.shogunai.domain.io.DesktopTurnStore
+import app.luxion.shogunai.domain.io.ForegroundCommandRunner
 import app.luxion.shogunai.domain.io.DeviceWaitQueue
 import app.luxion.shogunai.domain.io.EnvironmentStateStore
 import app.luxion.shogunai.domain.io.FileManager
@@ -57,6 +69,7 @@ import app.luxion.shogunai.domain.io.OrcaClient
 import app.luxion.shogunai.domain.io.OrcaWorkspaceStore
 import app.luxion.shogunai.domain.io.PackageCacheSource
 import app.luxion.shogunai.domain.io.PhysicalDeviceInventoryStore
+import app.luxion.shogunai.domain.io.CustomPoolLeaseStore
 import app.luxion.shogunai.domain.io.PhysicalDeviceLeaseStore
 import app.luxion.shogunai.domain.io.PhysicalDevices
 import app.luxion.shogunai.domain.io.PortProbe
@@ -89,6 +102,7 @@ fun fakeEnginePorts(
     composeRegistry: ComposeProjectRegistry = FakeComposeProjectRegistry(),
     derivedData: DerivedDataSource = FakeDerivedDataSource(),
     derivedDataSizes: DerivedDataSizeStore = DerivedDataSizeStore.NONE,
+    swiftBuilds: SwiftBuildSource = SwiftBuildSource.NONE,
     packageCaches: PackageCacheSource = PackageCacheSource.NONE,
     herdr: HerdrClient = FakeHerdrClient(),
     herdrConfig: HerdrConfigSource = FakeHerdrConfigSource(),
@@ -103,9 +117,15 @@ fun fakeEnginePorts(
     headlessLauncher: HeadlessAppLauncher = FakeHeadlessAppLauncher(FakeFileManager(), "$userHome/headless.pid"),
     appWindows: AppWindowService = FakeAppWindowService(),
     desktopTurns: DesktopTurnStore = FakeDesktopTurnStore(),
+    buildTurns: BuildTurnStore = FakeBuildTurnStore(),
+    foregroundCommands: ForegroundCommandRunner = FakeForegroundCommandRunner(),
     physicalDevices: List<PhysicalDevices> = emptyList(),
     deviceInventory: PhysicalDeviceInventoryStore = FakePhysicalDeviceInventoryStore(),
     deviceLeases: PhysicalDeviceLeaseStore = FakePhysicalDeviceLeaseStore(),
+    poolLeases: CustomPoolLeaseStore = FakeCustomPoolLeaseStore(),
+    androidCli: AndroidCli = FakeAndroidCli(),
+    androidCliPreferences: AndroidCliPreferenceRepository = FakeAndroidCliPreferences(),
+    dyldCaches: DyldCacheSource = DyldCacheSource.NONE,
 ): EnginePorts = EnginePorts(
     executor = executor,
     fileManager = fileManager,
@@ -128,6 +148,7 @@ fun fakeEnginePorts(
     composeRegistry = composeRegistry,
     derivedData = derivedData,
     derivedDataSizes = derivedDataSizes,
+    swiftBuilds = swiftBuilds,
     packageCaches = packageCaches,
     herdr = herdr,
     herdrConfig = herdrConfig,
@@ -142,7 +163,13 @@ fun fakeEnginePorts(
     headlessLauncher = headlessLauncher,
     appWindows = appWindows,
     desktopTurns = desktopTurns,
+    buildTurns = buildTurns,
+    foregroundCommands = foregroundCommands,
     physicalDevices = physicalDevices,
     deviceInventory = deviceInventory,
     deviceLeases = deviceLeases,
+    poolLeases = poolLeases,
+    androidCli = androidCli,
+    androidCliPreferences = androidCliPreferences,
+    dyldCaches = dyldCaches,
 )

@@ -3,6 +3,10 @@ package app.luxion.shogunai.cli
 import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.model.FlutterProvider
+import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
+import app.luxion.shogunai.domain.FakeAndroidCli
+import app.luxion.shogunai.domain.FakeAndroidCliPreferences
 import app.luxion.shogunai.domain.FakeAndroidSdk
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeDerivedDataSource
@@ -95,6 +99,8 @@ class GuideCommandsTest {
         registered: Boolean = true,
         runner: FakeToolPreferenceRepository = FakeToolPreferenceRepository(),
         orca: FakeOrcaClient = FakeOrcaClient(installed = false),
+        androidCli: FakeAndroidCli = FakeAndroidCli(),
+        androidCliPreferences: FakeAndroidCliPreferences = FakeAndroidCliPreferences(),
     ) = ShogunCli(
         engine = ShogunEngine(
             cliEnginePorts(
@@ -117,6 +123,8 @@ class GuideCommandsTest {
                 workingDirectory = workingDirectory,
                 environment = hostEnvironment(home, environment),
                 herdr = herdr,
+                androidCli = androidCli,
+                androidCliPreferences = androidCliPreferences,
             ),
         ),
         workingDirectory = workingDirectory,
@@ -206,6 +214,21 @@ class GuideCommandsTest {
 
         assertTrue(out.contains("shogun guide"), out.toString())
         assertFalse(out.contains("shogun base"), out.toString())
+    }
+
+    @Test
+    fun `guide tells agents to check shogun overlap before a pull request`() {
+        assertEquals(0, cli().run(listOf("guide", "worktrees")))
+
+        assertTrue(out.contains("Before opening a pull request, run `shogun overlap`"), out.toString())
+        assertTrue(out.contains("tell the person which files and worktrees your change shares"), out.toString())
+    }
+
+    @Test
+    fun `the overlap rule stays out of the session start`() {
+        assertEquals(0, cli(everything(), input = """{"cwd": "$linked"}""", herdr = fakeHerdr()).run(listOf("hook", "session-start")), err.toString())
+
+        assertFalse(out.contains("shogun overlap"), out.toString())
     }
 
     @Test
@@ -532,6 +555,24 @@ class GuideCommandsTest {
     }
 
     @Test
+    fun `session-start of a node repository names its package manager`() {
+        files.writeText("$linked/pnpm-lock.yaml", "lockfileVersion: '9.0'")
+
+        assertEquals(0, cli(declaring(RepositoryProviders(node = NodeProvider)), input = """{"cwd": "$linked"}""").run(listOf("hook", "session-start")), err.toString())
+
+        assertTrue(out.contains("run `pnpm install` after `package.json` or `pnpm-lock.yaml` change"), out.toString())
+    }
+
+    @Test
+    fun `session-start of a python repository names its tool`() {
+        files.writeText("$linked/uv.lock", "version = 1")
+
+        assertEquals(0, cli(declaring(RepositoryProviders(python = PythonProvider)), input = """{"cwd": "$linked"}""").run(listOf("hook", "session-start")), err.toString())
+
+        assertTrue(out.contains("run `uv sync` after `pyproject.toml` or `uv.lock` change"), out.toString())
+    }
+
+    @Test
     fun `guide migrate compares the file it is given`() {
         assertEquals(0, cli().run(listOf("guide", "--migrate", "--file", "AGENTS.md")), err.toString())
 
@@ -606,5 +647,71 @@ class GuideCommandsTest {
         assertEquals(0, cli().run(listOf("guide", "--migrate")), err.toString())
 
         assertTrue(out.contains("Read the AGENTS.md the person points you to"), out.toString())
+    }
+
+    private val androidCliLocation = "/home/dev/tools/bin/android"
+
+    @Test
+    fun `session-start with the android cli tells to pass the worktree's serial and keeps metrics off`() {
+        val androidCli = FakeAndroidCli(location = androidCliLocation, version = "1.1.16919734")
+
+        val exitCode = cli(declaring(RepositoryProviders(emulator = EmulatorProvider())), input = """{"cwd": "$linked"}""", androidCli = androidCli)
+            .run(listOf("hook", "session-start"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(out.contains("pass `--device \"\$ANDROID_SERIAL\"` to `android run`"), out.toString())
+        assertTrue(out.contains("`android emulator start`"), out.toString())
+        assertTrue(out.contains("`--no-metrics`"), out.toString())
+        assertEquals(emptyList(), androidCli.versionReads)
+    }
+
+    @Test
+    fun `session-start with android metrics allowed says nothing about them`() {
+        val androidCli = FakeAndroidCli(location = androidCliLocation)
+
+        cli(
+            declaring(RepositoryProviders(emulator = EmulatorProvider())),
+            input = """{"cwd": "$linked"}""",
+            androidCli = androidCli,
+            androidCliPreferences = FakeAndroidCliPreferences(metricsAllowed = true),
+        ).run(listOf("hook", "session-start"))
+
+        assertTrue(out.contains("`android run`"), out.toString())
+        assertFalse(out.contains("--no-metrics"), out.toString())
+    }
+
+    @Test
+    fun `session-start without the android cli says nothing about it`() {
+        cli(declaring(RepositoryProviders(emulator = EmulatorProvider())), input = """{"cwd": "$linked"}""").run(listOf("hook", "session-start"))
+
+        assertFalse(out.contains("android run"), out.toString())
+    }
+
+    @Test
+    fun `session-start without the emulator provider ignores an installed android cli`() {
+        val androidCli = FakeAndroidCli(location = androidCliLocation)
+
+        cli(declaring(), input = """{"cwd": "$linked"}""", androidCli = androidCli).run(listOf("hook", "session-start"))
+
+        assertFalse(out.contains("android run"), out.toString())
+    }
+
+    @Test
+    fun `guide resources lists the android cli rule with its condition when the cli is missing`() {
+        assertEquals(0, cli(declaring(RepositoryProviders(emulator = EmulatorProvider()))).run(listOf("guide", "resources")), err.toString())
+
+        val inapplicable = out.lines().dropWhile { !it.startsWith("Not applicable") }
+        assertTrue(inapplicable.any { it.contains("`android run`") && it.contains("Google's `android` CLI is installed") }, out.toString())
+    }
+
+    @Test
+    fun `shogun android shows the cli and the skill folders found in the home`() {
+        files.writeText("$home/.agents/skills/android-cli/SKILL.md", "skill")
+
+        val exitCode = cli(androidCli = FakeAndroidCli(location = androidCliLocation, version = "1.1.16919734")).run(listOf("android"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(out.contains("Android CLI 1.1.16919734 at $androidCliLocation"), out.toString())
+        assertTrue(out.contains("android-cli skill: $home/.agents/skills"), out.toString())
     }
 }

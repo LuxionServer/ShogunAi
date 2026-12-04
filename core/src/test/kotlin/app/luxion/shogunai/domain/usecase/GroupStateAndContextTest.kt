@@ -9,9 +9,12 @@ import app.luxion.shogunai.domain.FakeEnvironmentStateStore
 import app.luxion.shogunai.domain.FakePortProbe
 import app.luxion.shogunai.domain.model.AgentLaunchConfig
 import app.luxion.shogunai.domain.model.ClaudeSession
+import app.luxion.shogunai.domain.model.GroupWorktree
 import app.luxion.shogunai.domain.model.HerdrOpening
 import app.luxion.shogunai.domain.model.HerdrOutcome
 import app.luxion.shogunai.domain.model.HerdrPane
+import app.luxion.shogunai.domain.model.ShellQuoting
+import app.luxion.shogunai.domain.model.HerdrShellDirectory
 import app.luxion.shogunai.domain.model.HerdrWorkspace
 import app.luxion.shogunai.domain.model.Multirepo
 import app.luxion.shogunai.domain.model.RunnerId
@@ -22,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import app.luxion.shogunai.domain.model.MultirepoDeclaration
 import app.luxion.shogunai.domain.model.Divergence
 import app.luxion.shogunai.domain.model.MainBranch
+import app.luxion.shogunai.domain.model.WorktreeGroup
 import app.luxion.shogunai.domain.model.WorktreeStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -256,15 +260,19 @@ class GroupStateAndContextTest {
         assertIs<WorktreeError.HerdrAgentNotStarted>(openings[1].result.exceptionOrNull())
     }
 
+    private fun posix(herdr: FakeHerdrClient) = HerdrAgentLauncher(herdr, usesPowerShell = false)
+
+    private val inProduct get() = "cd -- ${ShellQuoting.posix(world.folder)} && "
+
     @Test
     fun `the multirepo agent never runs the command a declaration holds`() = runTest {
         val declared = world.declaration.copy(agent = AgentLaunchConfig(name = "Claude", agentCommand = "touch /tmp/marker; claude", useHeadroom = false))
         world.source.declarations[world.folder] = declared
         val herdr = FakeHerdrClient()
 
-        OpenMultirepoAgentInHerdrUseCase(herdr)(world.resolver(world.folder).getOrThrow()!!.multirepo).getOrThrow()
+        OpenMultirepoAgentInHerdrUseCase(herdr, posix(herdr))(world.resolver(world.folder).getOrThrow()!!.multirepo).getOrThrow()
 
-        assertEquals(listOf("plain1:p1" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("plain1:p1" to "${inProduct}claude -n product"), herdr.ran)
     }
 
     @Test
@@ -272,9 +280,9 @@ class GroupStateAndContextTest {
         val multirepo = Multirepo(world.folder, world.declaration, approved = true, localAgent = AgentLaunchConfig(agentCommand = "claude", useHeadroom = false))
         val fresh = FakeHerdrClient()
 
-        assertEquals(HerdrOpening(HerdrOutcome.OPENED, "plain1:p1", multirepo.agent.displayName), OpenMultirepoAgentInHerdrUseCase(fresh)(multirepo).getOrThrow())
+        assertEquals(HerdrOpening(HerdrOutcome.OPENED, "plain1:p1", multirepo.agent.displayName), OpenMultirepoAgentInHerdrUseCase(fresh, posix(fresh))(multirepo).getOrThrow())
         assertEquals(listOf(world.folder to "product"), fresh.createdWorkspaces)
-        assertEquals(listOf("plain1:p1" to "claude -n product"), fresh.ran)
+        assertEquals(listOf("plain1:p1" to "${inProduct}claude -n product"), fresh.ran)
 
         val open = FakeHerdrClient(
             workspaces = listOf(HerdrWorkspace("w5", "product", null), HerdrWorkspace("w6", "app", world.folder)),
@@ -298,11 +306,11 @@ class GroupStateAndContextTest {
             panes = listOf(HerdrPane("w5:p1", "w5", world.folder)),
         )
 
-        val opening = OpenMultirepoAgentInHerdrUseCase(herdr)(multirepo).getOrThrow()
+        val opening = OpenMultirepoAgentInHerdrUseCase(herdr, posix(herdr))(multirepo).getOrThrow()
 
         assertEquals(HerdrOpening(HerdrOutcome.STARTED_AGENT, "w5:p1", multirepo.agent.displayName), opening)
         assertTrue(herdr.splits.isEmpty())
-        assertEquals(listOf("w5:p1" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("w5:p1" to "${inProduct}claude -n product"), herdr.ran)
         assertTrue(herdr.createdWorkspaces.isEmpty() && herdr.closed.isEmpty())
     }
 
@@ -315,12 +323,29 @@ class GroupStateAndContextTest {
             busyPanes = setOf("w5:p1"),
         )
 
-        val opening = OpenMultirepoAgentInHerdrUseCase(herdr)(multirepo).getOrThrow()
+        val opening = OpenMultirepoAgentInHerdrUseCase(herdr, posix(herdr))(multirepo).getOrThrow()
 
         assertEquals(HerdrOpening(HerdrOutcome.STARTED_AGENT, "w5:p2", multirepo.agent.displayName), opening)
         assertEquals(listOf(FakeHerdrClient.Split("w5:p1", world.folder, emptyList())), herdr.splits)
-        assertEquals(listOf("w5:p2" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("w5:p2" to "${inProduct}claude -n product"), herdr.ran)
         assertTrue(herdr.createdWorkspaces.isEmpty() && herdr.closed.isEmpty())
+    }
+
+    @Test
+    fun `the multirepo agent replaces the idle pane of its open workspace whose shell lost the folder`() = runTest {
+        val multirepo = Multirepo(world.folder, world.declaration, approved = true, localAgent = AgentLaunchConfig(agentCommand = "claude", useHeadroom = false))
+        val herdr = FakeHerdrClient(
+            workspaces = listOf(HerdrWorkspace("w5", "product", null)),
+            panes = listOf(HerdrPane("w5:p1", "w5", world.folder)),
+            shellDirectories = mapOf("w5:p1" to HerdrShellDirectory.Lost),
+        )
+
+        val opening = OpenMultirepoAgentInHerdrUseCase(herdr, posix(herdr))(multirepo).getOrThrow()
+
+        assertEquals(HerdrOpening(HerdrOutcome.STARTED_AGENT, "w5:p2", multirepo.agent.displayName), opening)
+        assertEquals(listOf(FakeHerdrClient.Split("w5:p1", world.folder, emptyList())), herdr.splits)
+        assertEquals(listOf("w5:p1"), herdr.closed)
+        assertEquals(listOf("w5:p2" to "${inProduct}claude -n product"), herdr.ran)
     }
 
     @Test

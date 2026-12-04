@@ -3,10 +3,13 @@ package app.luxion.shogunai.domain.usecase
 import app.luxion.shogunai.domain.io.HerdrClient
 import app.luxion.shogunai.domain.model.HerdrOpening
 import app.luxion.shogunai.domain.model.HerdrOutcome
+import app.luxion.shogunai.domain.model.HerdrPaneChoice
 import app.luxion.shogunai.domain.model.Multirepo
+import app.luxion.shogunai.domain.model.WorktreeGroup
 import app.luxion.shogunai.domain.model.groupMemberSessionName
 import app.luxion.shogunai.domain.model.multirepoSessionName
-import app.luxion.shogunai.domain.runSuspendCatching
+import app.luxion.shogunai.domain.model.sameDirectory
+import app.luxion.shogunai.domain.model.runSuspendCatching
 
 sealed interface GroupTarget {
     data class Found(val group: WorktreeGroup) : GroupTarget
@@ -55,8 +58,11 @@ class OpenMultirepoAgentInHerdrUseCase(
         val sessionName = multirepoSessionName(multirepo)
         if (open != null) {
             launcher.focusLiveAgent(open.workspaceId, multirepo.folder, sessionName)?.let { return@runSuspendCatching it }
-            val pane = launcher.reusablePane(open.workspaceId, multirepo.folder)
-                ?: herdr.splitPane(open.paneId, multirepo.folder, emptyList())
+            val pane = when (val choice = launcher.paneForAgent(open.workspaceId, multirepo.folder)) {
+                is HerdrPaneChoice.Reuse -> choice.paneId
+                is HerdrPaneChoice.Replace -> herdr.splitPane(open.paneId, multirepo.folder, emptyList()).also { herdr.closePane(choice.paneId) }
+                HerdrPaneChoice.Split -> herdr.splitPane(open.paneId, multirepo.folder, emptyList())
+            }
             return@runSuspendCatching launcher.launch(
                 open.workspaceId, pane, agent.resolvedCommand(), agent.displayName, HerdrOutcome.STARTED_AGENT, sessionName, multirepo.folder,
             )

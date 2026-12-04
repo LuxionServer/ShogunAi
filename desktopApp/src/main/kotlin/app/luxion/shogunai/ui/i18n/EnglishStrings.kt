@@ -18,15 +18,16 @@ import app.luxion.shogunai.domain.model.AppLanguage
 import app.luxion.shogunai.domain.usecase.HookEntry
 import app.luxion.shogunai.domain.usecase.HookReplacement
 import app.luxion.shogunai.domain.model.HerdrPluginState
-import app.luxion.shogunai.domain.usecase.HooksInstallState
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.model.HostOs
 import app.luxion.shogunai.domain.usecase.CommandLineToolInstallation
-import app.luxion.shogunai.domain.usecase.CommandLineToolState
+import app.luxion.shogunai.domain.model.CommandLineToolState
 import app.luxion.shogunai.domain.usecase.CommandLineToolStatus
 import app.luxion.shogunai.ui.shell.HooksAction
 import app.luxion.shogunai.domain.usecase.GitFailureCause
+import app.luxion.shogunai.domain.model.PodsInstallReason
 
-object EnglishStrings : Strings {
+object EnglishStrings : Strings, XcodeStrings by EnglishXcodeStrings {
     override val language = AppLanguage.ENGLISH
     override val languageName = "English"
 
@@ -292,6 +293,7 @@ object EnglishStrings : Strings {
         AgentPhase.NEEDS_YOU -> "needs you"
         AgentPhase.DONE -> "done"
         AgentPhase.WORKING -> "working"
+        AgentPhase.BACKGROUND -> "in background"
         AgentPhase.RUNNING -> "running"
         AgentPhase.IDLE -> "idle"
     }
@@ -307,6 +309,7 @@ object EnglishStrings : Strings {
         AgentStateSource.ORCA -> "State from Orca"
         AgentStateSource.CLAUDE_CODE -> "State from Claude Code hooks"
     }
+    override val backgroundStateSource = "State from Claude Code's background processes"
     override fun agentsUpdated(relative: String) = "Updated $relative"
     override fun noAgentRunningRunsWith(runsWith: String) = "No agent running · runs with $runsWith"
     override val runsWithKey = "Runs with"
@@ -467,6 +470,7 @@ object EnglishStrings : Strings {
     override val emulatorStopped = "Stopped"
     override val emulatorBooting = "Booting"
     override val emulatorRunning = "Running"
+    override val emulatorUnresponsive = "Not responding"
     override val startEmulator = "Start"
     override val stopEmulator = "Stop"
     override val alsoStopEmulators = "Also stop the emulators of the worktrees being removed"
@@ -484,6 +488,8 @@ object EnglishStrings : Strings {
     override val daemonBusy = "busy"
     override fun daemonIdle(since: String) = "idle · $since"
     override val daemonStateUnknown = "state unknown"
+    override fun daemonBuild(tasks: String?, started: String?, session: String?) =
+        listOfNotNull(tasks?.let { "Building $it" } ?: "Running a build", started?.let { "started $it" }, session?.let { "agent session $it" }).joinToString(" · ")
     override val daemonOwnerRemoved = "removed worktree"
     override val stopDaemon = "Stop"
     override val stopIdleDaemons = "Stop idle daemons"
@@ -502,30 +508,8 @@ object EnglishStrings : Strings {
     ).joinToString(", ")
     override val justNow = "just now"
 
-    override val xcodeDerivedDataTitle = "Xcode DerivedData"
-    override val xcodeDerivedDataUnavailable = "DerivedData can't be inspected on this system"
     override val calculating = "Calculating…"
-    override fun derivedDataSummary(count: Int, totalSize: String) =
-        (if (count == 1) "1 DerivedData folder" else "$count DerivedData folders") + " · $totalSize"
-    override fun derivedDataOrphans(count: Int, size: String) =
-        if (count == 1) "1 orphaned folder · $size" else "$count orphaned folders · $size"
     override val deleteOrphans = "Delete orphans"
-    override fun derivedDataOnUnavailableVolumes(count: Int) =
-        if (count == 1) "1 folder is on an unavailable volume and is kept"
-        else "$count folders are on unavailable volumes and are kept"
-    override fun derivedDataCompilationCache(size: String) = "Compilation cache · $size"
-    override fun derivedDataSwiftPmCache(size: String) = "SwiftPM cache · $size"
-    override fun derivedDataCocoaPodsCache(size: String) = "CocoaPods cache · $size"
-    override fun derivedDataWithPackages(name: String, size: String) = "$name · packages $size"
-    override fun derivedDataQuotaUsage(usage: String, quota: String, automatic: Boolean) =
-        "$usage of $quota quota" + if (automatic) " (automatic)" else ""
-    override val derivedDataQuotaUnknown = "Automatic quota unknown: the free disk space couldn't be read"
-    override fun derivedDataQuotaExceeded(inUse: List<String>) =
-        "Over the quota" + if (inUse.isEmpty()) "" else "; kept because they are in use: ${inUse.joinToString(", ")}"
-    override fun derivedDataReleased(count: Int, freed: String) =
-        "Released $count ${if (count == 1) "folder" else "folders"} to honour the quota, freeing $freed"
-    override fun derivedDataDeleted(count: Int, freed: String) =
-        if (count == 1) "1 DerivedData folder deleted · $freed freed" else "$count DerivedData folders deleted · $freed freed"
     override val machineTitle = "Machine"
     override val machineStatusGradle = "Gradle"
     override val machineStatusEmulators = "Emulators"
@@ -614,6 +598,7 @@ object EnglishStrings : Strings {
     override val deviceUnpaired = "Not paired with this Mac"
     override val deviceDeveloperModeOff = "Turn on developer mode"
     override val deviceConnecting = "Connecting"
+    override val deviceUnresponsive = "Not responding"
     override fun devicesWaitingTitle(platform: String) = "Waiting for an $platform device"
     override val releaseDevice = "Release"
     override val withdrawDevice = "Withdraw"
@@ -719,6 +704,14 @@ object EnglishStrings : Strings {
     override fun worktreeCreated(folder: String) = "Worktree created: $folder"
     override fun worktreeCreatedCommandsSkipped(folder: String) =
         "Worktree created: $folder. The repository's configuration wasn't approved, so its post-creation commands and environment variables were skipped."
+    override fun podInstallNeeded(folders: List<String>) = "pod install needed in ${folders.joinToString(", ")}"
+    override val podInstallRoot = "the worktree's root"
+    override fun podInstallReason(reason: PodsInstallReason) = when (reason) {
+        PodsInstallReason.BASE_HAS_NO_PODS -> "the base has no pods"
+        PodsInstallReason.BASE_PODS_DIFFER -> "the base's pods differ from Podfile.lock"
+        PodsInstallReason.CLONE_FAILED -> "the base's pods couldn't be cloned"
+    }
+    override fun podsPreparationFailed(detail: String) = "couldn't prepare the pods: $detail"
     override val postCreateApprovalTitle = "Approve this repository's configuration"
     override val postCreateApprovalExplanation =
         "This repository asks ShogunAi to run these commands in the new worktree and to give these environment variables to its agent, terminals and environment file. Approve them only if you trust the repository."
@@ -732,6 +725,10 @@ object EnglishStrings : Strings {
     override val variableNameReserved = "This name is reserved because it changes how other tools behave, so it can't be declared."
     override val approvalVariablesTitle = "Environment variables"
     override fun approvalEnvFile(path: String) = "Environment file: $path"
+    override val approvalPoolsTitle = "Pools"
+    override fun approvalPool(name: String, max: Int) = "$name, at most $max at once"
+    override val approvalNodeInstall = "Installs Node dependencies with the repository's package manager (npm ci, pnpm, yarn or bun install)"
+    override val approvalPythonInstall = "Creates a Python virtual environment in .venv and installs its dependencies (uv sync, poetry install or pip)"
     override fun variablesAwaitingApproval(names: List<String>) =
         "Awaiting approval: ${names.joinToString(", ")}. Approve them in project settings or with shogun trust."
     override val templateInvalidCharacters = "Templates can't contain line breaks or control characters."
@@ -749,6 +746,11 @@ object EnglishStrings : Strings {
     override val editorToolLabel = "IDE"
     override val noTerminalFound = "No supported terminal found"
     override val noEditorFound = "No supported IDE found"
+    override val androidCliLabel = "Google's Android CLI"
+    override val androidCliNotInstalled = "Not installed"
+    override fun androidCliFound(version: String?, location: String) = if (version == null) "At $location" else "$version at $location"
+    override val androidCliMetrics = "Send its usage metrics to Google"
+    override val androidCliMetricsHint = "When off, ShogunAi passes --no-metrics and tells agents to pass it too"
     override fun openInTool(name: String) = "Open in $name"
     override val claudeDesktopName = "Claude Desktop"
     override val openFolder = "Open folder"
@@ -795,6 +797,8 @@ object EnglishStrings : Strings {
     override val providerMaven = "Maven"
     override val providerDockerCompose = "Docker Compose"
     override val providerFlutter = "Flutter"
+    override val providerNode = "Node"
+    override val providerPython = "Python"
     override val mavenMaxHeapLabel = "Build heap"
     override val composePortVariablesLabel = "Port variables"
     override val composePortVariablesHelp = "Names separated by commas, for example DB_PORT, API_PORT. Each gets its own free port in every worktree."
@@ -909,6 +913,9 @@ object EnglishStrings : Strings {
     override val showIconInMenuBar = "Show icon in the menu bar"
     override val showIconInTray = "Show icon in the system tray"
     override val keepRunningWhenClosed = "Keep running when the window is closed"
+    override val notificationsLabel = "Notifications"
+    override val notifyWhenBlocked = "When an agent needs you"
+    override val notifyWhenDone = "When an agent is done"
     override val menuCopyDiagnosticReport = "Copy Diagnostic Report"
     override val menuCheckInstallation = "Check Installation…"
     override val installationCheckTitle = "Check Installation"

@@ -1,5 +1,6 @@
 package app.luxion.shogunai.domain.usecase
 
+import app.luxion.shogunai.domain.FakeAndroidCli
 import app.luxion.shogunai.domain.FakeAndroidSdk
 import app.luxion.shogunai.domain.FakeAppleSimulators
 import app.luxion.shogunai.domain.FakeFileManager
@@ -11,11 +12,13 @@ import app.luxion.shogunai.domain.executor.CommandExecutionException
 import app.luxion.shogunai.domain.executor.CommandTimeouts
 import app.luxion.shogunai.domain.io.FileManager
 import app.luxion.shogunai.domain.io.HostPath
-import app.luxion.shogunai.domain.io.HostPathSource
+import app.luxion.shogunai.domain.model.HostPathSource
 import app.luxion.shogunai.domain.io.ProjectRepository
 import app.luxion.shogunai.domain.io.MultirepoSource
 import app.luxion.shogunai.domain.model.AgentToolId
 import app.luxion.shogunai.domain.model.CheckState
+import app.luxion.shogunai.domain.model.CommandLineToolState
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.model.HostOs
 import app.luxion.shogunai.domain.model.ClaudeComputerUse
 import app.luxion.shogunai.domain.model.InstallationCheck
@@ -23,6 +26,7 @@ import app.luxion.shogunai.domain.model.InstallationFinding
 import app.luxion.shogunai.domain.model.InstallationReport
 import app.luxion.shogunai.domain.model.LocalFileOrigin
 import app.luxion.shogunai.domain.model.DockerComposeProvider
+import app.luxion.shogunai.domain.model.EmulatorProvider
 import app.luxion.shogunai.domain.model.MultirepoDeclaration
 import app.luxion.shogunai.domain.model.ProviderToolId
 import app.luxion.shogunai.domain.model.ProviderToolProblem
@@ -61,7 +65,11 @@ class CheckInstallationUseCaseTest {
           "SessionEnd": [{"hooks": [{"type": "command", "command": "shogun hook agent-state"}]}],
           "PreToolUse": [
             {"matcher": "Bash", "hooks": [{"type": "command", "command": "shogun hook desktop-turn", "if": "Bash(*computer *)"}]},
-            {"matcher": "${ClaudeComputerUse.hookMatcher}", "hooks": [{"type": "command", "command": "shogun hook desktop-turn"}]}
+            {"matcher": "${ClaudeComputerUse.hookMatcher}", "hooks": [{"type": "command", "command": "shogun hook desktop-turn"}]},
+            {"matcher": "Bash", "hooks": [{"type": "command", "command": "shogun hook build-turn", "if": "Bash(*gradle*)"}]},
+            {"matcher": "Bash", "hooks": [{"type": "command", "command": "shogun hook build-turn", "if": "Bash(*mvn*)"}]},
+            {"matcher": "Bash", "hooks": [{"type": "command", "command": "shogun hook build-turn", "if": "Bash(*xcodebuild*)"}]},
+            {"matcher": "Bash", "hooks": [{"type": "command", "command": "shogun hook build-turn", "if": "Bash(*swift *)"}]}
           ]
         }}
     """.trimIndent()
@@ -83,6 +91,7 @@ class CheckInstallationUseCaseTest {
         executor: FakeShellCommandExecutor = FakeShellCommandExecutor { command ->
             if (gitOutput == null) FakeShellCommandExecutor.failure(command) else FakeShellCommandExecutor.success(command, gitOutput)
         },
+        androidSkillFolders: () -> List<String> = { emptyList() },
     ): InstallationReport {
         settingsText?.let { fileManager.writtenTexts[settings] = it }
         return runBlocking {
@@ -99,13 +108,14 @@ class CheckInstallationUseCaseTest {
                 projects = projectRepository,
                 fileManager = fileManager,
                 provisioningSource = provisioning,
-                providerTools = CheckProviderToolsUseCase(executor, { executables[it] }, fileManager, FakeAndroidSdk(), FakeAppleSimulators(), { null }, HostOs.MACOS, "/home/dev"),
+                providerTools = CheckProviderToolsUseCase(executor, { executables[it] }, fileManager, FakeAndroidSdk(), FakeAndroidCli(), FakeAppleSimulators(), { null }, HostOs.MACOS, "/home/dev"),
                 multirepos = CheckMultireposUseCase(
                     multirepoSource,
                     ResolveMultirepoUseCase(multirepoSource, executor, fileManager),
                     DetectGroupsUseCase(executor),
                     FakeProjectRepository(projects),
                 ),
+                androidSkillFolders = androidSkillFolders,
             )()
         }
     }
@@ -392,7 +402,7 @@ class CheckInstallationUseCaseTest {
                 projects = FakeProjectRepository(listOf(project)),
                 fileManager = NioFileManager(),
                 provisioningSource = RepositoryProvisioningFiles(),
-                providerTools = CheckProviderToolsUseCase(git, { null }, NioFileManager(), FakeAndroidSdk(), FakeAppleSimulators(), { null }, HostOs.MACOS, "/home/dev"),
+                providerTools = CheckProviderToolsUseCase(git, { null }, NioFileManager(), FakeAndroidSdk(), FakeAndroidCli(), FakeAppleSimulators(), { null }, HostOs.MACOS, "/home/dev"),
                 multirepos = CheckMultireposUseCase(
                     FakeMultirepoSource(),
                     ResolveMultirepoUseCase(FakeMultirepoSource(), git, NioFileManager()),
@@ -557,5 +567,62 @@ class CheckInstallationUseCaseTest {
         val report = check(multirepoSource = broken)
 
         assertEquals(7, report.checks.size)
+    }
+
+    private fun emulatorProject(): Pair<Project, FakeRepositoryProvisioningSource> {
+        val base = "/home/dev/projects/main-repo"
+        val project = Project("1", "main-repo", ProjectConfig(base, "/home/dev/worktrees", emptyList()))
+        return project to FakeRepositoryProvisioningSource(mapOf(base to RepositoryProvisioning(providers = RepositoryProviders(emulator = EmulatorProvider()))))
+    }
+
+    @Test
+    fun `the android skill is checked after the projects when one declares the emulator provider`() {
+        val (project, provisioning) = emulatorProject()
+
+        val report = check(
+            projects = listOf(project),
+            fileManager = FakeFileManager(directories = setOf(project.config.baseRepositoryPath)),
+            provisioning = provisioning,
+            androidSkillFolders = { listOf("/home/dev/.claude/skills", "/home/dev/.agents/skills") },
+        )
+
+        val skill = report.checks.last()
+        assertEquals(CheckState.WARNING, skill.state)
+        assertEquals(InstallationFinding.AndroidSkill(listOf("/home/dev/.claude/skills", "/home/dev/.agents/skills")), skill.finding)
+        assertEquals("android-cli-skill", skill.finding.id)
+        assertFalse(report.failed)
+    }
+
+    @Test
+    fun `the android skill check passes when no agent has it`() {
+        val (project, provisioning) = emulatorProject()
+
+        val report = check(projects = listOf(project), fileManager = FakeFileManager(directories = setOf(project.config.baseRepositoryPath)), provisioning = provisioning)
+
+        assertEquals(CheckState.PASSED, report.single<InstallationFinding.AndroidSkill>().state)
+    }
+
+    @Test
+    fun `the android skill isn't checked without a project that declares the emulator provider`() {
+        var looked = false
+
+        val report = check(androidSkillFolders = { looked = true; listOf("/home/dev/.claude/skills") })
+
+        assertTrue(report.checks.none { it.finding is InstallationFinding.AndroidSkill })
+        assertFalse(looked)
+    }
+
+    @Test
+    fun `a failure looking for the android skill counts as no skill`() {
+        val (project, provisioning) = emulatorProject()
+
+        val report = check(
+            projects = listOf(project),
+            fileManager = FakeFileManager(directories = setOf(project.config.baseRepositoryPath)),
+            provisioning = provisioning,
+            androidSkillFolders = { error("unreadable") },
+        )
+
+        assertEquals(CheckState.PASSED, report.single<InstallationFinding.AndroidSkill>().state)
     }
 }

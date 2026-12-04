@@ -3,7 +3,21 @@ package app.luxion.shogunai.cli
 import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.model.FlutterProvider
+import app.luxion.shogunai.domain.model.NodeProvider
+import app.luxion.shogunai.domain.model.PythonProvider
 import app.luxion.shogunai.domain.FakeAgentSessionStore
+import app.luxion.shogunai.domain.io.NotificationSetup
+import app.luxion.shogunai.domain.usecase.AgentNotificationTracker
+import app.luxion.shogunai.domain.model.PendingSession
+import app.luxion.shogunai.domain.model.NotifiedWorktree
+import app.luxion.shogunai.domain.model.NotificationPreferences
+import app.luxion.shogunai.domain.model.AppLanguage
+import app.luxion.shogunai.domain.io.NoNotificationImages
+import app.luxion.shogunai.domain.io.PendingNotificationStore
+import app.luxion.shogunai.domain.io.LanguagePreferenceRepository
+import app.luxion.shogunai.domain.RecordingSystemNotifier
+import app.luxion.shogunai.domain.FakeRunnerNotificationSource
+import app.luxion.shogunai.domain.FakeNotificationPreferenceRepository
 import app.luxion.shogunai.domain.FakeMachineCapacity
 import app.luxion.shogunai.domain.FakeResourceLimitsRepository
 import app.luxion.shogunai.domain.model.RepositoryApprovalSubject
@@ -111,6 +125,8 @@ class HookCommandsTest {
         sessionStore: FakeAgentSessionStore = FakeAgentSessionStore(),
         orca: FakeOrcaClient = FakeOrcaClient(installed = false),
         gitHub: FakeGitHubClient = FakeGitHubClient(),
+        notificationSetup: NotificationSetup? = null,
+        claudeAlive: (Long) -> Boolean = { false },
     ) = ShogunCli(
         engine = ShogunEngine(
             cliEnginePorts(
@@ -149,6 +165,8 @@ class HookCommandsTest {
         environment = hostEnvironment("/home/dev", environment),
         readAnswer = { "y" },
         agentProcessId = { 4242L },
+        notificationSetup = notificationSetup,
+        isClaudeProcessAlive = claudeAlive,
     )
 
     private fun createInput(name: String, cwd: String = base) =
@@ -871,6 +889,176 @@ class HookCommandsTest {
         assertEquals(AgentSessionRecord("963d9441", "claude", AgentState.WORKING, recorded(store)!!.updatedAt, transcript, 4242L), recorded(store))
     }
 
+    private class FakeNotificationSetup(var appRunning: Boolean = false) : NotificationSetup {
+        override val notifier = RecordingSystemNotifier()
+        val stored = mutableListOf<PendingSession>()
+        val started = mutableListOf<List<String>>()
+        val pauses = mutableListOf<Long>()
+        var onPause: () -> Unit = {}
+        override val runners = FakeRunnerNotificationSource()
+        override val images = NoNotificationImages
+        override val preferences = FakeNotificationPreferenceRepository()
+        override val language = object : LanguagePreferenceRepository {
+            override fun load() = AppLanguage.ENGLISH
+            override fun save(language: AppLanguage) = Unit
+        }
+        override val pending = object : PendingNotificationStore {
+            override fun <T> update(block: (List<PendingSession>) -> Pair<List<PendingSession>, T>): T {
+                val (next, result) = block(stored.toList())
+                stored.clear()
+                stored += next
+                return result
+            }
+        }
+
+        override fun startInBackground(arguments: List<String>) {
+            started += arguments
+        }
+
+        override suspend fun pause(millis: Long) {
+            pauses += millis
+            onPause()
+        }
+    }
+
+    private val linkedPath = "/home/dev/projects/worktrees/TASK-7"
+
+    private fun runNotifyingState(event: String, previous: AgentState?, setup: FakeNotificationSetup, projects: List<Project> = listOf(project), extra: String = ""): FakeAgentSessionStore {
+        val store = FakeAgentSessionStore()
+        previous?.let { store.write(linkedPath, AgentSessionRecord("963d9441", "claude", it, 0, transcript, 4242L)) }
+        val executor = Executor(porcelain(linkedPath to "feature/TASK-7")) { command ->
+            CommandResult(command, 0, "$base/.git\n$base/.git\n", "").takeIf { "--git-dir" in command }
+        }
+        cli(executor, stateInput(event, extra, cwd = linkedPath), projects = projects, existing = listOf(base, linkedPath), sessionStore = store, notificationSetup = setup)
+            .run(listOf("hook", "agent-state"))
+        return store
+    }
+
+    @Test
+    fun `agent-state schedules a notification when the agent stops working and the app is closed`() {
+        val setup = FakeNotificationSetup()
+
+        runNotifyingState("Notification", AgentState.WORKING, setup, extra = ""","notification_type":"permission_prompt"""")
+
+        assertEquals(listOf(listOf("hook", "notify-pending")), setup.started)
+        val scheduled = setup.stored.single()
+        assertEquals("963d9441", scheduled.sessionId)
+        assertEquals(NotifiedWorktree(project.id, project.name, linkedPath, "feature/TASK-7"), scheduled.worktree)
+    }
+
+    @Test
+    fun `agent-state schedules nothing without a stop, without a project or without notifications`() {
+        val noStop = FakeNotificationSetup()
+        runNotifyingState("UserPromptSubmit", AgentState.DONE, noStop)
+        val noProject = FakeNotificationSetup()
+        runNotifyingState("Stop", AgentState.WORKING, noProject, projects = emptyList())
+
+        assertTrue(noStop.started.isEmpty() && noStop.stored.isEmpty())
+        assertTrue(noProject.started.isEmpty() && noProject.stored.isEmpty())
+        assertEquals(AgentState.DONE, runNotifyingState("Stop", AgentState.WORKING, FakeNotificationSetup().also { it.preferences.stored = NotificationPreferences(false, false) }).records[linkedPath]?.single()?.state)
+    }
+
+    private fun runOrcaSyncingState(event: String, cwd: String, orca: FakeOrcaClient, launches: Boolean = true): FakeNotificationSetup {
+        val setup = FakeNotificationSetup(appRunning = true)
+        val executor = Executor(porcelain(linkedPath to "feature/TASK-7")) { command ->
+            CommandResult(command, 0, "$base/.git\n$base/.git\n", "").takeIf { "--git-dir" in command }
+        }
+        val exitCode = cli(executor, stateInput(event, cwd = cwd), existing = listOf(base, linkedPath), orca = orca, notificationSetup = setup.takeIf { launches })
+            .run(listOf("hook", "agent-state"))
+        assertEquals(0, exitCode)
+        return setup
+    }
+
+    @Test
+    fun `agent-state starts a background sync of the worktree's card when Orca is installed`() {
+        val setup = runOrcaSyncingState("Stop", linkedPath, FakeOrcaClient())
+
+        assertEquals(listOf(listOf("orca", "sync", linkedPath)), setup.started)
+    }
+
+    @Test
+    fun `agent-state starts no sync for the main worktree or without Orca`() {
+        assertTrue(runOrcaSyncingState("SessionEnd", base, FakeOrcaClient()).started.isEmpty())
+        assertTrue(runOrcaSyncingState("UserPromptSubmit", linkedPath, FakeOrcaClient(installed = false)).started.isEmpty())
+        assertTrue(runOrcaSyncingState("Stop", linkedPath, FakeOrcaClient(), launches = false).started.isEmpty())
+    }
+
+    @Test
+    fun `agent-state schedules a notification when an agent in background stops`() {
+        val setup = FakeNotificationSetup().also { it.preferences.stored = NotificationPreferences(blocked = true, done = true) }
+
+        runNotifyingState("Stop", AgentState.BACKGROUND, setup)
+
+        assertEquals(listOf(listOf("hook", "notify-pending")), setup.started)
+    }
+
+    @Test
+    fun `notify-pending leaves a done session with a background shell silent and marks it`() {
+        val setup = FakeNotificationSetup().also { it.preferences.stored = NotificationPreferences(blocked = true, done = true) }
+        val store = FakeAgentSessionStore().apply { write(linkedPath, AgentSessionRecord("963d9441", "claude", AgentState.DONE, 0, null, 4242L)) }
+        setup.stored += PendingSession("963d9441", NotifiedWorktree(project.id, project.name, linkedPath, "feature/TASK-7"), 0)
+        val shell = "4242 /bin/zsh -c source /home/dev/.claude/shell-snapshots/snapshot-zsh-1-a.sh && eval './gradlew test' < /dev/null\n"
+        val executor = Executor(porcelain()) { command -> CommandResult(command, 0, shell, "").takeIf { command.last() == "ppid=,command=" } }
+
+        cli(executor, "", sessionStore = store, notificationSetup = setup, claudeAlive = { it == 4242L }).run(listOf("hook", "notify-pending"))
+
+        assertTrue(setup.notifier.shown.isEmpty())
+        assertEquals(AgentState.BACKGROUND, store.records[linkedPath]?.single()?.state)
+    }
+
+    @Test
+    fun `a detached worktree is named after its folder`() {
+        val setup = FakeNotificationSetup()
+        val store = FakeAgentSessionStore().apply { write(linkedPath, AgentSessionRecord("963d9441", "claude", AgentState.WORKING, 0, transcript, 4242L)) }
+        val detached = "worktree $base\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main\n\nworktree $linkedPath\nHEAD 2222222222222222222222222222222222222222\ndetached\n"
+        val executor = Executor(detached) { command -> CommandResult(command, 0, "$base/.git\n$base/.git\n", "").takeIf { "--git-dir" in command } }
+        setup.preferences.stored = NotificationPreferences(blocked = true, done = true)
+
+        cli(executor, stateInput("Stop", cwd = linkedPath), existing = listOf(base, linkedPath), sessionStore = store, notificationSetup = setup).run(listOf("hook", "agent-state"))
+
+        assertEquals("TASK-7", setup.stored.single().worktree.worktreeName)
+    }
+
+    @Test
+    fun `notify-pending waits for the grace period and then notifies`() {
+        val setup = FakeNotificationSetup()
+        val store = FakeAgentSessionStore().apply { write(linkedPath, AgentSessionRecord("963d9441", "claude", AgentState.BLOCKED, Long.MAX_VALUE / 2, null, 4242L)) }
+        val worktree = NotifiedWorktree(project.id, project.name, linkedPath, "feature/TASK-7")
+        setup.stored += PendingSession("963d9441", worktree, System.currentTimeMillis())
+        setup.onPause = { setup.stored.replaceAll { it.copy(sinceMillis = 0) } }
+
+        val exitCode = cli(Executor(porcelain()), "", sessionStore = store, notificationSetup = setup, claudeAlive = { it == 4242L })
+            .run(listOf("hook", "notify-pending"))
+
+        assertEquals(0, exitCode)
+        assertEquals(1, setup.pauses.size)
+        assertTrue(setup.pauses.single() in 250..AgentNotificationTracker.GRACE_MILLIS)
+        assertEquals("Claude needs you", setup.notifier.shown.single().title)
+        assertTrue(setup.stored.isEmpty())
+    }
+
+    @Test
+    fun `notify-pending gives up after a bounded number of rounds and does nothing without notifications`() {
+        val setup = FakeNotificationSetup()
+        setup.stored += PendingSession("s", NotifiedWorktree("p", "p", linkedPath, "x"), Long.MAX_VALUE / 2)
+
+        cli(Executor(porcelain()), "", notificationSetup = setup).run(listOf("hook", "notify-pending"))
+
+        assertEquals(30, setup.pauses.size)
+        assertEquals(0, cli(Executor(porcelain()), "").run(listOf("hook", "notify-pending")))
+    }
+
+    @Test
+    fun `notify-pending stops quietly when the pending notifications can't be read`() {
+        val setup = object : NotificationSetup by FakeNotificationSetup() {
+            override val pending = object : PendingNotificationStore {
+                override fun <T> update(block: (List<PendingSession>) -> Pair<List<PendingSession>, T>): T = error("unreadable")
+            }
+        }
+
+        assertEquals(0, cli(Executor(porcelain()), "", notificationSetup = setup).run(listOf("hook", "notify-pending")))
+    }
+
     private fun holdEmulator() {
         environmentStore.writePorts("$base/.git", mapOf("emulator" to 5554))
     }
@@ -1027,6 +1215,29 @@ class HookCommandsTest {
 
         assertEquals(2, exitCode)
         assertTrue(err.contains("agent-state"), err.toString())
+    }
+
+    @Test
+    fun `worktree-create notes that node dependencies are still needed on stderr`() {
+        val provisioning = RepositoryProvisioning(providers = RepositoryProviders(node = NodeProvider))
+
+        val exitCode = cli(Executor(porcelain()), createInput("TASK-123"), provisioning = provisioning).run(listOf("hook", "worktree-create"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(err.contains("shogun: hook worktree-create: node dependencies needed: there is no lockfile in the main folder"), err.toString())
+    }
+
+    @Test
+    fun `worktree-create notes that the python environment is still needed on stderr`() {
+        val provisioning = RepositoryProvisioning(providers = RepositoryProviders(python = PythonProvider))
+
+        val exitCode = cli(Executor(porcelain()), createInput("TASK-123"), provisioning = provisioning).run(listOf("hook", "worktree-create"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertTrue(
+            err.contains("shogun: hook worktree-create: python environment needed: there is no uv.lock, poetry.lock or requirements.txt in the main folder"),
+            err.toString(),
+        )
     }
 
     @Test

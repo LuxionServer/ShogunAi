@@ -9,6 +9,7 @@ import app.luxion.shogunai.domain.executor.ShellCommandExecutor
 import app.luxion.shogunai.domain.model.HerdrAgent
 import app.luxion.shogunai.domain.model.HerdrPane
 import app.luxion.shogunai.domain.model.HerdrPaneProcesses
+import app.luxion.shogunai.domain.model.HerdrShellDirectory
 import app.luxion.shogunai.domain.model.HerdrPlugin
 import app.luxion.shogunai.domain.model.HerdrPluginStep
 import app.luxion.shogunai.domain.model.HerdrWorkspace
@@ -135,7 +136,7 @@ class CliHerdrClientTest {
     }
 
     @Test
-    fun `agents are listed with their state and foreground directory`() = runTest {
+    fun `agents are listed with their state, foreground directory and focus`() = runTest {
         val executor = FakeShellCommandExecutor { FakeShellCommandExecutor.success(it, fixture("agent-list.json")) }
 
         val agents = client(executor).listAgents()
@@ -143,7 +144,7 @@ class CliHerdrClientTest {
         assertEquals(
             listOf(
                 HerdrAgent("claude", AgentState.WORKING, "/home/dev/projects/TASK-1/app", "w1:p1"),
-                HerdrAgent("claude", AgentState.BLOCKED, "/home/dev/projects/TASK-2", "w2:p1"),
+                HerdrAgent("claude", AgentState.BLOCKED, "/home/dev/projects/TASK-2", "w2:p1", focused = true),
                 HerdrAgent("codex", AgentState.DONE, "/home/dev/projects/TASK-3", "w3:p1"),
                 HerdrAgent("gemini", AgentState.IDLE, "/home/dev/projects/TASK-4", "w4:p1"),
                 HerdrAgent("aider", null, "/home/dev/projects/TASK-5", "w5:p1"),
@@ -174,7 +175,7 @@ class CliHerdrClientTest {
 
         val processes = client(executor).paneProcesses("w2:p1")
 
-        assertEquals(HerdrPaneProcesses(shellPid = 17820, foregroundProcessGroupId = 17820), processes)
+        assertEquals(HerdrPaneProcesses(17820, 17820, HerdrShellDirectory.At("/home/dev/projects/worktrees/TASK-9")), processes)
         assertTrue(processes!!.atPrompt)
         assertEquals(listOf("herdr", "pane", "process-info", "--pane", "w2:p1"), executor.executedCommands.single())
     }
@@ -184,6 +185,47 @@ class CliHerdrClientTest {
         val executor = FakeShellCommandExecutor { FakeShellCommandExecutor.success(it, fixture("pane-process-info-running.json")) }
 
         assertEquals(false, client(executor).paneProcesses("w2:p1")?.atPrompt)
+    }
+
+    @Test
+    fun `a shell listed without its directory has lost it`() = runTest {
+        val executor = FakeShellCommandExecutor { FakeShellCommandExecutor.success(it, fixture("pane-process-info-lost-cwd.json")) }
+
+        assertEquals(HerdrPaneProcesses(17820, 17820, HerdrShellDirectory.Lost), client(executor).paneProcesses("w2:p1"))
+    }
+
+    @Test
+    fun `a shell Herdr doesn't list has an unknown directory`() = runTest {
+        listOf(
+            fixture("pane-process-info-running.json"),
+            """{"result":{"process_info":{"shell_pid":17820,"foreground_process_group_id":17820}}}""",
+            """{"result":{"process_info":{"shell_pid":17820,"foreground_process_group_id":17820,"foreground_processes":[{"pid":"17820"},"zsh"]}}}""",
+        ).forEach { response ->
+            val executor = FakeShellCommandExecutor { FakeShellCommandExecutor.success(it, response) }
+
+            assertEquals(HerdrShellDirectory.Unknown, client(executor).paneProcesses("w2:p1")?.shellDirectory, response)
+        }
+    }
+
+    @Test
+    fun `a pane's recent output is read as plain text`() = runTest {
+        val executor = FakeShellCommandExecutor { FakeShellCommandExecutor.success(it, "dev@host TASK-9 %\n") }
+
+        assertEquals("dev@host TASK-9 %\n", client(executor).readPane("w2:p1"))
+        assertEquals(
+            listOf("herdr", "pane", "read", "w2:p1", "--source", "recent", "--lines", "50", "--format", "text"),
+            executor.executedCommands.single(),
+        )
+    }
+
+    @Test
+    fun `a pane that can't be read has no output`() = runTest {
+        listOf(
+            FakeShellCommandExecutor { CommandResult(it, 1, """{"error":{"code":"pane_not_found","message":"pane w2:p1 not found"}}""", "") },
+            FakeShellCommandExecutor { throw CommandExecutionException(it, IOException("not found")) },
+        ).forEach { executor ->
+            assertNull(client(executor).readPane("w2:p1"))
+        }
     }
 
     @Test

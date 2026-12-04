@@ -20,6 +20,7 @@ Estado: **Disponible**.
 - Provisionado de worktrees definido en el repositorio (`.shogunai.json`).
 - Un comando `shogun` que usan la app de escritorio, los agentes y sus hooks.
 - Un entorno por worktree (puertos reservados y variables) que llega a la shell de cada agente.
+- Recursos que un repositorio declara él mismo en `.shogunai.json` y reparte entre sus worktrees, con leases y cola.
 - Salida JSON en todos los comandos, para scripts.
 
 ### Torre de control
@@ -48,11 +49,16 @@ Estado: **Empezado**.
 - **Compose Desktop**: las apps se ejecutan ocultas en segundo plano para que los agentes las comprueben en macOS.
 - **Turno del escritorio**: los agentes se turnan para manejar el escritorio real con `shogun desktop acquire --wait`, que Claude toma por sí solo antes de que actúe su propio computer use o el de Orca, y que solo lo detiene cuando otro worktree tiene el turno.
   Quién lo tiene y la cola se ven en la torre de control y en `shogun status`.
+- **Turno de build**: los builds pesados (Gradle, Maven, `xcodebuild`, `swift build` y `swift test`) toman uno de los huecos de build de la máquina con `shogun build run --`, y esperan en cola cuando están todos ocupados.
+  El hook de Claude rechaza un build pesado lanzado fuera del turno, el número de huecos sigue el perfil de capacidad, y los builds en marcha y la cola se ven en `shogun build status` y en `shogun status`.
 - **Dispositivos físicos**: los móviles y tablets Android, iPhone y iPad conectados a la máquina se registran en un inventario, se prestan a los agentes por defecto y se adquieren de un worktree en uno con `shogun device acquire`, con las mismas concesiones y la misma cola `--wait` que emuladores y simuladores.
   Se ven en `shogun status`, en una vista Dispositivos de la torre de control y en la vista de emulador de Orca (Android).
 - **Maven**: los backends JVM obtienen compilaciones de Maven acotadas en memoria, ven sus daemons de Maven y pueden parar los ociosos.
 - **Docker Compose**: los backends JVM obtienen un proyecto de Docker Compose y puertos por worktree, que se arrancan y construyen con `shogun compose up` y se limpian junto con los volúmenes, redes e imágenes que dejan los worktrees eliminados.
 - **Flutter**: los repositorios reciben `flutter pub get` en cada worktree nuevo, con su build de Gradle en `android/` gestionado por los providers de Gradle y del emulador.
+- **CLI de Android de Google**: cuando `android` está instalado, a los agentes de repositorios con el provider del emulador se les indica que lo usen sobre el emulador de su worktree y que mantengan sus métricas desactivadas, y `shogun doctor` avisa cuando su skill para agentes está instalada.
+- **Node**: los repositorios web y de backend reciben `node_modules` en cada worktree nuevo, clonado de la base cuando su lockfile coincide o instalado con npm, pnpm, Yarn o bun una vez aprobado el repositorio.
+- **Python**: los repositorios Python reciben su propio entorno virtual en `.venv` en cada worktree nuevo, creado con uv, Poetry o pip una vez aprobado el repositorio.
 - **Detección del stack**: la app y `shogun stacks` detectan el stack de un repositorio y sugieren los providers que encajan, y los `local.properties`, keystores y archivos de Firebase que enlazar en cada worktree.
 - **Archivos locales**: se pueden enlazar, seleccionar con patrones y mantener al día cuando la carpeta base pierde archivos.
 
@@ -99,11 +105,12 @@ Ninguno de los dos fallos apareció en la máquina de desarrollo, cuya propia co
 Por orden:
 
 - Tests que obligan al producto a cumplirlo:
-  - Subir hasta el 100% los suelos de cobertura que exige CI: las líneas (hoy 93%) y ramas (87%) de la app de escritorio fuera de sus composables, que cubren los tests end to end.
+  - Subir hasta el 100% los suelos de cobertura que exige CI: las líneas (hoy 97%) y ramas (95%) de la app de escritorio fuera de sus composables, que cubren los tests end to end.
     Las líneas de `core` y `cli`, las ramas de `cli`, todas las ramas de `core` a las que llega alguna entrada, y los textos y los ajustes de proyecto de la app de escritorio ya están cubiertos.
     Los worktrees y su inspector están cubiertos salvo 41 ramas de su lista, sus filas y sus barras de acciones, que quedan para el cambio de los componentes compartidos.
-    La app de escritorio sube un paquete por cambio, en este orden: el shell y el icono de la barra de menús, las vistas de la máquina y los multirepos, los componentes compartidos y, por último, el cableado de la app.
-- Las comprobaciones de Gradle de `shogun doctor` y «Comprobar instalación» para un build de Gradle en una subcarpeta, como `android/` en un repositorio Flutter: hoy solo leen la raíz del repositorio.
+    El shell y el icono de la barra de menús están cubiertos salvo 8 líneas y 4 ramas, sobre todo de sus ventanas y de la comprobación de actualizaciones, que quedan para el cambio del cableado de la app.
+    Las vistas de la máquina y los multirepos están cubiertos por completo.
+    La app de escritorio sube un paquete por cambio, en este orden: los componentes compartidos y, por último, el cableado de la app.
 
 ### Orca, un segundo runner de primera clase
 
@@ -112,7 +119,10 @@ Un spike comparó los dos: los hooks de repositorio de Orca (`orca.yaml`) pueden
 Por orden:
 
 - Lo que solo ofrece Orca:
-  - El tablero de Orca más allá de lo que ShogunAi ya mantiene al día (el estado, un comentario de resumen y los enlaces a la pull request o la issue de GitHub, mientras la app de escritorio está abierta o al abrir): sincronizar sin la app de escritorio, por ejemplo desde los hooks de Claude Code, estados de tablero personalizados y enlaces de Linear o GitLab.
+  - Estados de tablero personalizados en el tablero de Orca, más allá de las cuatro columnas por defecto que escribe ShogunAi.
+    Orca 1.4.274 acepta el id de un estado personalizado, pero su CLI no lista los estados configurados de un tablero.
+  - Enlaces de Linear y GitLab en el tablero de Orca.
+    Orca 1.4.274 los acepta, pero ShogunAi aún no tiene de dónde sacarlos.
   - Los worktrees de un grupo mostrados como hijos del espacio del agente del multirepo.
     Orca 1.4.243 acepta como padre de un worktree existente un espacio Git o de «Abrir como carpeta», pero no un folder workspace.
   - Un worktree con su emulador y su simulador en marcha a la vez mostrado en la vista de emuladores de Orca.
@@ -129,8 +139,8 @@ Por orden:
 
 Provisionado y recursos acotados para los stacks en los que un worktree recién creado está más lejos de compilar:
 
-- Decir al usuario de la app de escritorio qué carpetas de un worktree nuevo aún necesitan `pod install`; hoy la app clona los pods y solo `shogun new`, `shogun provision` y el hook de creación informan de lo que falta.
-- Los paquetes de los repositorios de paquetes Swift que se compilan con `swift build` (su carpeta `.build` por worktree), que el provider de Xcode no ve.
+- Nombrar las carpetas que aún necesitan `pod install` en la salida de texto y JSON de `shogun new` en un multirepo, como ya hace el diálogo "Nuevo cambio" de la app de escritorio.
+- Las carpetas `.build` de los paquetes Swift que no están en la carpeta principal del worktree, que el provider de Xcode aún no lee.
 - Seguimiento de Flutter:
   - Comprobar el provider de principio a fin en un proyecto real creado con `flutter create` (un worktree que compila con `flutter build apk --debug` y `flutter build ios --simulator` sin pasos manuales).
   - Mostrar el tamaño de la caché de pub (`~/.pub-cache` o `PUB_CACHE`) junto a las demás cachés compartidas.
@@ -144,13 +154,36 @@ Provisionado y recursos acotados para los stacks en los que un worktree recién 
   - Desinstalar la app del proyecto de un dispositivo al liberarlo.
   - Mostrar los dispositivos físicos de un worktree en su fila de la lista de worktrees.
   - Dar más espacio al nombre del dispositivo en la vista Dispositivos, que lo corta con el ancho de ventana por defecto.
+- Seguimientos del almacenamiento de simuladores:
+  - Un aviso de `shogun doctor` cuando runtimes de simulador sin usar desde hace tiempo ocupan mucho disco.
+  - Un elemento de la barra de estado para el almacenamiento de simuladores, para ver su tamaño sin abrir la vista de simuladores de iOS.
+- Respaldar el pool de emuladores con `android emulator` si el CLI de Android de Google llega a aceptar un puerto de consola y un modo de solo lectura; hoy no ofrece ninguno de los dos, así que el pool sigue usando el `emulator` del SDK.
+
+### Stacks web
+
+Preparar los worktrees de repositorios web y de backend no JVM, que empezó el provider de Node:
+
+- Una base de datos por worktree, para que los agentes en paralelo no compartan ni se pisen los datos.
+- Mostrar el tamaño de las cachés de los gestores de paquetes (npm, el store de pnpm, Yarn y bun) junto a las demás cachés compartidas.
+- Seguimiento de Node:
+  - Proyectos Node independientes en subcarpetas, cada uno con su lockfile, que hoy declaran su instalación como comando post-creación.
+  - Clonar `node_modules` en Linux con reflinks donde el sistema de ficheros los admita; hoy Linux y Windows siempre instalan.
+  - Encontrar un Node o un gestor de paquetes instalado con nvm o Volta desde la app de escritorio abierta desde Finder.
+- Seguimiento de Python:
+  - PDM, Pipenv, Hatch y conda, que hoy declaran su instalación como comando post-creación.
+  - Proyectos Python independientes en subcarpetas, cada uno con su lockfile o su archivo de requisitos.
+  - Mostrar el tamaño de las cachés de uv, pip y Poetry junto a las demás cachés compartidas.
+  - Clonar `.venv` de la base reescribiendo sus rutas, si crearlo con Poetry o pip resulta demasiado lento.
+  - Encontrar uv o un Python de pyenv desde la app de escritorio abierta desde Finder.
 
 ### Todos los agentes, no solo Claude Code
 
 La vista de ShogunAi solo es neutral si ve a todos los agentes:
 
 - Estados de agente para agentes distintos de Claude Code (Codex, Gemini…), que hoy no tienen hooks equivalentes.
-- Una notificación cuando un agente (informado por Herdr o por los hooks de Claude Code) pasa a bloqueado o terminado; hoy la señal es la fila del worktree y el menú del icono de la barra de menús.
+- El estado «en segundo plano» para agentes distintos de Claude Code, cuando sus comandos en segundo plano tengan una firma de proceso reconocible; hoy solo se detectan los shells en segundo plano de Claude Code.
+- Notificar en la app de escritorio los turnos más cortos que su lectura de agentes (hasta un minuto con la ventana oculta), que pasan de inactivo a terminado sin verse trabajando, leyendo el contador de turnos completados de Herdr.
+- Notificaciones de agentes desde la línea de comandos en Windows, y una acción al pulsarlas en Linux; hoy las cubre la app de escritorio.
 - Comprobar que Herdr detecta un agente envuelto por Headroom (`headroom wrap claude`): abrir en Herdr espera a que Herdr detecte el agente que escribió, y si Herdr no ve a través del envoltorio la apertura falla aunque el agente esté en marcha.
 - Los ficheros de usuario de otros agentes para la guía de flujo, a medida que su documentación los confirme (Cursor guarda hoy las reglas de usuario en sus ajustes), y una sección en Ajustes de la app de escritorio para instalar, actualizar y quitar el bloque de `AGENTS.md`, como ya hace con los hooks de Claude Code.
 - Registrar la rama base de los worktrees que crea Herdr, si su evento `worktree.created` llega a incluir el punto de partida; hoy se registra a mano con `shogun base --set`, mientras que `shogun new`, el hook de Claude Code, la app de escritorio y los grupos de los multirepos la registran solos.
@@ -162,12 +195,39 @@ Los multirepos y los grupos por rama están hechos en el CLI y en la app de escr
 Quedaron fuera:
 
 - Llevarse el agente del multirepo fijado en este equipo cuando su carpeta se mueve: `shogun multirepo init` (o "Añadir multirepo") en la carpeta nueva la registra tras revisarla, pero el agente local se queda en la entrada antigua y hay que volver a fijarlo.
-- Olvidar desde la línea de comandos un multirepo conocido cuya declaración no se puede leer (`trust --revoke` y `delete` necesitan la declaración); hoy solo lo hace "Quitar" en la app de escritorio.
 - Asociar worktrees cuyas ramas no coinciden, por ejemplo `shogun group add <id> <worktree>`.
   Necesita un diseño propio: hoy los grupos no tienen estado, y la asociación llegaría a la detección de grupos, a los puertos contra los que se resuelven las variables compartidas, a la limpieza y a todas las vistas de grupo.
 - Mostrar en las vistas de la app de escritorio los nombres de las sesiones de Claude de los worktrees de un grupo y del agente del multirepo; hoy los informan `shogun open --herdr` y `shogun status`, y la app solo nombra las sesiones que abre.
 - Una única sesión para todo el grupo, con un entorno combinado, como opción junto a un agente por repositorio.
 - El estado del pull request de cada repositorio de un grupo, que depende de la integración con GitHub en estudio.
+
+### Cambios en paralelo que no chocan
+
+`shogun overlap` lista los archivos que varios worktrees de un repositorio cambian a la vez, y la guía pide a los agentes consultarlo antes de su pull request.
+Lo que queda:
+
+- Una marca en la torre de control en cada worktree cuyos archivos cambia otro worktree, con los archivos y worktrees compartidos en su inspector.
+- Saber si los archivos compartidos llegarían a dar conflicto al fusionar, en vez de solo que se comparten.
+
+### El turno de build en todas partes
+
+El turno de build acota cuántos builds pesados corren a la vez desde la línea de comandos y los hooks de Claude.
+Queda fuera:
+
+- Mostrar los builds en marcha y la cola de builds en la torre de control, con un campo de huecos de build para el perfil Personalizado en Preferencias (hasta entonces Personalizado usa el número del Automático), y pasar los errores del turno de build a los que la app describe.
+- Dar peso a los builds según su tamaño, para que compilar un módulo no ocupe el mismo hueco que una ejecución completa de tests, y reconocer más invocaciones ligeras que `--version`, `--stop`, `help` y `tasks`.
+- Los builds que lanzan scripts o agentes sin los hooks de Claude Code, a los que hoy solo llega la guía.
+
+### Pools propios
+
+Seguimiento de los pools que un repositorio declara en `.shogunai.json`:
+
+- Un ajuste por máquina que baje el `max` de un pool, desde las Preferencias y la CLI.
+- Mostrar los pools propios en la app de escritorio: las vistas de la máquina, el detalle del worktree y su fila, y liberar una plaza desde ahí.
+- Informar de un `release` fallido al eliminar un worktree desde la app de escritorio; hoy solo lo imprimen `shogun remove` y `shogun clean`.
+- Puertos en las plantillas de los pools (`${port}` y `${port:<clave>}`).
+- Pools compartidos por varios repositorios, para recursos de toda la máquina como una GPU o una licencia.
+- Adquirir una plaza automáticamente al crear un worktree.
 
 ### Robustez y mantenimiento
 
@@ -188,10 +248,8 @@ Quedaron fuera:
 - Mostrar en la app de escritorio un cambio de ajustes rechazado porque `settings.json` lo escribió una versión más nueva, antes de que algún cambio suba por primera vez la versión de esquema de ese fichero.
 - Comprobar el recorrido guiado en Windows y Linux con una app instalada real: la creación del ejemplo con el Git del sistema, y el comando del agente del recorrido, cuyo prompt se entrecomilla para la shell que ejecuta cada terminal.
 - Quitar Cmd/Ctrl+E, que se mantiene una versión como alias de Cmd/Ctrl+O desde que el atajo pasó al runner por defecto.
-- Mostrar en la vista de Gradle de la app de escritorio la build que ocupa un daemon; hoy `shogun gradle` la nombra, con su cliente, sus tareas y la sesión de agente que la lanzó.
 - Escribir en la fuente de la interfaz los textos de estado que quedan en las vistas de Máquina: la vista de Compose aún escribe el título de los restos y un worktree eliminado como dueño en la fuente de datos.
-- Hacer menos con el bloqueo de estado de la máquina tomado al adquirir un emulador o simulador: leer los dispositivos antes de tomarlo, dejar solo la reserva dentro, y parar, borrar o crear dispositivos después de soltarlo.
-  Todo comando que se lanza con el bloqueo tomado tiene ya un límite de tiempo, pero los demás procesos siguen esperando a esos comandos.
+- Sacar el sistema del dominio: los 13 ficheros del dominio de la lista de excepciones de los tests de arquitectura aún usan `java.io.File`, `java.nio.file` o `System.getProperty` directamente, en vez de un puerto o un parámetro `osName`.
 - Un bloqueo de estado de la máquina que se pueda esperar sin ocupar un hilo, para que cancelar la adquisición de un dispositivo llegue al trabajo hecho con el bloqueo tomado.
 - Dejar pasar las cancelaciones en la herramienta de línea de comandos y en la app de escritorio como ya hace `core`, donde `runCatching` aún convierte una en un fallo corriente.
 

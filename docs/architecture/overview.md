@@ -43,7 +43,8 @@ desktopApp/src/main/kotlin/app/luxion/shogunai/
 └── main.kt           # entry point: runs the CLI with arguments, opens the window without
 
 cli/src/main/kotlin/app/luxion/shogunai/cli/
-├── CliCommand.kt     # argument parsing into a sealed CliCommand
+├── CliCommand.kt     # the sealed CliCommand
+├── CliArguments.kt   # parseArguments: dispatches each command to its parser (*Arguments.kt, *Command.kt)
 ├── ShogunCli.kt      # runs each command on top of the engine's use cases
 └── Main.kt           # standalone entry point (runShogun)
 ```
@@ -55,6 +56,29 @@ cli/src/main/kotlin/app/luxion/shogunai/cli/
 `hostEnginePorts` (`infrastructure`) chooses the real implementation of every port for a host environment, once for both surfaces. The two choices that differ between them are its parameters: the desktop app shares emulator-state reads between its panels (`SharedDeviceStatesAndroidSdk`) and the command line doesn't, and each tells physical devices which folder to locate the Android SDK from (the CLI's working directory, the app's home). The app also passes a `WorktreeEnvironmentCache`, which the CLI, one command per process, doesn't need. Tests build the engine from `fakeEnginePorts(...)` in `core`'s test fixtures.
 
 The domain is defined in terms of **ports** (interfaces) and doesn't know about `ProcessBuilder` or `java.nio.file` directly; that lets each port be swapped for a test double (`FakeShellCommandExecutor`, `FakeFileManager`) in use case tests, without touching disk or launching real processes.
+
+## Rules checked by the build
+
+The tests in `core/src/test/kotlin/app/luxion/shogunai/architecture/` read the sources of the three modules on every test run and fail, naming file and line, when one of these rules is broken:
+
+| Package of `core` | May import from the project |
+|---|---|
+| `domain.model` | nothing |
+| `domain.executor` | nothing |
+| `domain.io` | `domain.model`, `domain.executor` |
+| `domain.usecase` | `domain.model`, `domain.executor`, `domain.io` |
+| `infrastructure` | `domain.model`, `domain.executor`, `domain.io` |
+| `engine` | `domain.model`, `domain.executor`, `domain.io`, `domain.usecase` |
+
+- **The domain doesn't touch the system**: no `java.io.File`, `java.nio.file`, `kotlin.io.path`, `System.getProperty`, `ProcessBuilder` or `Runtime` in `domain/`.
+- **Composition roots**: in the desktop app, only `main.kt` and `AppContainer.kt` use infrastructure, and `runShogun` is the only thing it uses from the CLI; in the CLI, only `Main.kt` and `ShogunCli.kt` use infrastructure.
+- **No comments** in any Kotlin source or Gradle script.
+- **Commands as argv**: no `Runtime.exec`, and no shell interpreter named as a command.
+- **File length**: no production file over 400 lines, except the files directly in a folder exempt as a whole because it only holds data that grows with every feature (the desktop app's translation tables in `ui/i18n`).
+
+Some existing code doesn't follow the rules about the system, shells and length yet. Each case is on an exception list in `ArchitectureExceptions.kt`, which must match the code exactly: a new case fails, and so does an entry that no longer matches anything, so the lists can only shrink.
+A file over the length limit is capped at its length, and its cap is never raised: a change that needs room in it moves code to new files first.
+An exempt folder fails once none of its files is over the limit.
 
 See the detail of each layer:
 

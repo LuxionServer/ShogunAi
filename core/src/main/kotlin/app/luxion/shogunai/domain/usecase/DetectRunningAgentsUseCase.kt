@@ -16,7 +16,11 @@ import app.luxion.shogunai.domain.model.ProjectConfig
 import app.luxion.shogunai.domain.model.RunningAgent
 import app.luxion.shogunai.domain.model.Worktree
 import app.luxion.shogunai.domain.model.WorktreeError
-import app.luxion.shogunai.domain.runSuspendCatching
+import app.luxion.shogunai.domain.model.canonicalDirectory
+import app.luxion.shogunai.domain.model.withoutBackgroundMarker
+import app.luxion.shogunai.domain.model.normalizePath
+import app.luxion.shogunai.domain.model.parseLsofWorkingDirectories
+import app.luxion.shogunai.domain.model.runSuspendCatching
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
@@ -34,6 +38,7 @@ class DetectRunningAgentsUseCase(
     private val claudeSessions: ClaudeSessionRegistry? = null,
     private val orca: OrcaWorktreeReader? = null,
     private val canonical: (String) -> String = ::canonicalDirectory,
+    private val backgroundShells: ClaudeBackgroundShells = ClaudeBackgroundShells(executor),
 ) {
     @Volatile
     private var herdrRetryAt = 0L
@@ -55,6 +60,7 @@ class DetectRunningAgentsUseCase(
         merge(withSessionStates(scan, worktrees), herdrAgents, worktrees, exact)
             .let { merged -> mergeOrca(merged, orcaWorktrees, worktrees) }
             .let { merged -> withClaudeSessions(merged, scan.claudePids, worktrees, exact) }
+            .let { merged -> withBackgroundShells(merged, scan.claudePidsByPath) }
             .also { merged -> if (merged.isEmpty()) processes.getOrThrow() }
     }
 
@@ -78,11 +84,11 @@ class DetectRunningAgentsUseCase(
             .filter { (_, name, path) -> name in agentNamesByPath.getValue(path) }
             .groupBy({ it.third }, { RunningAgent(it.second) })
             .mapValues { (_, agents) -> agents.distinct() }
-        val claudePids = attributed
+        val claudePidsByPath = attributed
             .filter { (_, name, _) -> name == CLAUDE }
-            .mapNotNull { (pid, _, _) -> pid.toLongOrNull() }
-            .toSet()
-        return ProcessScan(agents, claudePids)
+            .groupBy({ it.third }, { it.first.toLongOrNull() })
+            .mapValues { (_, pids) -> pids.filterNotNull().toSet() }
+        return ProcessScan(agents, claudePidsByPath)
     }
 
     private suspend fun workingDirectories(pids: List<String>): List<Pair<String, String>> {
@@ -132,6 +138,23 @@ class DetectRunningAgentsUseCase(
         }
     }
 
+    private suspend fun withBackgroundShells(
+        agents: Map<String, List<RunningAgent>>,
+        claudePidsByPath: Map<String, Set<Long>>,
+    ): Map<String, List<RunningAgent>> {
+        val stoppedPaths = agents.filterValues { running -> running.any { it.name == CLAUDE && it.state in TURN_ENDED } }.keys
+        val pids = claudePidsByPath.filterKeys { it in stoppedPaths }
+        val shells = backgroundShells.of(pids.values.flatten().toSet())
+        if (shells.isEmpty()) return agents
+        return agents.mapValues { (path, running) ->
+            val inBackground = pids[path].orEmpty().flatMap { shells[it].orEmpty() }
+            if (inBackground.isEmpty()) return@mapValues running
+            running.map { agent ->
+                if (agent.name == CLAUDE) agent.copy(state = AgentState.BACKGROUND, backgroundShells = inBackground) else agent
+            }
+        }
+    }
+
     private fun withRegistry(agent: RunningAgent, refs: List<ClaudeSessionRef>, state: AgentState?): RunningAgent {
         val named = if (refs.isEmpty()) agent else agent.copy(sessions = refs)
         if (named.state != null || state == null) return named
@@ -145,7 +168,8 @@ class DetectRunningAgentsUseCase(
                 runSuspendCatching { store.remove(path, record.sessionId) }
                 return@mapNotNull null
             }
-            if (record.state in setOf(AgentState.BLOCKED, AgentState.DONE) && transcriptWrittenAfter(record)) AgentState.WORKING else record.state
+            val stopped = record.state.withoutBackgroundMarker()
+            if (stopped in setOf(AgentState.BLOCKED, AgentState.DONE) && transcriptWrittenAfter(record)) AgentState.WORKING else stopped
         }
 
     private fun transcriptWrittenAfter(record: AgentSessionRecord): Boolean {
@@ -238,17 +262,13 @@ class DetectRunningAgentsUseCase(
 
     private fun mostUrgent(agents: List<HerdrAgent>): HerdrAgent = agents.maxBy { urgency(it.state) }
 
-    private fun urgency(state: AgentState?): Int = if (state == null) 0 else when (state) {
-        AgentState.BLOCKED -> 4
-        AgentState.DONE -> 3
-        AgentState.WORKING -> 2
-        AgentState.IDLE -> 1
-    }
+    private fun urgency(state: AgentState?): Int = URGENCY_ORDER.indexOf(state) + 1
 
-    private fun runningAgent(agent: HerdrAgent) = RunningAgent(agent.name, agent.state, agent.paneId, agent.state?.let { AgentStateSource.HERDR })
+    private fun runningAgent(agent: HerdrAgent) =
+        RunningAgent(agent.name, agent.state, agent.paneId, agent.state?.let { AgentStateSource.HERDR }, focusedInRunner = agent.focused)
 
     private fun runningAgent(agent: HerdrAgent, process: RunningAgent): RunningAgent =
-        if (agent.state == null) process.copy(herdrPaneId = agent.paneId) else runningAgent(agent)
+        if (agent.state == null) process.copy(herdrPaneId = agent.paneId, focusedInRunner = agent.focused) else runningAgent(agent)
 
     private fun agentName(agentCommand: String): String? =
         agentCommand.trim().substringBefore(' ').substringAfterLast('/').ifEmpty { null }
@@ -265,6 +285,8 @@ class DetectRunningAgentsUseCase(
         const val CLAUDE = "claude"
         const val LSOF_SOME_NOT_FOUND = 1
         const val TRANSCRIPT_GRACE_MILLIS = 1_000L
+        private val TURN_ENDED = setOf(AgentState.DONE, AgentState.IDLE)
+        private val URGENCY_ORDER = listOf(AgentState.IDLE, AgentState.BACKGROUND, AgentState.WORKING, AgentState.DONE, AgentState.BLOCKED)
         const val UNKNOWN_PID_MAX_AGE_MILLIS = 12 * 60 * 60 * 1_000L
         private val KNOWN_AGENTS = setOf("claude", "codex", "gemini", "cursor-agent", "opencode", "aider", "copilot")
         const val HERDR_TIMEOUT_MILLIS = 5_000L
@@ -274,8 +296,10 @@ class DetectRunningAgentsUseCase(
 
 private data class ProcessScan(
     val agents: Map<String, List<RunningAgent>> = emptyMap(),
-    val claudePids: Set<Long> = emptySet(),
-)
+    val claudePidsByPath: Map<String, Set<Long>> = emptyMap(),
+) {
+    val claudePids: Set<Long> get() = claudePidsByPath.values.flatten().toSet()
+}
 
 data class AgentSearch(val agentCommands: List<String>, val worktrees: List<Worktree>, val exact: Boolean = false) {
     companion object {
@@ -291,18 +315,6 @@ fun owningWorktree(cwd: String, worktrees: List<Worktree>): Worktree? {
     return worktrees
         .filter { isInside(path, normalizePath(it.path)) }
         .maxByOrNull { normalizePath(it.path).length }
-}
-
-internal fun parseLsofWorkingDirectories(output: String): List<Pair<String, String>> {
-    val processes = mutableListOf<Pair<String, String>>()
-    var pid: String? = null
-    output.lineSequence().forEach { line ->
-        when {
-            line.startsWith("p") -> pid = line.drop(1)
-            line.startsWith("n") -> pid?.let { processes += it to line.drop(1) }
-        }
-    }
-    return processes
 }
 
 internal fun parsePsExecutables(output: String): List<Pair<String, String>> =

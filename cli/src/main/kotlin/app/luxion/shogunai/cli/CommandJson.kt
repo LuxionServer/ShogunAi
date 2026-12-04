@@ -9,11 +9,6 @@ import app.luxion.shogunai.domain.model.DaemonKind
 import app.luxion.shogunai.domain.model.DaemonOwner
 import app.luxion.shogunai.domain.model.DaemonState
 import app.luxion.shogunai.domain.model.DaemonStopReport
-import app.luxion.shogunai.domain.model.DerivedDataDeletion
-import app.luxion.shogunai.domain.model.DerivedDataFolder
-import app.luxion.shogunai.domain.model.DerivedDataListing
-import app.luxion.shogunai.domain.model.DerivedDataOwner
-import app.luxion.shogunai.domain.model.DerivedDataTrim
 import app.luxion.shogunai.domain.model.DetectedStack
 import app.luxion.shogunai.domain.model.InstallationReport
 import app.luxion.shogunai.domain.usecase.InstallationReportText
@@ -38,7 +33,8 @@ import app.luxion.shogunai.domain.model.ProvisionDrift
 import app.luxion.shogunai.domain.model.ProvisionDriftState
 import app.luxion.shogunai.domain.model.ProvisionMode
 import app.luxion.shogunai.domain.model.FlutterPubGet
-import app.luxion.shogunai.domain.model.FlutterPubGetFailure
+import app.luxion.shogunai.domain.model.NodeDependencies
+import app.luxion.shogunai.domain.model.PythonEnvironment
 import app.luxion.shogunai.domain.model.PodsPreparation
 import app.luxion.shogunai.domain.model.ProvisionedFile
 import app.luxion.shogunai.domain.model.RepositoryApprovalSubject
@@ -71,7 +67,7 @@ import java.time.Instant
 
 fun JsonObject.compact(): String = Json.encodeToString(JsonElement.serializer(), this)
 
-private fun strings(values: Iterable<String>): JsonArray = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }
+internal fun strings(values: Iterable<String>): JsonArray = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }
 
 private fun numbers(values: Iterable<Long>): JsonArray = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }
 
@@ -95,6 +91,8 @@ fun newJson(
     skippedLinks: List<String> = emptyList(),
     pods: PodsPreparation = PodsPreparation(),
     flutter: FlutterPubGet? = null,
+    node: NodeDependencies? = null,
+    python: PythonEnvironment? = null,
 ): JsonObject = buildJsonObject {
     put("path", path)
     put("branch", branch)
@@ -105,33 +103,8 @@ fun newJson(
     put("skippedLinks", strings(skippedLinks))
     put("pods", podsJson(pods))
     flutter?.let { put("flutter", flutterJson(it)) }
-}
-
-fun flutterJson(pubGet: FlutterPubGet): JsonObject = buildJsonObject {
-    put(
-        "pubGet",
-        buildJsonObject {
-            when (pubGet) {
-                FlutterPubGet.Resolved -> put("status", "resolved")
-                is FlutterPubGet.Needed -> {
-                    put("status", "needed")
-                    put("reason", flutterPubGetReason(pubGet.reason))
-                }
-            }
-        },
-    )
-}
-
-fun flutterPubGetReason(failure: FlutterPubGetFailure): String = when (failure) {
-    is FlutterPubGetFailure.NotFound -> "${failure.executable} wasn't found"
-    is FlutterPubGetFailure.Exited ->
-        "exited with code ${failure.exitCode}" + failure.errorLines.takeIf { it.isNotEmpty() }?.joinToString(" | ", prefix = ": ").orEmpty()
-    is FlutterPubGetFailure.Unexpected -> failure.message
-}
-
-fun flutterPubGetLine(pubGet: FlutterPubGet): String = when (pubGet) {
-    FlutterPubGet.Resolved -> "flutter pub get: packages resolved"
-    is FlutterPubGet.Needed -> "flutter pub get needed: ${flutterPubGetReason(pubGet.reason)}"
+    node?.let { put("node", nodeJson(it)) }
+    python?.let { put("python", pythonJson(it)) }
 }
 
 fun podsJson(pods: PodsPreparation): JsonObject = buildJsonObject {
@@ -160,6 +133,8 @@ fun provisionJson(
     skippedLinks: List<String> = emptyList(),
     pods: PodsPreparation = PodsPreparation(),
     flutter: FlutterPubGet? = null,
+    node: NodeDependencies? = null,
+    python: PythonEnvironment? = null,
 ): JsonObject = buildJsonObject {
     put("path", path)
     put("copied", strings(files.filter { it.mode == ProvisionMode.COPIED }.map { it.path }))
@@ -172,6 +147,8 @@ fun provisionJson(
     put("skippedLinks", strings(skippedLinks))
     put("pods", podsJson(pods))
     flutter?.let { put("flutter", flutterJson(it)) }
+    node?.let { put("node", nodeJson(it)) }
+    python?.let { put("python", pythonJson(it)) }
 }
 
 fun provisionCheckJson(path: String, drift: List<ProvisionDrift>): JsonObject = buildJsonObject {
@@ -216,6 +193,9 @@ fun trustJson(repository: String, subject: RepositoryApprovalSubject, approved: 
         },
     )
     put("envFile", subject.envFile)
+    put("pools", trustPoolsJson(subject.pools))
+    put("nodeInstall", subject.nodeInstall)
+    put("pythonInstall", subject.pythonInstall)
     put("approved", approved)
     put("changed", changed)
 }
@@ -441,6 +421,8 @@ val Stack.jsonLabel: String
         Stack.MAVEN -> "maven"
         Stack.DOCKER_COMPOSE -> "docker-compose"
         Stack.FLUTTER -> "flutter"
+        Stack.NODE -> "node"
+        Stack.PYTHON -> "python"
     }
 
 fun composeJson(projects: List<WorktreeComposeProject>, leftovers: List<ComposeResource> = emptyList()): JsonObject = buildJsonObject {
@@ -610,89 +592,6 @@ private val DaemonOwner.jsonLabel: String
         DaemonOwner.RemovedWorktree -> "removed"
         DaemonOwner.OtherProject -> "other-project"
     }
-
-fun xcodeJson(active: Boolean, listing: DerivedDataListing?): JsonObject = buildJsonObject {
-    put("active", active)
-    put(
-        "folders",
-        buildJsonArray {
-            listing?.ofWorktrees().orEmpty().forEach {
-                add(
-                    buildJsonObject {
-                        put("path", it.folder.path)
-                        put("sizeBytes", it.folder.sizeOrZero())
-                        put("sourcePackagesBytes", it.folder.packagesBytes)
-                        put("worktree", (it.owner as DerivedDataOwner.Worktree).path)
-                    },
-                )
-            }
-        },
-    )
-    put("orphans", derivedDataFolders(listing?.orphans.orEmpty()))
-    put("unavailableVolumeFolders", listing?.folders.orEmpty().count { it.owner == DerivedDataOwner.UnavailableVolume })
-    put("compilationCacheBytes", listing?.compilationCacheBytes)
-    put("swiftPmCacheBytes", listing?.let { it.packageCaches.swiftPmBytes })
-    put("cocoaPodsCacheBytes", listing?.let { it.packageCaches.cocoaPodsBytes })
-}
-
-private fun derivedDataFolders(folders: List<DerivedDataFolder>): JsonArray = buildJsonArray {
-    folders.forEach {
-        add(
-            buildJsonObject {
-                put("path", it.path)
-                put("sizeBytes", it.sizeOrZero())
-                put("sourcePackagesBytes", it.packagesBytes)
-            },
-        )
-    }
-}
-
-internal fun DerivedDataFolder.sizeOrZero(): Long = sizeBytes ?: 0L
-
-fun xcodeCleanJson(active: Boolean, deletion: DerivedDataDeletion?): JsonObject = buildJsonObject {
-    put("active", active)
-    put("deleted", strings(deletion?.deleted.orEmpty().map { it.path }))
-    put("freedBytes", deletion?.bytesFreed ?: 0L)
-    put(
-        "failures",
-        buildJsonArray {
-            deletion?.failures.orEmpty().forEach {
-                add(
-                    buildJsonObject {
-                        put("path", it.path)
-                        put("message", it.detail)
-                    },
-                )
-            }
-        },
-    )
-}
-
-fun xcodeTrimJson(active: Boolean, trim: DerivedDataTrim?): JsonObject = buildJsonObject {
-    put("active", active)
-    put("quotaMode", trim?.let { it.quotaMode.name.lowercase() })
-    put("quotaBytes", trim?.quotaBytes)
-    put("dryRun", trim?.dryRun ?: false)
-    put("usageBeforeBytes", trim?.usageBefore ?: 0L)
-    put("usageAfterBytes", trim?.usageAfter ?: 0L)
-    put("exceeded", trim?.isExceeded ?: false)
-    put("released", strings(trim?.released.orEmpty().map { it.folder.path }))
-    put("freedBytes", trim?.bytesFreed ?: 0L)
-    put("inUse", strings(trim?.inUse.orEmpty().map { (it.owner as DerivedDataOwner.Worktree).path }))
-    put(
-        "failures",
-        buildJsonArray {
-            trim?.failures.orEmpty().forEach {
-                add(
-                    buildJsonObject {
-                        put("path", it.path)
-                        put("message", it.detail)
-                    },
-                )
-            }
-        },
-    )
-}
 
 fun emulatorJson(
     worktree: String,

@@ -7,6 +7,8 @@ data class RepositoryProvisioning(
     val worktreeIncludePatterns: List<String> = emptyList(),
     val providers: RepositoryProviders = RepositoryProviders(),
     val environment: EnvironmentDeclaration = EnvironmentDeclaration(),
+    val pools: List<CustomPool> = emptyList(),
+    val overlapIgnore: List<String> = emptyList(),
 ) {
     val allPatterns: List<String> get() = (copyPatterns + worktreeIncludePatterns).distinct()
 
@@ -27,6 +29,8 @@ data class RepositoryProviders(
     val dockerCompose: DockerComposeProvider? = null,
     val desktopApp: DesktopAppProvider? = null,
     val flutter: FlutterProvider? = null,
+    val node: NodeProvider? = null,
+    val python: PythonProvider? = null,
 )
 
 data class GradleProvider(
@@ -48,6 +52,10 @@ data class MavenProvider(val mavenMaxHeap: String? = null)
 data class DockerComposeProvider(val portVariables: List<String> = emptyList())
 
 data object FlutterProvider
+
+data object NodeProvider
+
+data object PythonProvider
 
 data class DesktopAppProvider(val module: String, val isolatedHome: Boolean = true)
 

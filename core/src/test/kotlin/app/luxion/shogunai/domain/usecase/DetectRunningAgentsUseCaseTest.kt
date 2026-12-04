@@ -24,6 +24,7 @@ import app.luxion.shogunai.domain.model.ProjectConfig
 import app.luxion.shogunai.domain.model.RunningAgent
 import app.luxion.shogunai.domain.model.Worktree
 import app.luxion.shogunai.domain.model.WorktreeError
+import app.luxion.shogunai.domain.model.parseLsofWorkingDirectories
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -235,6 +236,24 @@ class DetectRunningAgentsUseCaseTest {
 
         assertEquals(listOf(RunningAgent("claude", AgentState.BLOCKED, "w2:p1", AgentStateSource.HERDR)), agents[nested.path])
         assertEquals(listOf(RunningAgent("codex")), agents[main.path])
+    }
+
+    @Test
+    fun `the focus of the agent's Herdr pane is carried with or without a state`() = runTest {
+        val herdr = FakeHerdrClient(
+            agents = listOf(
+                HerdrAgent("claude", AgentState.BLOCKED, nested.path, "w2:p1", focused = true),
+                HerdrAgent("codex", null, main.path, "w3:p1", focused = true),
+            ),
+        )
+
+        val agents = DetectRunningAgentsUseCase(executor(), herdr)(config, worktrees).getOrThrow()
+
+        assertEquals(
+            listOf(RunningAgent("claude", AgentState.BLOCKED, "w2:p1", AgentStateSource.HERDR, focusedInRunner = true)),
+            agents[nested.path],
+        )
+        assertEquals(listOf(RunningAgent("codex", herdrPaneId = "w3:p1", focusedInRunner = true)), agents[main.path])
     }
 
     @Test

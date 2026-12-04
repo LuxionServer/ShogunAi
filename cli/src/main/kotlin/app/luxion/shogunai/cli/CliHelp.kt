@@ -43,6 +43,13 @@ internal object CliHelp {
                               --set records it, for worktrees created by other tools or to correct it;
                               stored as branch.<branch>.gh-merge-base, which gh pr create also reads
 """.trimIndent(),
+        "overlap" to """
+  overlap [<task id | path | branch>] [--all] [--json]
+                              List the files that more than one worktree of the repository changes against
+                              its own base (commits, uncommitted and untracked changes), with each worktree's
+                              branch and base; inside a worktree or with a target, only the files it shares;
+                              --all includes the files .shogunai.json declares in overlap.ignore
+""".trimIndent(),
         "remove" to """
   remove <task id | path | branch> [--force] [--delete-branch | --force-delete-branch] [--json]
                               Remove one worktree and stop its emulator, simulator and idle Gradle daemons;
@@ -74,6 +81,12 @@ internal object CliHelp {
                               Without --herdr or --orca: open in the runner chosen in the desktop app's
                               Settings, or the first installed of Herdr and Orca
 """.trimIndent(),
+        "orca" to """
+  orca sync [<task id | path | branch>] [--json]
+                              Update the worktree's board status, comment and pull request or issue links
+                              in Orca (default: every worktree of the repository); never starts Orca, and
+                              exit code 1 when Orca isn't running or an update failed
+""".trimIndent(),
         "repair" to """
   repair [--json]             Re-link the worktrees after the repository or the worktrees folder moved
 """.trimIndent(),
@@ -104,7 +117,8 @@ internal object CliHelp {
   multirepo show [--json]     Show the multirepo's name, repositories, projects, bases, defaults and agent
   multirepo trust [<folder>] [--yes | --revoke] [--json]
                               Review a declaration's name, repositories, paths and worktrees root and approve
-                              it on this machine; only approved multirepos apply. --revoke forgets it
+                              it on this machine; only approved multirepos apply. --revoke forgets it,
+                              also when the folder is a known multirepo whose declaration can't be read
   multirepo name <name> | --clear [--json]
                               Set the name the multirepo is shown with (default: its folder's name)
   multirepo add-repo <alias> <path> [--use-worktrees-root | --keep-worktrees-folder] [--json]
@@ -178,20 +192,32 @@ internal object CliHelp {
   pool status [--json]        Show the emulator, iOS simulator and Gradle daemon pools: the limit of the
                               machine's capacity profile, how many are in use and which worktree holds each
   pool trim [--json]          Stop idle Gradle daemons, longest idle first, until they are within the limit
+  pool acquire <name> [<path>] [--wait] [--wait-timeout <minutes>] [--json]
+                              Take a slot of a pool declared under "pools" in .shogunai.json and run its
+                              acquire command; running it again renews the lease. When the pool is full and
+                              no slot has an expired lease, wait in line with --wait (30 minutes at most, or
+                              --wait-timeout); `pool status` also lists the repository's pools
+  pool release <name> [<path>] [--json]
+                              Run the pool's release command and free the worktree's slot
 """.trimIndent(),
         "xcode" to """
-  xcode [--json]              List Xcode DerivedData folders of the worktrees, orphans and compilation cache
+  xcode [--json]              List Xcode DerivedData and Swift .build folders of the worktrees, orphans and compilation cache
   xcode clean [--json]        Delete orphaned Xcode DerivedData folders on the machine
+  xcode clean --swift-build [--json]
+                              Delete the .build folders of the worktrees not in use instead
   xcode trim [--dry-run] [--json]
-                              Release DerivedData folders until it is within the quota in Preferences (automatic by default)
+                              Release DerivedData and .build folders until they are within the quota in Preferences (automatic by default)
 """.trimIndent(),
         "hook" to """
   hook worktree-create        Claude Code WorktreeCreate hook: create and provision the worktree, print its path
   hook worktree-remove        Claude Code WorktreeRemove hook: remove the worktree, delete its branch if merged
   hook session-start          Claude Code SessionStart hook: export the worktree's environment and give the session ShogunAi's workflow rules
   hook agent-state            Claude Code UserPromptSubmit, Notification, Stop and SessionEnd hook: record the session's state
+                              and update the worktree's card in Orca in the background
   hook desktop-turn           Claude Code PreToolUse hook: take the desktop turn before Claude's computer use or Orca's orca computer
                               acts on the desktop, or block the call while another worktree holds it
+  hook build-turn             Claude Code PreToolUse hook: block a Gradle, Maven, xcodebuild or swift build|test command run
+                              outside the build turn and tell the agent to run it with shogun build run --
   hook herdr                  Herdr plugin hook: provision worktrees on worktree.created, delete merged branches on worktree.removed
   hook orca setup|archive     Orca orca.yaml scripts: provision the worktree at ORCA_WORKTREE_PATH on setup,
                               free its emulator, simulator and idle Gradle daemons on archive
@@ -213,6 +239,12 @@ internal object CliHelp {
   doctor [--json]             Check Git, the PATH, the shogun command, Claude Code's hooks, Claude Code, Herdr,
                               Orca and every project's local files, with the fix for each problem; nothing
                               is changed; exit code 1 when a check failed
+""".trimIndent(),
+        "android" to """
+  android [--json]            Show Google's android CLI: where it is, its version, whether its usage metrics
+                              are on and which agents have its android-cli skill
+  android metrics on|off [--json]
+                              Allow its metrics, or keep them off (default): agents are told to pass --no-metrics
 """.trimIndent(),
         "guide" to """
   guide [<topic>] [--plain]   Print ShogunAi's workflow rules for agents that apply here (topics: worktrees,
@@ -238,6 +270,14 @@ internal object CliHelp {
                               (repositories with "providers": { "ios-simulator": {} } in .shogunai.json)
   simulator gradle-init install|uninstall [--yes]
                               Make every project's KMP iOS simulator tests use IOS_SIMULATOR_UDID
+  simulator storage [--json]  List the machine's simulator runtimes with their size, last use and users, the
+                              unavailable devices and the dyld caches (macOS)
+  simulator runtime delete <runtime> [--yes] [--json]
+                              Delete one runtime, named by its identifier, name or version; without --yes, say
+                              what would be deleted. Runtimes in use, bundled with Xcode or with a booted
+                              simulator are refused
+  simulator clean-unavailable [--yes] [--json]
+                              Delete the simulator devices whose runtime is gone; without --yes, list them
 """.trimIndent(),
         "emulator" to """
   emulator start|stop|status [<path>] [--avd <name>] [--no-window] [--json]
@@ -270,6 +310,13 @@ internal object CliHelp {
   desktop release [<path>] [--json]
                               Give the turn back; Claude Code's Stop and SessionEnd hooks also release it
   desktop status [--json]     Show who holds the desktop, until when, and who waits for it
+""".trimIndent(),
+        "build" to """
+  build run [--wait-timeout <minutes>] -- <command> [<arguments>]
+                              Run a heavy build in one of the machine's build slots: wait in line while they are
+                              all taken (30 minutes at most by default), run the command here, free the slot when
+                              it ends and exit with its exit code; the slots follow the capacity profile
+  build status [--json]       Show the build slots in use, the command each runs, and who waits for one
 """.trimIndent(),
         "device" to """
   device list [--all] [--json]

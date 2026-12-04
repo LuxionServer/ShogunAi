@@ -16,6 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.luxion.shogunai.domain.model.DerivedDataFolder
+import app.luxion.shogunai.domain.model.DerivedDataKind
+import app.luxion.shogunai.ui.components.DangerButton
+import app.luxion.shogunai.ui.components.NeutralTextButton
+import app.luxion.shogunai.ui.components.ShogunDialog
 import app.luxion.shogunai.ui.components.DangerTextButton
 import app.luxion.shogunai.ui.components.InlineProgress
 import app.luxion.shogunai.ui.components.Notice
@@ -32,12 +36,12 @@ import java.time.Instant
 fun XcodeDerivedDataView(machine: MachineResources, onOpenWorktree: (String, String) -> Unit) {
     val strings = LocalStrings.current
     var confirmingDelete by remember { mutableStateOf(false) }
+    var swiftBuildsToDelete by remember { mutableStateOf<List<MachineDerivedData>?>(null) }
     MachineViewFrame(strings.xcodeDerivedDataTitle) {
         MachineErrorNotice(machine.error, machine::dismissError, machine.errorRetry?.let { { machine.retryError() } })
-        when (val state = machine.derivedData) {
-            MachineLoad.Loading -> InlineProgress()
-            MachineLoad.Unavailable -> MachineSecondaryText(strings.xcodeDerivedDataUnavailable)
-            is MachineLoad.Loaded -> LoadedDerivedData(state.value, machine, onOpenWorktree) { confirmingDelete = true }
+        MachineLoadContent(machine.derivedData, unavailable = { MachineSecondaryText(strings.xcodeDerivedDataUnavailable) }) { folders ->
+            LoadedDerivedData(folders, machine, onOpenWorktree) { confirmingDelete = true }
+            SwiftBuilds(folders, machine.swiftBuilds) { builds -> swiftBuildsToDelete = builds }
         }
         machine.derivedDataTrimReport?.let { report ->
             Notice(
@@ -46,9 +50,16 @@ fun XcodeDerivedDataView(machine: MachineResources, onOpenWorktree: (String, Str
                 onDismiss = machine::dismissDerivedDataTrimReport,
             )
             report.released.forEach { entry ->
-                val worktree = (entry.owner as? app.luxion.shogunai.domain.model.DerivedDataOwner.Worktree)?.path?.substringAfterLast('/')
+                val worktree = (entry.owner as? app.luxion.shogunai.domain.model.DerivedDataOwner.Worktree)?.let { it.path.substringAfterLast('/') }
                 MachineDataText(listOfNotNull(entry.folder.workspacePath.substringAfterLast('/'), worktree).joinToString(" · "))
             }
+        }
+        machine.swiftBuilds.report?.let { report ->
+            Notice(
+                kind = NoticeKind.SUCCESS,
+                message = strings.swiftBuildsDeleted(report.deleted.size, formatSize(report.bytesFreed), report.inUse.size),
+                onDismiss = machine.swiftBuilds::dismissReport,
+            )
         }
         machine.derivedDataDeletionReport?.let { report ->
             Notice(
@@ -68,6 +79,38 @@ fun XcodeDerivedDataView(machine: MachineResources, onOpenWorktree: (String, Str
             },
             onDismiss = { confirmingDelete = false },
         )
+    }
+    swiftBuildsToDelete?.let { builds ->
+        ShogunDialog(
+            title = strings.confirmDeleteUnusedSwiftBuildsTitle,
+            onDismissRequest = { swiftBuildsToDelete = null },
+            confirm = {
+                DangerButton(onClick = { swiftBuildsToDelete = null; machine.swiftBuilds.deleteUnused() }) { Text(strings.deleteUnusedSwiftBuilds) }
+            },
+            dismiss = { NeutralTextButton(onClick = { swiftBuildsToDelete = null }) { Text(strings.cancel) } },
+        ) {
+            Text(strings.confirmDeleteUnusedSwiftBuilds(builds.size, totalSize(builds.map { it.folder.sizeBytes })?.let(::formatSize)))
+        }
+    }
+}
+
+@Composable
+private fun SwiftBuilds(folders: List<MachineDerivedData>, cleanup: SwiftBuildCleanup, onDelete: (List<MachineDerivedData>) -> Unit) {
+    val strings = LocalStrings.current
+    val builds = folders.filter { it.folder.kind == DerivedDataKind.SWIFT_BUILD }
+    if (builds.isEmpty()) return
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MachineDataText(strings.swiftBuildsSummary(builds.size, totalSize(builds.map { it.folder.sizeBytes })?.let(::formatSize) ?: strings.calculating))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (cleanup.isDeleting) InlineProgress(modifier = Modifier.padding(end = Spacing.sm))
+            ListActionReason(swiftBuildDeleteBlock(cleanup.isDeleting, strings), "swift-builds-reason") { enabled ->
+                DangerTextButton(onClick = { onDelete(builds) }, enabled = enabled) { Text(strings.deleteUnusedSwiftBuilds) }
+            }
+        }
     }
 }
 
@@ -104,10 +147,11 @@ private fun LoadedDerivedData(
                 MachineStateText(entry.folder.lastAccessed?.let { relativeTime(it, Instant.now(), strings) }.orEmpty())
             },
             machineCell(MachineOwnerColumn) {
-                when (val owner = entry.owner) {
-                    is MachineDerivedDataOwner.Project -> OwnerCell(owner.owner, machine::projectName, onOpenWorktree)
-                    MachineDerivedDataOwner.UnavailableVolume -> MachineStateText(strings.derivedDataKept)
-                    MachineDerivedDataOwner.Orphaned -> Unit
+                val owner = entry.owner
+                if (owner is MachineDerivedDataOwner.Project) {
+                    OwnerCell(owner.owner, machine::projectName, onOpenWorktree)
+                } else {
+                    MachineStateText(strings.derivedDataKept)
                 }
             },
         )
@@ -136,11 +180,12 @@ private fun LoadedDerivedData(
 }
 
 private fun folderLabel(folder: DerivedDataFolder, strings: Strings): String {
-    val name = folder.workspacePath.substringAfterLast('/')
+    val worktree = folder.workspacePath.substringAfterLast('/')
+    val name = if (folder.kind == DerivedDataKind.SWIFT_BUILD) strings.swiftBuildFolder(worktree) else worktree
     val packages = folder.packagesBytes?.takeIf { it > 0 } ?: return name
     return strings.derivedDataWithPackages(name, formatSize(packages))
 }
 
-private fun totalSize(sizes: List<Long?>): Long? = if (sizes.any { it == null }) null else sizes.sumOf { it ?: 0L }
+private fun totalSize(sizes: List<Long?>): Long? = if (sizes.any { it == null }) null else sizes.filterNotNull().sum()
 
 private val LastAccessColumn = ColumnSpec(width = 120.dp)

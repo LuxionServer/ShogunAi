@@ -1,8 +1,10 @@
 package app.luxion.shogunai.domain.usecase
 
-import app.luxion.shogunai.domain.io.HostPathSource
+import app.luxion.shogunai.domain.model.HostPathSource
 import app.luxion.shogunai.domain.model.AgentToolId
 import app.luxion.shogunai.domain.model.CheckState
+import app.luxion.shogunai.domain.model.CommandLineToolState
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.model.InstallationCheck
 import app.luxion.shogunai.domain.model.HostOs
 import app.luxion.shogunai.domain.model.InstallationFinding
@@ -373,7 +375,7 @@ class InstallationReportTextTest {
 
         val gone = InstallationFinding.MultirepoCheck(folder, "product", emptyList(), 0, listOf(MultirepoProblem.DeclarationMissing))
         assertEquals("Multirepo product (/home/dev/projects/product): .shogunai-multirepo.json is gone", summary(CheckState.WARNING, gone))
-        assertEquals("Restore /home/dev/projects/product; otherwise ShogunAi forgets it the next time it starts", fix(CheckState.WARNING, gone))
+        assertEquals("Restore /home/dev/projects/product, or forget it with 'shogun multirepo trust /home/dev/projects/product --revoke'", fix(CheckState.WARNING, gone))
 
         val broken = healthy.copy(
             problems = listOf(
@@ -387,7 +389,7 @@ class InstallationReportTextTest {
         assertEquals("Multirepo product (/home/dev/projects/product): 5 problems", summary(CheckState.FAILED, broken))
         assertEquals(
             listOf(
-                "/home/dev/projects/product/.shogunai-multirepo.json: worktreesRoot is missing; correct it",
+                "/home/dev/projects/product/.shogunai-multirepo.json: worktreesRoot is missing; correct it, or forget it with 'shogun multirepo trust /home/dev/projects/product --revoke'",
                 "'api': /home/dev/projects/product/product-api isn't a Git repository; restore it, or change its path in /home/dev/projects/product/.shogunai-multirepo.json",
                 "It isn't trusted on this machine; review it and run 'shogun multirepo trust /home/dev/projects/product'",
                 "Couldn't list the worktrees of 'app': boom; check it's a Git repository you can read",
@@ -401,5 +403,35 @@ class InstallationReportTextTest {
     @Test
     fun `a provider tool without a problem has no fix`() {
         assertNull(fix(CheckState.WARNING, tool(ProviderToolId.GRADLE, "/home/dev/projects/main-repo/gradlew")))
+    }
+
+    @Test
+    fun `android cli texts`() {
+        val installed = InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, "/opt/homebrew/bin/android", version = "1.1.16919734")
+        assertEquals("main-repo: Android CLI 1.1.16919734 at /opt/homebrew/bin/android", summary(CheckState.PASSED, installed))
+        assertNull(fix(CheckState.PASSED, installed))
+
+        val unreadable = InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, "/opt/homebrew/bin/android")
+        assertEquals("main-repo: Android CLI at /opt/homebrew/bin/android (couldn't read its version)", summary(CheckState.PASSED, unreadable))
+
+        val missing = InstallationFinding.ProviderTool("main-repo", ProviderToolId.ANDROID_CLI, null, ProviderToolProblem.NotFound(emptyList(), listOf("android")))
+        assertEquals("main-repo: Android CLI not found (optional)", summary(CheckState.NOT_FOUND, missing))
+        assertEquals("Install Google's Android CLI if you use it: https://developer.android.com/tools/agents/android-cli", fix(CheckState.NOT_FOUND, missing))
+    }
+
+    @Test
+    fun `android skill texts`() {
+        val absent = InstallationFinding.AndroidSkill(emptyList())
+        assertEquals("Google's android-cli agent skill isn't installed", summary(CheckState.PASSED, absent))
+        assertNull(fix(CheckState.PASSED, absent))
+
+        val installed = InstallationFinding.AndroidSkill(listOf("/home/dev/.claude/skills", "/home/dev/.agents/skills"))
+        assertEquals(
+            "Google's android-cli agent skill is installed in /home/dev/.claude/skills, /home/dev/.agents/skills; it manages emulators outside ShogunAi's pool",
+            summary(CheckState.WARNING, installed),
+        )
+        val skillFix = checkNotNull(fix(CheckState.WARNING, installed))
+        assertTrue("take precedence" in skillFix && "android --no-metrics skills remove android-cli" in skillFix, skillFix)
+        assertTrue("android init" !in skillFix, skillFix)
     }
 }

@@ -26,6 +26,7 @@ enum class AgentPhase(val status: Status) {
     NEEDS_YOU(Status.WARNING),
     DONE(Status.SUCCESS),
     WORKING(Status.INFO),
+    BACKGROUND(Status.INFO),
     RUNNING(Status.INFO),
     IDLE(Status.NEUTRAL),
 }

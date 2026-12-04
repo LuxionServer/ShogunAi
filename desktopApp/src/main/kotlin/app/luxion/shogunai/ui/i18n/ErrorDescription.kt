@@ -1,5 +1,6 @@
 package app.luxion.shogunai.ui.i18n
 
+import app.luxion.shogunai.domain.model.CustomPoolFailure
 import app.luxion.shogunai.domain.executor.CommandExecutionException
 import app.luxion.shogunai.domain.model.WorktreeError
 import app.luxion.shogunai.domain.usecase.GitFailureCause
@@ -61,7 +62,8 @@ private fun technicalDetailsOf(error: Throwable): TechnicalDetails? = when (erro
     is WorktreeError.WorktreeFolderInUse -> TechnicalDetails(error.command, error.exitCode, error.errorOutput)
     is WorktreeError.WorktreeLocked -> TechnicalDetails(error.command, error.exitCode, error.errorOutput)
     is WorktreeError.HerdrCommandFailed -> TechnicalDetails(error.command, null, error.detail)
-    is WorktreeError.HerdrAgentNotStarted -> TechnicalDetails(null, null, "pane: ${error.paneId}\ncommand: ${error.command}")
+    is WorktreeError.HerdrAgentNotStarted ->
+        TechnicalDetails(null, null, "pane: ${error.paneId}\ncommand: ${error.command}" + error.lostFolder?.let { "\nlost folder: $it" }.orEmpty())
     is WorktreeError.OrcaCommandFailed -> TechnicalDetails(error.command, null, error.detail)
     is WorktreeError.OrcaAgentNotStarted -> TechnicalDetails(null, null, "terminal: ${error.terminalHandle}\ncommand: ${error.command}")
     is WorktreeError.TerminalLaunchFailed -> TechnicalDetails(null, null, error.detail)
@@ -73,6 +75,7 @@ private fun technicalDetailsOf(error: Throwable): TechnicalDetails? = when (erro
     is WorktreeError.MacWindowToolFailed -> TechnicalDetails(null, null, error.detail)
     is WorktreeError.HeadlessAppStopFailed -> TechnicalDetails(null, null, error.reason.orEmpty())
     is WorktreeError.PostCreateCommandFailed -> TechnicalDetails(error.command, error.exitCode, error.errorOutput)
+    is CustomPoolFailure -> customPoolDetails(error.problem)
     is WorktreeError.InvalidRepositoryConfig -> error.detail?.let { TechnicalDetails(null, null, it) }
     is WorktreeError.LocalFileUnreadable -> error.reason?.let { TechnicalDetails(null, null, it) }
     is WorktreeError.AndroidSdkNotFound -> TechnicalDetails(null, null, error.checked.joinToString("\n"))

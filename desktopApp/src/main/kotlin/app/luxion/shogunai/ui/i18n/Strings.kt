@@ -16,19 +16,20 @@ import app.luxion.shogunai.ui.components.AgentPhase
 import app.luxion.shogunai.domain.usecase.HookEntry
 import app.luxion.shogunai.domain.usecase.HookReplacement
 import app.luxion.shogunai.domain.model.HerdrPluginState
-import app.luxion.shogunai.domain.usecase.HooksInstallState
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.model.HostOs
 import app.luxion.shogunai.domain.model.CheckState
 import app.luxion.shogunai.domain.model.InstallationCheck
 import app.luxion.shogunai.domain.model.InstallationReport
 import app.luxion.shogunai.domain.usecase.CommandLineToolInstallation
-import app.luxion.shogunai.domain.usecase.CommandLineToolState
+import app.luxion.shogunai.domain.model.CommandLineToolState
 import app.luxion.shogunai.domain.usecase.CommandLineToolStatus
 import app.luxion.shogunai.ui.shell.HooksAction
 import app.luxion.shogunai.domain.model.RepositoryConfigIssue
 import app.luxion.shogunai.domain.usecase.GitFailureCause
+import app.luxion.shogunai.domain.model.PodsInstallReason
 
-interface Strings {
+interface Strings : XcodeStrings {
     val language: AppLanguage
     val languageName: String
 
@@ -222,6 +223,7 @@ interface Strings {
     fun agentLabel(name: String, phase: AgentPhase): String = "$name · ${agentPhaseName(phase)}"
     fun agentPhaseName(phase: AgentPhase): String
     fun agentStateSource(source: AgentStateSource?): String
+    val backgroundStateSource: String
     fun agentInRunner(runner: RunnerId): String
     val clickToFocus: String
     fun agentsUpdated(relative: String): String
@@ -391,6 +393,7 @@ interface Strings {
     val emulatorStopped: String
     val emulatorBooting: String
     val emulatorRunning: String
+    val emulatorUnresponsive: String
     val startEmulator: String
     val stopEmulator: String
     val alsoStopEmulators: String
@@ -406,6 +409,7 @@ interface Strings {
     val daemonBusy: String
     fun daemonIdle(since: String): String
     val daemonStateUnknown: String
+    fun daemonBuild(tasks: String?, started: String?, session: String?): String
     val daemonOwnerRemoved: String
     val stopDaemon: String
     val stopIdleDaemons: String
@@ -414,22 +418,8 @@ interface Strings {
     fun daemonsStopped(stopped: Int, kept: Int, failed: Int): String
     val justNow: String
 
-    val xcodeDerivedDataTitle: String
-    val xcodeDerivedDataUnavailable: String
     val calculating: String
-    fun derivedDataSummary(count: Int, totalSize: String): String
-    fun derivedDataOrphans(count: Int, size: String): String
     val deleteOrphans: String
-    fun derivedDataOnUnavailableVolumes(count: Int): String
-    fun derivedDataCompilationCache(size: String): String
-    fun derivedDataSwiftPmCache(size: String): String
-    fun derivedDataCocoaPodsCache(size: String): String
-    fun derivedDataWithPackages(name: String, size: String): String
-    fun derivedDataDeleted(count: Int, freed: String): String
-    fun derivedDataQuotaUsage(usage: String, quota: String, automatic: Boolean): String
-    val derivedDataQuotaUnknown: String
-    fun derivedDataQuotaExceeded(inUse: List<String>): String
-    fun derivedDataReleased(count: Int, freed: String): String
     val machineTitle: String
     val machineStatusGradle: String
     val machineStatusEmulators: String
@@ -489,6 +479,7 @@ interface Strings {
     val deviceUnpaired: String
     val deviceDeveloperModeOff: String
     val deviceConnecting: String
+    val deviceUnresponsive: String
     fun devicesWaitingTitle(platform: String): String
     val releaseDevice: String
     val withdrawDevice: String
@@ -600,6 +591,10 @@ interface Strings {
     val copyLaunchCommand: String
     fun worktreeCreated(folder: String): String
     fun worktreeCreatedCommandsSkipped(folder: String): String
+    fun podInstallNeeded(folders: List<String>): String
+    val podInstallRoot: String
+    fun podInstallReason(reason: PodsInstallReason): String
+    fun podsPreparationFailed(detail: String): String
     val postCreateApprovalTitle: String
     val postCreateApprovalExplanation: String
     val runAndRemember: String
@@ -612,6 +607,10 @@ interface Strings {
     val variableNameReserved: String
     val approvalVariablesTitle: String
     fun approvalEnvFile(path: String): String
+    val approvalPoolsTitle: String
+    fun approvalPool(name: String, max: Int): String
+    val approvalNodeInstall: String
+    val approvalPythonInstall: String
     fun variablesAwaitingApproval(names: List<String>): String
     val templateInvalidCharacters: String
     val envFileInvalidCharacters: String
@@ -629,6 +628,11 @@ interface Strings {
     val editorToolLabel: String
     val noTerminalFound: String
     val noEditorFound: String
+    val androidCliLabel: String
+    val androidCliNotInstalled: String
+    fun androidCliFound(version: String?, location: String): String
+    val androidCliMetrics: String
+    val androidCliMetricsHint: String
     fun openInTool(name: String): String
     val claudeDesktopName: String
     val openFolder: String
@@ -672,6 +676,8 @@ interface Strings {
     val providerMaven: String
     val providerDockerCompose: String
     val providerFlutter: String
+    val providerNode: String
+    val providerPython: String
     val mavenMaxHeapLabel: String
     val composePortVariablesLabel: String
     val composePortVariablesHelp: String
@@ -767,6 +773,9 @@ interface Strings {
     val showIconInMenuBar: String
     val showIconInTray: String
     val keepRunningWhenClosed: String
+    val notificationsLabel: String
+    val notifyWhenBlocked: String
+    val notifyWhenDone: String
     val groupByChange: String
     val ungrouped: String
     val newChange: String

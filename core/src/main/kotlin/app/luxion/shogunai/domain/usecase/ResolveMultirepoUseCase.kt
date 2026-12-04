@@ -17,7 +17,9 @@ import app.luxion.shogunai.domain.model.hasUnsafePathCharacters
 import app.luxion.shogunai.domain.model.isValidMultirepoAlias
 import app.luxion.shogunai.domain.model.isValidMultirepoName
 import app.luxion.shogunai.domain.model.isValidMultirepoPath
-import app.luxion.shogunai.domain.runSuspendCatching
+import app.luxion.shogunai.domain.model.normalizePath
+import app.luxion.shogunai.domain.model.sameDirectory
+import app.luxion.shogunai.domain.model.runSuspendCatching
 import java.nio.file.Path
 
 data class MultirepoContext(
@@ -83,6 +85,9 @@ class ResolveMultirepoUseCase(
     }
 
     fun known(): List<Multirepo> = listing().available
+
+    fun unavailableAt(folder: String): UnavailableMultirepo? =
+        listing().unavailable.firstOrNull { sameDirectory(it.folder, folder) }
 
     private fun invalidDetailOf(error: Throwable): String = when (error) {
         is WorktreeError.InvalidMultirepo -> error.detail

@@ -6,9 +6,8 @@ import androidx.compose.runtime.setValue
 import app.luxion.shogunai.domain.usecase.ClaudeCodeHooks
 import app.luxion.shogunai.domain.usecase.CommandLineTool
 import app.luxion.shogunai.domain.usecase.CommandLineToolInstallation
-import app.luxion.shogunai.domain.usecase.CommandLineToolState
 import app.luxion.shogunai.domain.usecase.CommandLineToolStatus
-import app.luxion.shogunai.domain.usecase.HooksInstallState
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.usecase.HooksPreview
 import app.luxion.shogunai.domain.usecase.HooksStatus
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +47,7 @@ class ClaudeHooksState(
 
     val toolReady: Boolean get() = toolStatus?.usableByHooks ?: true
 
-    val toolNeedsAttention: Boolean get() = !toolReady || toolStatus?.state == CommandLineToolState.BROKEN
+    val toolNeedsAttention: Boolean get() = !toolReady
 
     val canChangeHooks: Boolean get() = toolReady
 

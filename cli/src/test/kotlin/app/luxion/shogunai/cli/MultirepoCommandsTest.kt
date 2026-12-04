@@ -47,6 +47,7 @@ import app.luxion.shogunai.domain.model.ProjectConfig
 import app.luxion.shogunai.domain.model.ResourceSettings
 import app.luxion.shogunai.domain.model.RunnerId
 import app.luxion.shogunai.domain.model.WorkspaceSetting
+import app.luxion.shogunai.domain.model.WorktreeError
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonArray
@@ -462,7 +463,13 @@ class MultirepoCommandsTest {
         val exitCode = cli(claudeSessions = sessions).run(listOf("open", "TASK-1", "--herdr", "--json"))
 
         assertEquals(0, exitCode, err.toString())
-        assertEquals(listOf("claude -n app-task-1", "claude -n api-task-1"), herdr.ran.map { it.second })
+        assertEquals(
+            listOf(
+                typedInHerdr("/home/dev/projects/product-worktrees/app/TASK-1", "claude -n app-task-1"),
+                typedInHerdr("/home/dev/projects/product-worktrees/api/TASK-1", "claude -n api-task-1"),
+            ),
+            herdr.ran.map { it.second },
+        )
         val repos = json()["repos"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listOf("app-task-1", "api-task-1"), repos.map { it["session_name"]!!.jsonPrimitive.content })
     }
@@ -518,7 +525,7 @@ class MultirepoCommandsTest {
 
         val repo = json()["groups"]!!.jsonArray.single().jsonObject["repos"]!!.jsonArray.first().jsonObject
         assertEquals(
-            Json.parseToJsonElement("""[{"name": "claude", "state": null, "stateSource": null, "herdrState": null, "sessions": [{"name": "app-task-1", "pid": 400}], "activity": null}]"""),
+            Json.parseToJsonElement("""[{"name": "claude", "state": null, "stateSource": null, "herdrState": null, "background": [], "sessions": [{"name": "app-task-1", "pid": 400}], "activity": null}]"""),
             repo["agents"],
         )
     }
@@ -560,7 +567,7 @@ class MultirepoCommandsTest {
 
         assertEquals(0, exitCode, err.toString())
         assertEquals(listOf(folder to "product"), herdr.createdWorkspaces)
-        assertEquals(listOf("plain1:p1" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("plain1:p1" to typedInHerdr("/home/dev/projects/product", "claude -n product")), herdr.ran)
         assertTrue(out.contains("opened $folder in Herdr with"), out.toString())
     }
 
@@ -575,7 +582,7 @@ class MultirepoCommandsTest {
         assertEquals("started-agent", json()["herdr"]!!.jsonPrimitive.content)
         assertEquals("w5:p1", json()["pane_id"]!!.jsonPrimitive.content)
         assertTrue(json()["opened"]!!.jsonPrimitive.content.toBoolean())
-        assertEquals(listOf("w5:p1" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("w5:p1" to typedInHerdr("/home/dev/projects/product", "claude -n product")), herdr.ran)
         assertTrue(herdr.splits.isEmpty())
     }
 
@@ -1198,7 +1205,7 @@ class MultirepoCommandsTest {
         assertEquals(listOf(folder), multirepos.known)
         out.clear()
         assertEquals(0, cli(multirepos = multirepos).run(listOf("open", "--herdr")))
-        assertEquals(listOf("plain1:p1" to "claude -n product"), herdr.ran)
+        assertEquals(listOf("plain1:p1" to typedInHerdr("/home/dev/projects/product", "claude -n product")), herdr.ran)
     }
 
     @Test
@@ -1236,6 +1243,75 @@ class MultirepoCommandsTest {
         assertTrue(multirepos.known.isEmpty())
         assertEquals(declaration, multirepos.declarations[folder])
         assertEquals(2, cli(multirepos = multirepos).run(listOf("multirepo", "trust", "--yes", "--revoke")))
+    }
+
+    @Test
+    fun `trust --revoke forgets a known multirepo whose folder can't be reached`() {
+        val unreachable = "/Volumes/External/main-multirepo"
+        source.known += unreachable
+
+        assertEquals(0, cli(workingDirectory = "/home/dev").run(listOf("multirepo", "trust", unreachable, "--revoke")))
+
+        assertEquals(listOf(folder), source.known)
+        assertTrue(out.contains("forgot $unreachable/.shogunai-multirepo.json; its folder can't be reached"))
+    }
+
+    @Test
+    fun `trust --revoke forgets a folder without a declaration, not the multirepo around it`() {
+        val nested = "$folder/stray"
+        source.known += nested
+
+        assertEquals(0, cli(workingDirectory = nested).run(listOf("multirepo", "trust", "--revoke")))
+
+        assertEquals(listOf(folder), source.known)
+        assertTrue(out.contains("forgot $nested/.shogunai-multirepo.json; its folder has no declaration"))
+    }
+
+    @Test
+    fun `trust --revoke forgets a known multirepo with an invalid declaration and names the problem`() {
+        val invalid = "/home/dev/projects/invalid"
+        val silent = "/home/dev/projects/silent"
+        source.known += listOf(invalid, silent)
+        source.unreadable[invalid] = WorktreeError.InvalidMultirepo("$invalid/.shogunai-multirepo.json", "unexpected end of input")
+        source.unreadable[silent] = IllegalStateException()
+
+        assertEquals(0, cli().run(listOf("multirepo", "trust", invalid, "--revoke")))
+        assertEquals(0, cli().run(listOf("multirepo", "trust", silent, "--revoke")))
+
+        assertEquals(listOf(folder), source.known)
+        assertTrue(out.contains("forgot $invalid/.shogunai-multirepo.json; its declaration is invalid: unexpected end of input"))
+        assertTrue(out.lines().contains("forgot $silent/.shogunai-multirepo.json; its declaration is invalid"))
+    }
+
+    @Test
+    fun `trust --revoke --json reports why an unavailable multirepo was forgotten`() {
+        val unreachable = "/Volumes/External/main-multirepo"
+        val nested = "$folder/stray"
+        val invalid = "/home/dev/projects/invalid"
+        source.known += listOf(unreachable, nested, invalid)
+        source.unreadable[invalid] = IllegalStateException("permission denied")
+
+        val reports = listOf(unreachable, nested, invalid).map { forgotten ->
+            out.clear()
+            assertEquals(0, cli().run(listOf("multirepo", "trust", forgotten, "--revoke", "--json")))
+            json()
+        }
+
+        assertEquals(unreachable, reports[0]["path"]!!.jsonPrimitive.content)
+        assertEquals("$unreachable/.shogunai-multirepo.json", reports[0]["declaration"]!!.jsonPrimitive.content)
+        assertEquals("false", reports[0]["approved"]!!.jsonPrimitive.content)
+        assertEquals("true", reports[0]["changed"]!!.jsonPrimitive.content)
+        assertEquals(listOf("folder-unreachable", "declaration-missing", "invalid-declaration"), reports.map { it["unavailable"]!!.jsonPrimitive.content })
+        assertEquals("permission denied", reports[2]["detail"]!!.jsonPrimitive.content)
+        assertNull(reports[0]["detail"])
+        assertEquals(listOf(folder), source.known)
+    }
+
+    @Test
+    fun `trust --revoke in an unknown folder without a declaration finds no multirepo and changes nothing`() {
+        assertEquals(1, cli(workingDirectory = "/home/dev").run(listOf("multirepo", "trust", "/home/dev/projects/other", "--revoke")))
+
+        assertEquals(listOf(folder), source.known)
     }
 
     @Test

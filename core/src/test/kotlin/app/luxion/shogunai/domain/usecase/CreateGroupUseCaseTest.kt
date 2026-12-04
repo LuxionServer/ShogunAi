@@ -6,6 +6,9 @@ import app.luxion.shogunai.domain.executor.CommandResult
 import app.luxion.shogunai.domain.executor.ShellCommandExecutor
 import app.luxion.shogunai.domain.model.RepositoryProvisioning
 import app.luxion.shogunai.domain.model.BranchType
+import app.luxion.shogunai.domain.model.PodsInstallNeeded
+import app.luxion.shogunai.domain.model.PodsInstallReason
+import app.luxion.shogunai.domain.model.PodsPreparation
 import app.luxion.shogunai.domain.model.UnavailableReason
 import app.luxion.shogunai.domain.model.WorktreeError
 import kotlinx.coroutines.test.runTest
@@ -200,6 +203,20 @@ class CreateGroupUseCaseTest {
         ).getOrThrow()
 
         assertEquals(listOf(GroupRepositoryOutcome.FAILED, GroupRepositoryOutcome.CREATED), creation.repositories.map { it.outcome })
+    }
+
+    @Test
+    fun `a created repository carries the pods of its new worktree`() = runTest {
+        val pods = PodsPreparation(cloned = listOf("macApp"), installNeeded = listOf(PodsInstallNeeded("iosApp", PodsInstallReason.BASE_PODS_DIFFER)))
+        val environment = WorktreeEnvironmentPreparer { _, worktree -> if (worktree.endsWith("/app/TASK-12")) PreparedWorktree(pods = pods) else PreparedWorktree() }
+
+        val creation = CreateGroupUseCase(world.git, world.fileManager, FakeRepositoryProvisioningSource(), environment)(
+            listOf(world.member("app"), world.member("docs")),
+            "TASK-12",
+            BranchType.FEATURE,
+        ).getOrThrow()
+
+        assertEquals(listOf(pods, PodsPreparation()), creation.repositories.map { it.pods })
     }
 
     private fun needing(alias: String, file: String): MultirepoMember =

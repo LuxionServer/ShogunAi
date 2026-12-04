@@ -3,6 +3,7 @@ package app.luxion.shogunai.domain.io
 import app.luxion.shogunai.domain.FakeFileManager
 import app.luxion.shogunai.domain.FakeHerdrClient
 import app.luxion.shogunai.domain.FakeOrcaClient
+import app.luxion.shogunai.domain.model.OrcaBoardMemory
 import app.luxion.shogunai.domain.model.RepositoryApprovalSubject
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -22,16 +23,25 @@ class PortDefaultsTest {
     @Test
     fun `without an Orca store nothing is remembered`() {
         OrcaWorkspaceStore.NONE.remember("/projects/orca")
-        OrcaWorkspaceStore.NONE.rememberBoardStatuses(mapOf("TASK-123" to "done"))
+        OrcaWorkspaceStore.NONE.rememberBoard(OrcaBoardMemory(mapOf("TASK-123" to "done")))
 
         assertNull(OrcaWorkspaceStore.NONE.workspacesRoot())
-        assertEquals(emptyMap(), OrcaWorkspaceStore.NONE.boardStatuses())
+        assertEquals(OrcaBoardMemory(), OrcaWorkspaceStore.NONE.boardMemory())
     }
 
     @Test
     fun `herdr counts as installed unless told otherwise`() {
         assertTrue(FakeHerdrClient().isInstalled())
         assertNull(FakeHerdrClient().location())
+    }
+
+    @Test
+    fun `herdr reads no pane output unless told how`() = runTest {
+        val herdr = object : HerdrClient by FakeHerdrClient() {
+            override suspend fun readPane(paneId: String): String? = super<HerdrClient>.readPane(paneId)
+        }
+
+        assertNull(herdr.readPane("w1:p1"))
     }
 
     @Test

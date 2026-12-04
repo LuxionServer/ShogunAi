@@ -1,7 +1,9 @@
 package app.luxion.shogunai.domain.usecase
 
 import app.luxion.shogunai.domain.io.FileManager
+import app.luxion.shogunai.domain.model.claudeConfigDirectory
 import app.luxion.shogunai.domain.model.ClaudeComputerUse
+import app.luxion.shogunai.domain.model.HooksInstallState
 import app.luxion.shogunai.domain.model.WorktreeError
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -14,8 +16,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.putJsonArray
-
-enum class HooksInstallState { INSTALLED, OUTDATED, MISSING }
 
 data class HookEntry(val event: String, val command: String)
 
@@ -202,18 +202,16 @@ class ClaudeCodeHooks(private val fileManager: FileManager) {
             DesiredHook("SessionEnd", "shogun hook agent-state"),
             DesiredHook("PreToolUse", "shogun hook desktop-turn", matcher = "Bash", condition = "Bash(*computer *)"),
             DesiredHook("PreToolUse", "shogun hook desktop-turn", matcher = ClaudeComputerUse.hookMatcher),
+            DesiredHook("PreToolUse", "shogun hook build-turn", matcher = "Bash", condition = "Bash(*gradle*)"),
+            DesiredHook("PreToolUse", "shogun hook build-turn", matcher = "Bash", condition = "Bash(*mvn*)"),
+            DesiredHook("PreToolUse", "shogun hook build-turn", matcher = "Bash", condition = "Bash(*xcodebuild*)"),
+            DesiredHook("PreToolUse", "shogun hook build-turn", matcher = "Bash", condition = "Bash(*swift *)"),
         )
 
         private val AGENT_STATE_EVENTS: List<String> = listOf("UserPromptSubmit", "Notification", "Stop", "SessionEnd")
 
         fun userSettingsPath(configDirectory: String?, userHome: String): String =
             claudeConfigDirectory(configDirectory, userHome) + "/settings.json"
-
-        fun claudeSessionsDirectory(configDirectory: String?, userHome: String): String =
-            claudeConfigDirectory(configDirectory, userHome) + "/sessions"
-
-        private fun claudeConfigDirectory(configDirectory: String?, userHome: String): String =
-            (configDirectory?.takeIf { it.isNotBlank() } ?: "$userHome/.claude").trimEnd('/')
 
         fun projectSettingsPath(repository: String): String = repository.trimEnd('/') + "/.claude/settings.json"
     }

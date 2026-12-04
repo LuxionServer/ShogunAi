@@ -3,6 +3,8 @@ package app.luxion.shogunai.domain.usecase
 import app.luxion.shogunai.domain.io.HerdrClient
 import app.luxion.shogunai.domain.model.ProjectConfig
 import app.luxion.shogunai.domain.model.WorktreeError
+import app.luxion.shogunai.domain.model.isInsideDirectory
+import app.luxion.shogunai.domain.model.normalizePath
 import kotlin.coroutines.cancellation.CancellationException
 
 class CloseHerdrWorkspacesUseCase(
@@ -74,4 +76,5 @@ data class HolderClosing(
     val headlessAppFailure: WorktreeError? = null,
     val closedOrcaTerminals: Boolean = false,
     val orcaFailure: WorktreeError? = null,
+    val poolReleaseFailures: List<WorktreeError> = emptyList(),
 )

@@ -155,7 +155,7 @@ A worktree that is selected in "Active" SHALL stay listed while it remains selec
 - **THEN** "All worktrees" is still grouped by project
 
 ### Requirement: Nothing active
-When no worktree is "Waiting for you", and the statuses have been read and no text filter is active, "Active" SHALL say "Nothing needs you" with the number of agents working in its worktrees, or that none is working, and offer "See all worktrees". The notice SHALL sit above the other groups, or alone when the view lists nothing. It SHALL use neutral colors, not a warning or an empty-inbox illustration.
+When no worktree is "Waiting for you", and the statuses have been read and no text filter is active, "Active" SHALL say "Nothing needs you" with the number of agents working or in background in its worktrees, or that none is working, and offer "See all worktrees". The notice SHALL sit above the other groups, or alone when the view lists nothing. It SHALL use neutral colors, not a warning or an empty-inbox illustration.
 
 #### Scenario: Agents working, nothing waiting
 - **WHEN** two worktrees have a working agent, one is "Unfinished" and none is "Waiting for you"
@@ -172,6 +172,10 @@ When no worktree is "Waiting for you", and the statuses have been read and no te
 #### Scenario: See all worktrees
 - **WHEN** the user activates "See all worktrees" in the notice
 - **THEN** the "All worktrees" view opens
+
+#### Scenario: Agent in background counts as working
+- **WHEN** one worktree's agent is working, another's runs in background and none is "Waiting for you"
+- **THEN** "Active" shows "Nothing needs you" with "2 agents working"
 
 ### Requirement: Selection scrolls into view without jumping
 Selecting a worktree SHALL scroll the list only when its row isn't fully visible, and the row SHALL end up fully visible below the sticky group header. A row that is already fully visible SHALL NOT move the list.
@@ -207,7 +211,7 @@ A project's load failure and the errors of its actions (removal, cleanup, branch
 - **THEN** the error is still shown under the group header
 
 ### Requirement: Each worktree has one state
-Each worktree SHALL have the first state that applies: "Folder missing" when its folder is gone; "Waiting for you" when an agent is blocked or done; "Agent working" when an agent is working or runs without a known state; "Other" for an unread status or the main worktree; "Inactive"; "Unfinished" when there are uncommitted changes, commits not pushed to its upstream, or commits of its own and no upstream; then "New" with no commits of its own, "Merged", and "Stopped" otherwise.
+Each worktree SHALL have the first state that applies: "Folder missing" when its folder is gone; "Waiting for you" when an agent is blocked or done; "Agent working" when an agent is working, in background or without a known state; "Other" for an unread status or the main worktree; "Inactive"; "Unfinished" when there are uncommitted changes, commits not pushed to its upstream, or commits of its own and no upstream; then "New" with no commits of its own, "Merged", and "Stopped" otherwise.
 
 #### Scenario: Idle agent with pending work
 - **WHEN** Herdr reports a worktree's agent as idle and the worktree has 2 uncommitted changes
@@ -252,6 +256,10 @@ Each worktree SHALL have the first state that applies: "Folder missing" when its
 #### Scenario: Pushed work waiting
 - **WHEN** a worktree's branch has commits of its own, all pushed to its upstream, no changes and no agent, and its activity date is recent
 - **THEN** the worktree is under "Stopped"
+
+#### Scenario: Agent in background
+- **WHEN** Claude's turn ended in a clean worktree while a build it launched in the background is still running
+- **THEN** the worktree is under "Agent working", not "Waiting for you"
 
 ### Requirement: Sort worktrees within groups
 Every worktree view SHALL offer in its header's "View" menu a sort choice with "Name" and "Last activity", defaulting to "Name", and SHALL remember each view's choice across restarts. "Name" SHALL order by branch in natural order, ignoring case and comparing numbers by value. "Last activity" SHALL order by activity date, most recent first. In both, the main worktree SHALL come first within its group.
