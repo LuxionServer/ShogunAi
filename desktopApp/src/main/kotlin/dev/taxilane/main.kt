@@ -440,6 +440,6 @@ private fun setDockIcon() {
     if (!Taskbar.isTaskbarSupported()) return
     val taskbar = Taskbar.getTaskbar()
     if (!taskbar.isSupported(Taskbar.Feature.ICON_IMAGE)) return
-    val iconUrl = Thread.currentThread().contextClassLoader.getResource("icons/icon.png") ?: return
+    val iconUrl = Thread.currentThread().contextClassLoader.getResource("icons/dock.png") ?: return
     taskbar.iconImage = Toolkit.getDefaultToolkit().createImage(iconUrl)
 }

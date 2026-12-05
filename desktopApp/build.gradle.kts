@@ -136,6 +136,27 @@ val buildNotifier by tasks.registering {
     }
 }
 
+val exportBrandAssets by tasks.registering(JavaExec::class) {
+    description = "Regenerates Taxilane's app icons and docs logo from the mark drawn in code."
+    group = "build"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "dev.taxilane.ui.brand.BrandAssetExportKt"
+    val iconset = layout.buildDirectory.dir("brand/icon.iconset").get().asFile
+    val icns = layout.projectDirectory.file("icons/icon.icns").asFile
+    val onMac = isMacOs
+    args(rootProject.layout.projectDirectory.asFile.absolutePath, iconset.absolutePath)
+    systemProperty("java.awt.headless", "true")
+    doLast {
+        if (onMac) {
+            val command = listOf("iconutil", "-c", "icns", "-o", icns.path, iconset.path)
+            val exitCode = ProcessBuilder(command).inheritIO().start().waitFor()
+            check(exitCode == 0) { "${command.joinToString(" ")} exited with $exitCode" }
+        } else {
+            logger.warn("icons/icon.icns was not regenerated: iconutil needs macOS, so run this task on a Mac before committing a change to the mark.")
+        }
+    }
+}
+
 val copyTransitionLaunchers by tasks.registering(Sync::class) {
     description = "Copies the transition shogun command into the app's resources."
     from(rootProject.layout.projectDirectory.dir("cli/src/launchers"))

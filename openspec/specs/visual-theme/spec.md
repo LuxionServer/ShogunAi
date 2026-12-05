@@ -74,7 +74,7 @@ UI elements that convey status SHALL use the theme's semantic status colors (suc
 
 #### Scenario: A new worktree is not shown in a brand or primary color
 - **WHEN** a worktree with no commits of its own is shown
-- **THEN** its state uses the neutral status color, not the brand red nor the primary ink
+- **THEN** its state uses the neutral status color, not the brand yellow nor the primary ink
 
 ### Requirement: Disabled controls remain visually distinguishable
 Disabled buttons and inputs SHALL use a disabled-state color with sufficient contrast against both their enabled state and the surrounding surface, consistent across screens. The text and icon color of a disabled control SHALL reach a contrast ratio of at least 3:1 against every surface and against the disabled container, in both color schemes.
@@ -141,11 +141,11 @@ The app SHALL bundle its UI and monospaced type families, so text renders with t
 - **THEN** text renders in the bundled families, not in a system fallback
 
 ### Requirement: Primary is ink, not the brand
-The primary color role SHALL be a neutral ink (dark in the light scheme, light in the dark scheme) with neutral containers, and it SHALL mark the single main action of a view. The brand red SHALL only be used for brand marks (logo, tray icon, About), never for a control, a link, a focus indicator or a state, and no primary or brand container SHALL share its color with the danger container.
+The primary color role SHALL be a neutral ink (dark in the light scheme, light in the dark scheme) with neutral containers, and it SHALL mark the single main action of a view. The brand yellow SHALL only be used for brand marks (logo, tray icon, About), never for a control, a link, a focus indicator or a state, and no primary or brand container SHALL share its color with the danger container.
 
 #### Scenario: Main action of a view
 - **WHEN** the "New worktree" button is shown in a worktree view's header
-- **THEN** it is filled with the ink primary color, not with the brand red
+- **THEN** it is filled with the ink primary color, not with the brand yellow
 
 #### Scenario: Brand and danger containers are distinct
 - **WHEN** the light and dark schemes are compared
@@ -204,3 +204,14 @@ Corner radii SHALL come from one scale: 4 dp for controls, 6 dp for rows and men
 #### Scenario: Regular button
 - **WHEN** a regular button is shown in a form or a dialog
 - **THEN** it is 32 dp high with 4 dp corners
+
+### Requirement: Brand yellow is distinct from warning
+The brand color SHALL be taxiway yellow in both schemes, and it SHALL differ from every warning color (warning, its container and its on-container color) in both schemes, so a brand mark is never read as a warning and a warning never takes the brand's color. No color role SHALL use the brand yellow.
+
+#### Scenario: Brand compared with warning
+- **WHEN** the brand color of each scheme is compared with that scheme's warning colors
+- **THEN** none of them is equal to the brand color
+
+#### Scenario: No role in the brand yellow
+- **WHEN** every color role of the light and dark schemes is inspected
+- **THEN** none uses a brand yellow value

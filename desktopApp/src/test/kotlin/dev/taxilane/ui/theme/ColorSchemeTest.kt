@@ -4,6 +4,8 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -33,11 +35,21 @@ class ColorSchemeTest {
     }
 
     @Test
-    fun `no role uses the brand red`() {
-        val brand = setOf(BrandRed, BrandRedLightScheme, BrandRedDarkScheme)
+    fun `no role uses the brand yellow`() {
+        val brand = setOf(BrandYellow, BrandYellowLightScheme)
         listOf(TaxilaneLightColorScheme, TaxilaneDarkColorScheme).forEach { scheme ->
-            val red = scheme.roles().filterValues { it in brand }
-            assertTrue(red.isEmpty(), "Roles in the brand red: ${red.keys}")
+            val yellow = scheme.roles().filterValues { it in brand }
+            assertTrue(yellow.isEmpty(), "Roles in the brand yellow: ${yellow.keys}")
+        }
+    }
+
+    @Test
+    fun `the brand differs from every warning color of its scheme`() {
+        listOf(LightTaxilaneColors to LightStatusColors, DarkTaxilaneColors to DarkStatusColors).forEach { (colors, status) ->
+            val warning = status.warning
+            listOf(warning.color, warning.container, warning.onContainer).forEach {
+                assertTrue(hueDistance(it, colors.brand) >= MIN_BRAND_WARNING_HUE_DISTANCE, "Brand ${colors.brand} too close to warning $it")
+            }
         }
     }
 
@@ -49,8 +61,8 @@ class ColorSchemeTest {
 
     @Test
     fun `brand and accent tokens follow the scheme`() {
-        assertEquals(BrandRedLightScheme, LightTaxilaneColors.brand)
-        assertEquals(BrandRedDarkScheme, DarkTaxilaneColors.brand)
+        assertEquals(BrandYellowLightScheme, LightTaxilaneColors.brand)
+        assertEquals(BrandYellow, DarkTaxilaneColors.brand)
         assertEquals(TaxilaneLightColorScheme.tertiary, LightTaxilaneColors.accent)
         assertEquals(TaxilaneDarkColorScheme.tertiary, DarkTaxilaneColors.accent)
     }
@@ -74,7 +86,18 @@ class ColorSchemeTest {
         assertTrue(kept.isEmpty(), "Roles left on Material's baseline: ${kept.keys}")
     }
 
+    private fun hueDistance(first: Color, second: Color): Float {
+        val distance = abs(hueDegrees(first) - hueDegrees(second))
+        return minOf(distance, 360f - distance)
+    }
+
+    private fun hueDegrees(color: Color): Float {
+        val argb = color.toArgb()
+        return java.awt.Color.RGBtoHSB(argb shr 16 and 0xFF, argb shr 8 and 0xFF, argb and 0xFF, null)[0] * 360f
+    }
+
     private companion object {
         const val EXPECTED_ROLE_COUNT = 48
+        const val MIN_BRAND_WARNING_HUE_DISTANCE = 5f
     }
 }
