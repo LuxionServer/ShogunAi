@@ -1,34 +1,34 @@
 # repository-provisioning Specification
 
 ## Purpose
-Defines how a repository declares what each new worktree needs from the base repository (`.shogunai.json` and `.worktreeinclude`), and how that declaration is applied when a worktree is created.
+Defines how a repository declares what each new worktree needs from the base repository (`.taxilane.json` and `.worktreeinclude`), and how that declaration is applied when a worktree is created.
 
 ## Requirements
 
 ### Requirement: Repository provisioning file
-The system SHALL read an optional `.shogunai.json` file at the root of the base repository. Its `copy` field is a list of patterns that use Git's ignore-pattern syntax and are relative to the repository root. Unknown fields SHALL be ignored, so newer files still load.
+The system SHALL read an optional `.taxilane.json` file at the root of the base repository. Its `copy` field is a list of patterns that use Git's ignore-pattern syntax and are relative to the repository root. Unknown fields SHALL be ignored, so newer files still load.
 
 #### Scenario: File with copy patterns
-- **WHEN** the base repository contains `.shogunai.json` with `{ "copy": ["local.properties", ".env*"] }`
+- **WHEN** the base repository contains `.taxilane.json` with `{ "copy": ["local.properties", ".env*"] }`
 - **THEN** the repository's provisioning patterns are `local.properties` and `.env*`
 
 #### Scenario: No file
-- **WHEN** the base repository has no `.shogunai.json`
+- **WHEN** the base repository has no `.taxilane.json`
 - **THEN** the repository declares no patterns from that file, and worktree creation works as before
 
 #### Scenario: Unknown fields
-- **WHEN** `.shogunai.json` contains fields other than `copy`
+- **WHEN** `.taxilane.json` contains fields other than `copy`
 - **THEN** they're ignored and the `copy` patterns are still read
 
 ### Requirement: Claude Code's worktree include file
-The system SHALL read an optional `.worktreeinclude` file at the root of the base repository, one pattern per line in Git's ignore-pattern syntax, skipping blank lines and lines starting with `#`, and use its patterns in addition to those of `.shogunai.json`.
+The system SHALL read an optional `.worktreeinclude` file at the root of the base repository, one pattern per line in Git's ignore-pattern syntax, skipping blank lines and lines starting with `#`, and use its patterns in addition to those of `.taxilane.json`.
 
 #### Scenario: Patterns from .worktreeinclude
 - **WHEN** the base repository contains `.worktreeinclude` with the lines `# secrets`, an empty line and `.env.local`
 - **THEN** `.env.local` is a provisioning pattern of the repository
 
 #### Scenario: Both files present
-- **WHEN** the base repository has both `.shogunai.json` and `.worktreeinclude`
+- **WHEN** the base repository has both `.taxilane.json` and `.worktreeinclude`
 - **THEN** the patterns of both files apply, and a file matched by both is copied once
 
 ### Requirement: Select the files to copy
@@ -54,7 +54,7 @@ For each new worktree the system SHALL copy every file of the base repository th
 The system SHALL apply the repository's provisioning together with the project's local files both when creating a worktree on a new branch and when creating it from an existing branch, with the same rollback as local files: if a copy fails, the new worktree is removed and creation fails.
 
 #### Scenario: Worktree from an existing branch
-- **WHEN** the user creates a worktree from an existing branch in a repository whose `.shogunai.json` matches `.env`
+- **WHEN** the user creates a worktree from an existing branch in a repository whose `.taxilane.json` matches `.env`
 - **THEN** the new worktree contains a copy of the base repository's `.env`
 
 #### Scenario: Copy fails
@@ -62,20 +62,20 @@ The system SHALL apply the repository's provisioning together with the project's
 - **THEN** the worktree is removed, best-effort, and creation fails with the same error as a failed copy of a local file
 
 ### Requirement: Invalid repository provisioning file
-The system SHALL refuse to create a worktree when `.shogunai.json` exists but can't be read as a provisioning file, with an error naming the file, before running any Git command that creates a branch or a worktree.
+The system SHALL refuse to create a worktree when `.taxilane.json` exists but can't be read as a provisioning file, with an error naming the file, before running any Git command that creates a branch or a worktree.
 
 #### Scenario: Malformed JSON
-- **WHEN** `.shogunai.json` contains invalid JSON and the user creates a worktree
-- **THEN** creation fails with an error that names `.shogunai.json` and no worktree or branch is created
+- **WHEN** `.taxilane.json` contains invalid JSON and the user creates a worktree
+- **THEN** creation fails with an error that names `.taxilane.json` and no worktree or branch is created
 
 #### Scenario: Wrong field type
-- **WHEN** `.shogunai.json` has `copy` set to something other than a list of strings
+- **WHEN** `.taxilane.json` has `copy` set to something other than a list of strings
 - **THEN** creation fails with the same error and no worktree or branch is created
 
 ### Requirement: Provision an existing worktree
 The system SHALL apply the project's local files and the repository's provisioning to an existing linked worktree of the repository, with the same file selection as during creation, overwriting files that already exist there. It SHALL NOT remove the worktree when a copy fails.
 
-#### Scenario: Worktree created outside ShogunAi
+#### Scenario: Worktree created outside Taxilane
 - **WHEN** a linked worktree was created with `git worktree add` and is provisioned
 - **THEN** the base repository's untracked files matching the provisioning patterns, and the local files, are copied into it at the same relative paths
 
@@ -92,14 +92,14 @@ The system SHALL apply the project's local files and the repository's provisioni
 - **THEN** provisioning fails without copying anything
 
 ### Requirement: Declare providers in the repository
-The system SHALL read the optional `providers` field of `.shogunai.json` as an object keyed by provider id, whose values are objects with that provider's options. A repository declares the Gradle provider with `"providers": { "gradle": {} }`. Unknown provider ids SHALL be ignored, and a repository without the field declares no provider.
+The system SHALL read the optional `providers` field of `.taxilane.json` as an object keyed by provider id, whose values are objects with that provider's options. A repository declares the Gradle provider with `"providers": { "gradle": {} }`. Unknown provider ids SHALL be ignored, and a repository without the field declares no provider.
 
 #### Scenario: Gradle provider declared
-- **WHEN** `.shogunai.json` contains `{ "providers": { "gradle": {} } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "gradle": {} } }`
 - **THEN** the repository declares the Gradle provider
 
 #### Scenario: No providers
-- **WHEN** `.shogunai.json` has no `providers` field, or the repository has no `.shogunai.json`
+- **WHEN** `.taxilane.json` has no `providers` field, or the repository has no `.taxilane.json`
 - **THEN** the repository declares no provider and everything else works as before
 
 #### Scenario: Unknown provider
@@ -107,18 +107,18 @@ The system SHALL read the optional `providers` field of `.shogunai.json` as an o
 - **THEN** the repository declares the Gradle provider and `cocoapods` is ignored
 
 #### Scenario: Providers kept when writing
-- **WHEN** the user moves a local file to `.shogunai.json` in a repository whose file declares providers
+- **WHEN** the user moves a local file to `.taxilane.json` in a repository whose file declares providers
 - **THEN** the `providers` field is kept unchanged
 
 ### Requirement: Invalid provider declaration
-The system SHALL treat `.shogunai.json` as invalid, with the same error and effects as an invalid `copy` field, when `providers` isn't an object or a known provider's value isn't an object.
+The system SHALL treat `.taxilane.json` as invalid, with the same error and effects as an invalid `copy` field, when `providers` isn't an object or a known provider's value isn't an object.
 
 #### Scenario: Providers is not an object
-- **WHEN** `.shogunai.json` contains `{ "providers": ["gradle"] }` and the user creates a worktree
-- **THEN** creation fails with an error that names `.shogunai.json` and no worktree or branch is created
+- **WHEN** `.taxilane.json` contains `{ "providers": ["gradle"] }` and the user creates a worktree
+- **THEN** creation fails with an error that names `.taxilane.json` and no worktree or branch is created
 
 #### Scenario: Known provider with a wrong value
-- **WHEN** `.shogunai.json` contains `{ "providers": { "gradle": true } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "gradle": true } }`
 - **THEN** the file is reported as invalid with the same error
 
 ### Requirement: Prepare the environment when provisioning
@@ -149,116 +149,116 @@ Creating a worktree (on a new or an existing branch) and provisioning an existin
 - **THEN** the worktree is created without a port for `PORT` nor an environment file, and the result names `PORT` as skipped
 
 ### Requirement: Declare the emulator provider
-The system SHALL read `providers.emulator` in `.shogunai.json` as an object with an optional string `avd`, the AVD the repository prefers. A non-object value or a non-string `avd` SHALL make the file invalid.
+The system SHALL read `providers.emulator` in `.taxilane.json` as an object with an optional string `avd`, the AVD the repository prefers. A non-object value or a non-string `avd` SHALL make the file invalid.
 
 #### Scenario: Provider with a preferred AVD
-- **WHEN** `.shogunai.json` contains `{ "providers": { "emulator": { "avd": "Pixel_8_API_35" } } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "emulator": { "avd": "Pixel_8_API_35" } } }`
 - **THEN** the repository declares the emulator provider preferring `Pixel_8_API_35`
 
 #### Scenario: Provider without options
-- **WHEN** `.shogunai.json` contains `{ "providers": { "emulator": {} } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "emulator": {} } }`
 - **THEN** the repository declares the emulator provider with no preferred AVD
 
 #### Scenario: Invalid declaration
 - **WHEN** `providers.emulator` is `true` or its `avd` is `35`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json`
 
 ### Requirement: Declare the iOS simulator provider
-The system SHALL read `providers.ios-simulator` in `.shogunai.json` as an object with an optional string `device` (a device type name such as `iPhone 16`) and an optional string `runtime` (such as `iOS 18.5`). A non-object value or a non-string option SHALL make the file invalid.
+The system SHALL read `providers.ios-simulator` in `.taxilane.json` as an object with an optional string `device` (a device type name such as `iPhone 16`) and an optional string `runtime` (such as `iOS 18.5`). A non-object value or a non-string option SHALL make the file invalid.
 
 #### Scenario: Provider with preferences
-- **WHEN** `.shogunai.json` contains `{ "providers": { "ios-simulator": { "device": "iPhone 16", "runtime": "iOS 18.5" } } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "ios-simulator": { "device": "iPhone 16", "runtime": "iOS 18.5" } } }`
 - **THEN** the repository declares the iOS simulator provider with those preferences
 
 #### Scenario: Provider without options
-- **WHEN** `.shogunai.json` contains `{ "providers": { "ios-simulator": {} } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "ios-simulator": {} } }`
 - **THEN** the repository declares the provider with no preferences
 
 #### Scenario: Invalid declaration
 - **WHEN** `providers.ios-simulator` is `true` or its `device` is `16`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json`
 
 ### Requirement: Declare the Gradle provider settings
 The system SHALL read three optional settings in `providers.gradle`: `daemonMaxHeap` and `kotlinDaemonMaxHeap`, each a string with a JVM memory size (digits followed by `k`, `m` or `g`, in either case), and `idleTimeoutMinutes`, a positive whole number. A setting that is present with another type or format SHALL make the file invalid; a provider without settings declares none.
 
 #### Scenario: All settings declared
-- **WHEN** `.shogunai.json` contains `{ "providers": { "gradle": { "daemonMaxHeap": "2g", "idleTimeoutMinutes": 30, "kotlinDaemonMaxHeap": "1024m" } } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "gradle": { "daemonMaxHeap": "2g", "idleTimeoutMinutes": 30, "kotlinDaemonMaxHeap": "1024m" } } }`
 - **THEN** the repository declares the Gradle provider with a 2g daemon heap, a 30-minute idle timeout and a 1024m Kotlin daemon heap
 
 #### Scenario: Provider without settings
-- **WHEN** `.shogunai.json` contains `{ "providers": { "gradle": {} } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "gradle": {} } }`
 - **THEN** the repository declares the Gradle provider with no settings
 
 #### Scenario: Invalid memory size
 - **WHEN** `daemonMaxHeap` is `2 GB`, `""` or `2048`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json` and the setting
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json` and the setting
 
 #### Scenario: Invalid idle timeout
 - **WHEN** `idleTimeoutMinutes` is `0`, `-5`, `1.5` or `"30"`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json` and the setting
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json` and the setting
 
 ### Requirement: Declare the Xcode provider
-The system SHALL read `providers.xcode` in `.shogunai.json` as an object with the optional booleans `compilationCache` and `cocoaPods`, each false when absent. A non-object value or a non-boolean `compilationCache` or `cocoaPods` SHALL make the file invalid.
+The system SHALL read `providers.xcode` in `.taxilane.json` as an object with the optional booleans `compilationCache` and `cocoaPods`, each false when absent. A non-object value or a non-boolean `compilationCache` or `cocoaPods` SHALL make the file invalid.
 
 #### Scenario: Provider with compilation caching
-- **WHEN** `.shogunai.json` contains `{ "providers": { "xcode": { "compilationCache": true } } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "xcode": { "compilationCache": true } } }`
 - **THEN** the repository declares the Xcode provider with compilation caching
 
 #### Scenario: Provider with CocoaPods
-- **WHEN** `.shogunai.json` contains `{ "providers": { "xcode": { "cocoaPods": true } } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "xcode": { "cocoaPods": true } } }`
 - **THEN** the repository declares the Xcode provider with CocoaPods and without compilation caching
 
 #### Scenario: Provider without options
-- **WHEN** `.shogunai.json` contains `{ "providers": { "xcode": {} } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "xcode": {} } }`
 - **THEN** the repository declares the Xcode provider without compilation caching or CocoaPods
 
 #### Scenario: Invalid declaration
 - **WHEN** `providers.xcode` is `true`, its `compilationCache` is `"yes"` or its `cocoaPods` is `1`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json`
 
 ### Requirement: Write providers and environment into the repository file
-The system SHALL write the `providers`, `env` and `envFile` fields of `.shogunai.json` from the project settings, creating the file when it doesn't exist. Every other field, every `copy` pattern and the options of unknown providers SHALL be kept unchanged, and the file SHALL be replaced atomically.
+The system SHALL write the `providers`, `env` and `envFile` fields of `.taxilane.json` from the project settings, creating the file when it doesn't exist. Every other field, every `copy` pattern and the options of unknown providers SHALL be kept unchanged, and the file SHALL be replaced atomically.
 
 #### Scenario: Keep other fields
-- **WHEN** `.shogunai.json` contains `copy` patterns, an unknown field `"team": "mobile"` and `"providers": { "cocoapods": {} }`, and the user turns on Gradle and saves
+- **WHEN** `.taxilane.json` contains `copy` patterns, an unknown field `"team": "mobile"` and `"providers": { "cocoapods": {} }`, and the user turns on Gradle and saves
 - **THEN** the file keeps the patterns, `"team": "mobile"` and `providers.cocoapods`, and adds `providers.gradle`
 
 #### Scenario: Create the file
-- **WHEN** the repository has no `.shogunai.json` and the user adds an environment variable and saves
-- **THEN** `.shogunai.json` is created with only the `env` field
+- **WHEN** the repository has no `.taxilane.json` and the user adds an environment variable and saves
+- **THEN** `.taxilane.json` is created with only the `env` field
 
 #### Scenario: Write fails
-- **WHEN** writing `.shogunai.json` fails
+- **WHEN** writing `.taxilane.json` fails
 - **THEN** the app shows an error, keeps the settings open with the edits, and the project's own settings aren't saved either
 
 ### Requirement: Never overwrite an unreadable repository file
-The system SHALL NOT write `.shogunai.json` when the existing file couldn't be read when the settings were opened, or when its contents changed on disk since then.
+The system SHALL NOT write `.taxilane.json` when the existing file couldn't be read when the settings were opened, or when its contents changed on disk since then.
 
 #### Scenario: Edited on disk meanwhile
-- **WHEN** the user edits the repository configuration, another tool changes `.shogunai.json`, and the user saves
+- **WHEN** the user edits the repository configuration, another tool changes `.taxilane.json`, and the user saves
 - **THEN** the app doesn't write the file, says it changed on disk, and offers to reload the section
 
 ### Requirement: Declare post-creation commands
-The system SHALL read the optional `hooks.postCreate` field of `.shogunai.json` as a list of commands, each a non-empty list of strings given as argv. A single non-empty list of strings SHALL be read as one command. A repository without the field declares no command.
+The system SHALL read the optional `hooks.postCreate` field of `.taxilane.json` as a list of commands, each a non-empty list of strings given as argv. A single non-empty list of strings SHALL be read as one command. A repository without the field declares no command.
 
 #### Scenario: Several commands
-- **WHEN** `.shogunai.json` contains `{ "hooks": { "postCreate": [["npm", "install"], ["direnv", "allow"]] } }`
+- **WHEN** `.taxilane.json` contains `{ "hooks": { "postCreate": [["npm", "install"], ["direnv", "allow"]] } }`
 - **THEN** the repository declares `npm install` followed by `direnv allow` as post-creation commands
 
 #### Scenario: Single command shorthand
-- **WHEN** `.shogunai.json` contains `{ "hooks": { "postCreate": ["npm", "install"] } }`
+- **WHEN** `.taxilane.json` contains `{ "hooks": { "postCreate": ["npm", "install"] } }`
 - **THEN** the repository declares `npm install` as its only post-creation command
 
 #### Scenario: No hooks
-- **WHEN** `.shogunai.json` has no `hooks` field, or `hooks` has no `postCreate`
+- **WHEN** `.taxilane.json` has no `hooks` field, or `hooks` has no `postCreate`
 - **THEN** the repository declares no post-creation command and provisioning works as before
 
 ### Requirement: Invalid post-creation commands
-The system SHALL treat `.shogunai.json` as invalid, with the same error and effects as an invalid `copy` field, when `hooks` isn't an object, `postCreate` isn't a list, or a command is empty or holds anything other than strings.
+The system SHALL treat `.taxilane.json` as invalid, with the same error and effects as an invalid `copy` field, when `hooks` isn't an object, `postCreate` isn't a list, or a command is empty or holds anything other than strings.
 
 #### Scenario: Command as a single string
-- **WHEN** `.shogunai.json` contains `{ "hooks": { "postCreate": "npm install" } }` and the user creates a worktree
-- **THEN** creation fails with an error that names `.shogunai.json` and no worktree or branch is created
+- **WHEN** `.taxilane.json` contains `{ "hooks": { "postCreate": "npm install" } }` and the user creates a worktree
+- **THEN** creation fails with an error that names `.taxilane.json` and no worktree or branch is created
 
 #### Scenario: Empty command
 - **WHEN** `postCreate` is `[[]]` or `[["npm", 1]]`
@@ -292,15 +292,15 @@ After a worktree's files are in place and its environment prepared, the system S
 - **THEN** the user is asked once, and the answer applies to both the commands and the variables
 
 ### Requirement: Declare linked files
-The system SHALL read the optional `link` field of `.shogunai.json` as a list of patterns with the same syntax and file selection as `copy`. A `link` value that isn't a list of strings SHALL make the file invalid, with the same error and effects as an invalid `copy` field.
+The system SHALL read the optional `link` field of `.taxilane.json` as a list of patterns with the same syntax and file selection as `copy`. A `link` value that isn't a list of strings SHALL make the file invalid, with the same error and effects as an invalid `copy` field.
 
 #### Scenario: Link patterns
-- **WHEN** `.shogunai.json` contains `{ "link": ["/local.properties", "keys/"] }`
+- **WHEN** `.taxilane.json` contains `{ "link": ["/local.properties", "keys/"] }`
 - **THEN** the repository's linked patterns are `/local.properties` and `keys/`
 
 #### Scenario: Invalid link field
-- **WHEN** `.shogunai.json` contains `{ "link": "local.properties" }` and the user creates a worktree
-- **THEN** creation fails with an error that names `.shogunai.json` and no worktree or branch is created
+- **WHEN** `.taxilane.json` contains `{ "link": "local.properties" }` and the user creates a worktree
+- **THEN** creation fails with an error that names `.taxilane.json` and no worktree or branch is created
 
 ### Requirement: Link files instead of copying them
 For each untracked file of the base repository matching a `link` pattern, the system SHALL create, at the same relative path in the worktree, a symbolic link to the base repository's file, in every creation flow and when provisioning an existing worktree. A file matching both `link` and `copy` SHALL be linked. A local files entry SHALL follow its own mode instead: an entry in copy mode is copied even when a `link` pattern matches it.
@@ -356,10 +356,10 @@ The system SHALL compare, for a linked worktree, each file provisioning would gi
 - **THEN** nothing is reported
 
 ### Requirement: Keep the new fields when writing
-Writing `.shogunai.json`, such as when the user moves a local file to it, SHALL keep the `hooks` and `link` fields unchanged.
+Writing `.taxilane.json`, such as when the user moves a local file to it, SHALL keep the `hooks` and `link` fields unchanged.
 
 #### Scenario: Moving a local file
-- **WHEN** the user moves a local file to `.shogunai.json` in a repository whose file declares `hooks` and `link`
+- **WHEN** the user moves a local file to `.taxilane.json` in a repository whose file declares `hooks` and `link`
 - **THEN** both fields are kept unchanged and the moved file is added to `copy`
 
 ### Requirement: Provisioned files stay inside the worktree
@@ -405,10 +405,10 @@ For each folder in the project's local files that is in copy mode, the system SH
 - **THEN** that file is reported with its path relative to the repository root, like any other copied file
 
 ### Requirement: Declare the Maven provider
-The system SHALL read `providers.maven` of `.shogunai.json` as an object with the optional field `mavenMaxHeap`, a memory size such as `1g` or `512m`. A non-object value or an invalid size SHALL make the file invalid with an error that names `.shogunai.json` and the field.
+The system SHALL read `providers.maven` of `.taxilane.json` as an object with the optional field `mavenMaxHeap`, a memory size such as `1g` or `512m`. A non-object value or an invalid size SHALL make the file invalid with an error that names `.taxilane.json` and the field.
 
 #### Scenario: Maven declared
-- **WHEN** `.shogunai.json` contains `{ "providers": { "maven": { "mavenMaxHeap": "1g" } } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "maven": { "mavenMaxHeap": "1g" } } }`
 - **THEN** the repository declares the Maven provider with a heap of `1g`
 
 #### Scenario: Maven without options
@@ -420,10 +420,10 @@ The system SHALL read `providers.maven` of `.shogunai.json` as an object with th
 - **THEN** the file is reported as invalid with an error that names the field
 
 ### Requirement: Declare the Docker Compose provider
-The system SHALL read `providers.docker-compose` of `.shogunai.json` as an object with the optional field `portVariables`, a list of unique, valid and non-reserved variable names. Any other shape SHALL make the file invalid with an error that names `.shogunai.json` and the field.
+The system SHALL read `providers.docker-compose` of `.taxilane.json` as an object with the optional field `portVariables`, a list of unique, valid and non-reserved variable names. Any other shape SHALL make the file invalid with an error that names `.taxilane.json` and the field.
 
 #### Scenario: Compose declared
-- **WHEN** `.shogunai.json` contains `{ "providers": { "docker-compose": { "portVariables": ["DB_PORT"] } } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "docker-compose": { "portVariables": ["DB_PORT"] } } }`
 - **THEN** the repository declares the Compose provider with the port variable `DB_PORT`
 
 #### Scenario: Not a list
@@ -436,7 +436,7 @@ The system SHALL read `providers.docker-compose` of `.shogunai.json` as an objec
 
 #### Scenario: Written back
 - **WHEN** a repository declaring both new providers is saved from the settings
-- **THEN** `.shogunai.json` keeps their options and every other field it had
+- **THEN** `.taxilane.json` keeps their options and every other field it had
 
 ### Requirement: Link local entries
 The system SHALL give each local files entry a mode, copy or link, copy when not set. A local file in link mode SHALL become, in every creation flow and when provisioning an existing worktree, a symbolic link to the base repository's file, replacing a regular file at that path, and SHALL follow the fallback to a copy when links aren't available.
@@ -469,14 +469,14 @@ A local folder in link mode SHALL become a single symbolic link, at the folder's
 - **THEN** its files are copied, each reported as copied instead of linked
 
 ### Requirement: Switch a local folder between copy and link
-When a linked folder's destination is a real folder in the worktree, the system SHALL replace it with the link only if every file under it is one ShogunAi recorded as copied from that folder; otherwise the operation SHALL fail naming the folder and SHALL NOT delete anything. When a copied folder's destination is a symbolic link to the base folder, the system SHALL remove that link before copying.
+When a linked folder's destination is a real folder in the worktree, the system SHALL replace it with the link only if every file under it is one Taxilane recorded as copied from that folder; otherwise the operation SHALL fail naming the folder and SHALL NOT delete anything. When a copied folder's destination is a symbolic link to the base folder, the system SHALL remove that link before copying.
 
 #### Scenario: From copy to link
 - **WHEN** a worktree holds `keys/a.pem`, recorded as copied from the local folder `keys`, and the entry is switched to link mode and provisioned
 - **THEN** the worktree's `keys` becomes a symbolic link to the base repository's `keys`
 
 #### Scenario: Folder holds the worktree's own files
-- **WHEN** a linked folder entry `keys` is provisioned and the worktree's `keys` holds a file ShogunAi didn't copy, such as one tracked by the branch
+- **WHEN** a linked folder entry `keys` is provisioned and the worktree's `keys` holds a file Taxilane didn't copy, such as one tracked by the branch
 - **THEN** the operation fails naming `keys`, and every file in the worktree's `keys` is kept
 
 #### Scenario: From link to copy
@@ -532,7 +532,7 @@ Before copying a local folder, the system SHALL delete from the worktree each fi
 - **THEN** `keys/old.pem` is deleted from the worktree and reported as removed
 
 #### Scenario: Worktree's own file
-- **WHEN** the worktree's `keys` holds `notes.txt`, which ShogunAi never copied
+- **WHEN** the worktree's `keys` holds `notes.txt`, which Taxilane never copied
 - **THEN** provisioning keeps `notes.txt`
 
 #### Scenario: Base folder missing
@@ -555,15 +555,15 @@ Comparing a worktree's provisioned files SHALL also report, as deleted in base, 
 - **THEN** `keys` is reported as not linked
 
 ### Requirement: Declare the Flutter provider
-The system SHALL read `providers.flutter` in `.shogunai.json` as an object with no options; unknown options inside it SHALL be ignored and kept when the file is written. A non-object value SHALL make the file invalid.
+The system SHALL read `providers.flutter` in `.taxilane.json` as an object with no options; unknown options inside it SHALL be ignored and kept when the file is written. A non-object value SHALL make the file invalid.
 
 #### Scenario: Provider declared
-- **WHEN** `.shogunai.json` contains `{ "providers": { "flutter": {} } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "flutter": {} } }`
 - **THEN** the repository declares the Flutter provider
 
 #### Scenario: Invalid declaration
 - **WHEN** `providers.flutter` is `true`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json`
 
 ### Requirement: Failure to prepare the environment
 During creation, a failure to reserve the worktree's ports or to write its environment file SHALL remove the new worktree, as a failed copy does; when provisioning an existing worktree, the worktree SHALL be left in place.
@@ -588,45 +588,45 @@ A failed post-creation command SHALL be reported with the command, its exit code
 - **THEN** creation fails with an error naming the command, and the worktree is kept
 
 ### Requirement: Declare the Node provider
-The system SHALL read `providers.node` in `.shogunai.json` as an object with no options; unknown options inside it SHALL be ignored and kept when the file is written. A non-object value SHALL make the file invalid.
+The system SHALL read `providers.node` in `.taxilane.json` as an object with no options; unknown options inside it SHALL be ignored and kept when the file is written. A non-object value SHALL make the file invalid.
 
 #### Scenario: Provider declared
-- **WHEN** `.shogunai.json` contains `{ "providers": { "node": {} } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "node": {} } }`
 - **THEN** the repository declares the Node provider
 
 #### Scenario: Invalid declaration
 - **WHEN** `providers.node` is `true`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json`
 
 ### Requirement: Declare files whose overlaps are expected
-`.shogunai.json` MAY declare `overlap.ignore`, a list of Git glob pathspecs relative to the repository root naming files that several worktrees are expected to change at once, such as a roadmap every change edits line by line. An `overlap` field that isn't an object, or an `ignore` that isn't a list of strings, SHALL make the file invalid with an error naming it, like any other wrong field. Writing `.shogunai.json` from the settings SHALL keep the field unchanged.
+`.taxilane.json` MAY declare `overlap.ignore`, a list of Git glob pathspecs relative to the repository root naming files that several worktrees are expected to change at once, such as a roadmap every change edits line by line. An `overlap` field that isn't an object, or an `ignore` that isn't a list of strings, SHALL make the file invalid with an error naming it, like any other wrong field. Writing `.taxilane.json` from the settings SHALL keep the field unchanged.
 
 #### Scenario: Declared patterns
-- **WHEN** `.shogunai.json` contains `{ "overlap": { "ignore": ["docs/roadmap*.md", "openspec/specs/**"] } }`
+- **WHEN** `.taxilane.json` contains `{ "overlap": { "ignore": ["docs/roadmap*.md", "openspec/specs/**"] } }`
 - **THEN** the repository's expected overlaps are `docs/roadmap*.md` and `openspec/specs/**`
 
 #### Scenario: Not declared
-- **WHEN** `.shogunai.json` has no `overlap` field, or the repository has no `.shogunai.json`
+- **WHEN** `.taxilane.json` has no `overlap` field, or the repository has no `.taxilane.json`
 - **THEN** the repository declares no expected overlaps
 
 #### Scenario: Wrong type
-- **WHEN** `.shogunai.json` has `"overlap": { "ignore": "docs/roadmap.md" }`
-- **THEN** reading the file fails with an error that names `.shogunai.json` and says `overlap.ignore` must be a list of strings
+- **WHEN** `.taxilane.json` has `"overlap": { "ignore": "docs/roadmap.md" }`
+- **THEN** reading the file fails with an error that names `.taxilane.json` and says `overlap.ignore` must be a list of strings
 
 #### Scenario: Kept when the settings write the file
-- **WHEN** the user turns on Gradle in the settings of a repository whose `.shogunai.json` declares `overlap.ignore`, and saves
+- **WHEN** the user turns on Gradle in the settings of a repository whose `.taxilane.json` declares `overlap.ignore`, and saves
 - **THEN** `overlap.ignore` is unchanged
 
 ### Requirement: Declare the Python provider
-The system SHALL read `providers.python` in `.shogunai.json` as an object with no options; unknown options inside it SHALL be ignored and kept when the file is written. A non-object value SHALL make the file invalid.
+The system SHALL read `providers.python` in `.taxilane.json` as an object with no options; unknown options inside it SHALL be ignored and kept when the file is written. A non-object value SHALL make the file invalid.
 
 #### Scenario: Provider declared
-- **WHEN** `.shogunai.json` contains `{ "providers": { "python": {} } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "python": {} } }`
 - **THEN** the repository declares the Python provider
 
 #### Scenario: Invalid declaration
 - **WHEN** `providers.python` is `true`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json`
 
 #### Scenario: Unknown option kept
 - **WHEN** `providers.python` is `{ "future": 1 }` and the user saves another provider's change

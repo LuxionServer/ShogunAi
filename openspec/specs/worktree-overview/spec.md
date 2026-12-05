@@ -6,7 +6,7 @@ Gives the user a full picture of a project's worktrees, whoever created them: wh
 ## Requirements
 
 ### Requirement: Show where each worktree comes from
-The system SHALL classify every non-main worktree by origin and show it next to the folder name in its row and in its detail: created by Claude Code when its path is inside a `.claude/worktrees/` folder, created by Herdr when it is inside Herdr's worktrees folder, created by Orca when Orca created it, created by ShogunAi when it is inside the project's worktrees folder, and "other location" otherwise. The main worktree has no origin label.
+The system SHALL classify every non-main worktree by origin and show it next to the folder name in its row and in its detail: created by Claude Code when its path is inside a `.claude/worktrees/` folder, created by Herdr when it is inside Herdr's worktrees folder, created by Orca when Orca created it, created by Taxilane when it is inside the project's worktrees folder, and "other location" otherwise. The main worktree has no origin label.
 
 #### Scenario: Claude Code worktree
 - **WHEN** a worktree's path is inside `<repository>/.claude/worktrees/`
@@ -28,13 +28,13 @@ The system SHALL classify every non-main worktree by origin and show it next to 
 - **WHEN** Orca can't be asked and a worktree's path is inside the folder where Orca last reported creating worktrees, or `~/orca/workspaces` when it never reported one
 - **THEN** its row and detail show it was created by Orca
 
-#### Scenario: ShogunAi worktree opened in Orca
-- **WHEN** a worktree inside the project's worktrees folder, created by `shogun new`, is shown in Orca because ShogunAi opened it there
-- **THEN** its row and detail still show it was created by ShogunAi
+#### Scenario: Taxilane worktree opened in Orca
+- **WHEN** a worktree inside the project's worktrees folder, created by `taxilane new`, is shown in Orca because Taxilane opened it there
+- **THEN** its row and detail still show it was created by Taxilane
 
-#### Scenario: ShogunAi worktree
+#### Scenario: Taxilane worktree
 - **WHEN** a worktree's path is inside the project's worktrees folder and not inside `.claude/worktrees/` or Herdr's worktrees folder, and Orca didn't create it
-- **THEN** its row and detail show it was created by ShogunAi
+- **THEN** its row and detail show it was created by Taxilane
 
 #### Scenario: Other location
 - **WHEN** a worktree's path is neither inside `.claude/worktrees/`, Herdr's worktrees folder nor the project's worktrees folder, and Orca didn't create it
@@ -211,7 +211,7 @@ When a Claude process runs in a worktree and a live session of that worktree has
 - **THEN** Claude is shown as blocked
 
 ### Requirement: Show the state Orca reports for each agent
-When Orca is running, the system SHALL read the agents Orca reports for each worktree, matched to ShogunAi's worktrees by path. Each agent SHALL carry Orca's state: working as working, waiting as blocked, done as done. An agent Orca reports SHALL count as running even when the process list doesn't show it. When Orca isn't installed or running, agents SHALL be shown without an Orca state.
+When Orca is running, the system SHALL read the agents Orca reports for each worktree, matched to Taxilane's worktrees by path. Each agent SHALL carry Orca's state: working as working, waiting as blocked, done as done. An agent Orca reports SHALL count as running even when the process list doesn't show it. When Orca isn't installed or running, agents SHALL be shown without an Orca state.
 
 #### Scenario: Waiting agent
 - **WHEN** Orca reports a `claude` agent as waiting in a worktree

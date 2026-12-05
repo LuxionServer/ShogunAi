@@ -9,7 +9,7 @@ Makes the macOS installers published by every release signed with a Developer ID
 Every macOS `.dmg` published by a release SHALL contain the app signed with the project's Developer ID Application certificate under the hardened runtime, SHALL itself be signed with that certificate, and SHALL be notarized by Apple with the notarization ticket stapled to it.
 
 #### Scenario: Gatekeeper accepts the installer
-- **WHEN** a release's `ShogunAi-<version>-arm64.dmg` or `ShogunAi-<version>-x64.dmg` is checked with `spctl -a -t open --context context:primary-signature -vv`
+- **WHEN** a release's `Taxilane-<version>-arm64.dmg` or `Taxilane-<version>-x64.dmg` is checked with `spctl -a -t open --context context:primary-signature -vv`
 - **THEN** it is accepted with source "Notarized Developer ID", and `xcrun stapler validate` on it succeeds
 
 #### Scenario: Gatekeeper accepts the app
@@ -32,7 +32,7 @@ The signed app SHALL keep every behavior of the unsigned app, including running 
 - **THEN** macOS asks the user, once, for permission to control that app, with the app's own usage description, and the action works once granted
 
 #### Scenario: Command installed from the app bundle
-- **WHEN** `shogun --version` runs through the link to the signed app's executable
+- **WHEN** `taxilane --version` runs through the link to the signed app's executable
 - **THEN** it prints the installed version
 
 ### Requirement: No release without signed installers

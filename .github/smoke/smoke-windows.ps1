@@ -8,7 +8,7 @@ $Scripts = $PSScriptRoot
 $Out = Join-Path $Work 'out'
 $Repository = Join-Path $Work 'main-repo'
 $Report = Join-Path $Out 'report.json'
-$ShimFolder = Join-Path $env:USERPROFILE '.shogunai\bin'
+$ShimFolder = Join-Path $env:USERPROFILE '.taxilane\bin'
 $Failures = 0
 
 function Get-SessionPath {
@@ -41,18 +41,18 @@ function Expect-Report($Actual, $Expected, [string] $Name) {
 }
 
 function Copy-Logs {
-    $logs = Join-Path $env:USERPROFILE '.shogunai\logs'
+    $logs = Join-Path $env:USERPROFILE '.taxilane\logs'
     if (Test-Path $logs) { Copy-Item $logs (Join-Path $Out 'app-logs') -Recurse -Force }
 }
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
-if (Test-Path (Join-Path $env:USERPROFILE '.shogunai')) { throw "$env:USERPROFILE\.shogunai already exists, so this isn't a clean machine." }
+if (Test-Path (Join-Path $env:USERPROFILE '.taxilane')) { throw "$env:USERPROFILE\.taxilane already exists, so this isn't a clean machine." }
 
 try {
     $install = Start-Process msiexec.exe -ArgumentList @('/i', "`"$Msi`"", '/qn', '/l*v', "`"$(Join-Path $Out 'msi.log')`"") -Wait -PassThru
     if ($install.ExitCode -ne 0) { throw "msiexec exited with $($install.ExitCode); see msi.log." }
-    $app = Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs') -Filter 'ShogunAi.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $app) { throw 'The .msi installed no ShogunAi.exe.' }
+    $app = Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs') -Filter 'Taxilane.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $app) { throw 'The .msi installed no Taxilane.exe.' }
     Write-Host "Installed $($app.FullName) from $(Split-Path $Msi -Leaf)."
 
     & bash (Join-Path $Scripts 'prepare-repository.sh') ($Repository -replace '\\', '/')
@@ -60,9 +60,9 @@ try {
 
     Write-Host "Starting the app with the PATH a new session reads from the registry."
     $run = Start-WithSessionPath $app.FullName @() @{
-        SHOGUNAI_SMOKE_TEST_REPORT = $Report
-        SHOGUNAI_SMOKE_TEST_REPOSITORY = $Repository
-        SHOGUNAI_SMOKE_TEST_LOCAL_FILES = '.env.local'
+        TAXILANE_SMOKE_TEST_REPORT = $Report
+        TAXILANE_SMOKE_TEST_REPOSITORY = $Repository
+        TAXILANE_SMOKE_TEST_LOCAL_FILES = '.env.local'
     } $Work
     Write-Host "The app exited with $($run.ExitCode)."
     if (-not (Test-Path $Report)) { throw "The app exited without writing $Report." }
@@ -87,13 +87,13 @@ try {
     $sessionPath = Get-SessionPath
     if (-not ($sessionPath -split ';' | Where-Object { $_.TrimEnd('\') -ieq $ShimFolder })) { throw "$ShimFolder isn't on the user's PATH in the registry." }
 
-    Write-Host 'Running shogun new from a new session, with the PATH read again from the registry.'
-    $created = Start-WithSessionPath $env:ComSpec @('/d', '/c', 'shogun new smoke-cli --json') @{} $Repository
+    Write-Host 'Running taxilane new from a new session, with the PATH read again from the registry.'
+    $created = Start-WithSessionPath $env:ComSpec @('/d', '/c', 'taxilane new smoke-cli --json') @{} $Repository
     Write-Host $created.Output
-    if ($created.ExitCode -ne 0) { throw "shogun new exited with $($created.ExitCode)." }
+    if ($created.ExitCode -ne 0) { throw "taxilane new exited with $($created.ExitCode)." }
     $worktree = ($created.Output | ConvertFrom-Json).path
     & bash (Join-Path $Scripts 'check-worktree.sh') ($Repository -replace '\\', '/') ($worktree -replace '\\', '/')
-    if ($LASTEXITCODE -ne 0) { throw 'The worktree created by shogun new is missing local files.' }
+    if ($LASTEXITCODE -ne 0) { throw 'The worktree created by taxilane new is missing local files.' }
 } finally {
     Copy-Logs
 }

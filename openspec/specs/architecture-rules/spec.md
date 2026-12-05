@@ -1,7 +1,7 @@
 # architecture-rules Specification
 
 ## Purpose
-Keeps ShogunAi's layering, composition roots and source style rules from eroding by checking the source code on every test run, so a change that breaks one of them fails the build instead of relying on review.
+Keeps Taxilane's layering, composition roots and source style rules from eroding by checking the source code on every test run, so a change that breaks one of them fails the build instead of relying on review.
 
 ## Requirements
 
@@ -9,7 +9,7 @@ Keeps ShogunAi's layering, composition roots and source style rules from eroding
 The architecture rules SHALL run as part of `core`'s unit tests, read the Kotlin sources of `core`, `cli` and `desktopApp`, and fail with the path, line and rule of every violation. `core`'s tests SHALL be rerun when any of those sources changes, not only `core`'s own.
 
 #### Scenario: Violation in another module
-- **WHEN** a change adds an import of a `core` infrastructure class to a file under `desktopApp/src/main/kotlin/app/luxion/shogunai/ui`
+- **WHEN** a change adds an import of a `core` infrastructure class to a file under `desktopApp/src/main/kotlin/dev/taxilane/ui`
 - **THEN** `./gradlew test` fails and the failure names that file, its line and the broken rule
 
 #### Scenario: Gradle cache
@@ -20,7 +20,7 @@ The architecture rules SHALL run as part of `core`'s unit tests, read the Kotlin
 No file of `core`'s domain SHALL import a declaration from the infrastructure package.
 
 #### Scenario: Use case importing an adapter
-- **WHEN** a use case imports a class from `app.luxion.shogunai.infrastructure`
+- **WHEN** a use case imports a class from `dev.taxilane.infrastructure`
 - **THEN** the tests fail naming that import
 
 ### Requirement: Domain packages have no cycles
@@ -69,18 +69,18 @@ Every exception list of the architecture rules SHALL describe the current source
 - **THEN** the tests fail asking to remove that entry
 
 ### Requirement: Infrastructure is wired only in composition roots
-In `desktopApp`, only `main.kt` and `AppContainer.kt` SHALL import `core` infrastructure, and the only `cli` declaration it SHALL import is `runShogun`. In `cli`, only `Main.kt` and `ShogunCli.kt` SHALL import `core` infrastructure.
+In `desktopApp`, only `main.kt` and `AppContainer.kt` SHALL import `core` infrastructure, and the only `cli` declaration it SHALL import is `runTaxilane`. In `cli`, only `Main.kt` and `TaxilaneCli.kt` SHALL import `core` infrastructure.
 
 #### Scenario: Screen creating an adapter
 - **WHEN** a file of the desktop app's UI imports a `core` infrastructure class
 - **THEN** the tests fail naming that import
 
 #### Scenario: Desktop app using a CLI internal
-- **WHEN** a desktop app file imports a `cli` declaration other than `runShogun`
+- **WHEN** a desktop app file imports a `cli` declaration other than `runTaxilane`
 - **THEN** the tests fail naming that import
 
 #### Scenario: CLI text helper creating an adapter
-- **WHEN** a `cli` file other than `Main.kt` and `ShogunCli.kt` imports a `core` infrastructure class
+- **WHEN** a `cli` file other than `Main.kt` and `TaxilaneCli.kt` imports a `core` infrastructure class
 - **THEN** the tests fail naming that import
 
 ### Requirement: Sources have no comments

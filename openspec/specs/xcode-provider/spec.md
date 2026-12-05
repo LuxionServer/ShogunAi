@@ -1,7 +1,7 @@
 # xcode-provider Specification
 
 ## Purpose
-Defines the Xcode provider: how ShogunAi finds Xcode's DerivedData folders on a Mac, ties each one to a worktree or marks it as orphaned, deletes only orphaned folders, and turns on Xcode's compilation caching for worktree builds through the per-worktree environment.
+Defines the Xcode provider: how Taxilane finds Xcode's DerivedData folders on a Mac, ties each one to a worktree or marks it as orphaned, deletes only orphaned folders, and turns on Xcode's compilation caching for worktree builds through the per-worktree environment.
 
 ## Requirements
 
@@ -13,7 +13,7 @@ The Xcode provider SHALL only act on macOS and only for repositories that declar
 - **THEN** no DerivedData is read for that repository
 
 #### Scenario: Other operating system
-- **WHEN** the repository declares the provider and ShogunAi runs on Linux or Windows
+- **WHEN** the repository declares the provider and Taxilane runs on Linux or Windows
 - **THEN** the provider is ignored without an error
 
 ### Requirement: Find DerivedData folders
@@ -91,7 +91,7 @@ When the provider declares `"compilationCache": true`, the system SHALL write a 
 With compilation caching declared, an `xcodebuild` of an Xcode project started from a shell with the worktree's environment SHALL be able to reuse compilations made in another worktree of the same project.
 
 #### Scenario: Second worktree
-- **WHEN** a worktree built the project and an agent then builds it in a new worktree after `eval "$(shogun env)"`
+- **WHEN** a worktree built the project and an agent then builds it in a new worktree after `eval "$(taxilane env)"`
 - **THEN** the new worktree's build reports compilation cache hits for the unchanged sources
 
 ### Requirement: Usage counted against the quota
@@ -174,7 +174,7 @@ With a quota set, the desktop app SHALL apply it once the sizes of the DerivedDa
 - **THEN** nothing is deleted and no notice is shown
 
 ### Requirement: Remember DerivedData sizes
-The system SHALL remember each measured DerivedData folder's size, with the folder's last access when it was measured, in the user's ShogunAi data, shared by the desktop app and the `shogun` command. A folder whose last access is the same as when it was measured SHALL use its remembered size without being measured again. A folder with no remembered size, a different last access or no last access SHALL be measured. Remembered sizes of folders that no longer exist SHALL be forgotten.
+The system SHALL remember each measured DerivedData folder's size, with the folder's last access when it was measured, in the user's Taxilane data, shared by the desktop app and the `taxilane` command. A folder whose last access is the same as when it was measured SHALL use its remembered size without being measured again. A folder with no remembered size, a different last access or no last access SHALL be measured. Remembered sizes of folders that no longer exist SHALL be forgotten.
 
 #### Scenario: Unchanged folder
 - **WHEN** a folder was measured at 12 GB and Xcode hasn't used its project since
@@ -193,7 +193,7 @@ The system SHALL remember each measured DerivedData folder's size, with the fold
 - **THEN** every folder is measured and nothing fails
 
 ### Requirement: Measure DerivedData folders in parallel
-Folders that have to be measured SHALL be measured several at a time, at most four at once, both in the desktop app and in the `shogun` command. A folder that can't be measured SHALL NOT stop the others.
+Folders that have to be measured SHALL be measured several at a time, at most four at once, both in the desktop app and in the `taxilane` command. A folder that can't be measured SHALL NOT stop the others.
 
 #### Scenario: Many folders
 - **WHEN** 40 folders have to be measured
@@ -226,10 +226,10 @@ The packages size SHALL be remembered with the folder's size and used under the 
 - **THEN** the folder is measured again
 
 ### Requirement: Show the packages size
-`shogun xcode` SHALL show each worktree folder's packages size next to its size when it has packages, and its JSON SHALL include `sourcePackagesBytes` for every folder. The desktop app's DerivedData view SHALL show it next to each worktree's size in the same way.
+`taxilane xcode` SHALL show each worktree folder's packages size next to its size when it has packages, and its JSON SHALL include `sourcePackagesBytes` for every folder. The desktop app's DerivedData view SHALL show it next to each worktree's size in the same way.
 
 #### Scenario: Command output
-- **WHEN** a worktree's folder is 6 GB with 800 MB of packages and the user runs `shogun xcode`
+- **WHEN** a worktree's folder is 6 GB with 800 MB of packages and the user runs `taxilane xcode`
 - **THEN** its line shows both sizes
 
 #### Scenario: Folder without packages
@@ -241,7 +241,7 @@ The packages size SHALL be remembered with the folder's size and used under the 
 - **THEN** no packages size is shown for it
 
 ### Requirement: Shared package caches shown apart
-The system SHALL show the size of SwiftPM's shared cache (`~/Library/Caches/org.swift.swiftpm`) and of CocoaPods' (`~/Library/Caches/CocoaPods`), each only when it exists, in `shogun xcode` (`swiftPmCacheBytes` and `cocoaPodsCacheBytes` in JSON) and in the DerivedData view. They SHALL NOT count against the quota and SHALL NOT be deleted by any action.
+The system SHALL show the size of SwiftPM's shared cache (`~/Library/Caches/org.swift.swiftpm`) and of CocoaPods' (`~/Library/Caches/CocoaPods`), each only when it exists, in `taxilane xcode` (`swiftPmCacheBytes` and `cocoaPodsCacheBytes` in JSON) and in the DerivedData view. They SHALL NOT count against the quota and SHALL NOT be deleted by any action.
 
 #### Scenario: Both caches present
 - **WHEN** the SwiftPM cache is 2 GB and the CocoaPods cache is 3 GB
@@ -297,14 +297,14 @@ When a `.build` folder is measured, the system SHALL also measure its `checkouts
 - **THEN** its size is 4 GB without measuring it again
 
 ### Requirement: Show Swift build folders
-`shogun xcode` SHALL list each `.build` folder of the repository's worktrees by its path, with its size and packages size, next to the worktrees' DerivedData folders. In its JSON every folder SHALL have a `kind`, `derived-data` or `swift-build`.
+`taxilane xcode` SHALL list each `.build` folder of the repository's worktrees by its path, with its size and packages size, next to the worktrees' DerivedData folders. In its JSON every folder SHALL have a `kind`, `derived-data` or `swift-build`.
 
 #### Scenario: Command output
-- **WHEN** a worktree `task-123` has a 4 GB `.build` folder with 800 MB of packages and the user runs `shogun xcode`
+- **WHEN** a worktree `task-123` has a 4 GB `.build` folder with 800 MB of packages and the user runs `taxilane xcode`
 - **THEN** a line shows `<worktrees>/task-123/.build` with both sizes
 
 #### Scenario: JSON
-- **WHEN** the user runs `shogun xcode --json` in a repository with both kinds of folders
+- **WHEN** the user runs `taxilane xcode --json` in a repository with both kinds of folders
 - **THEN** each entry of `folders` has `kind` `derived-data` or `swift-build`, and the `.build` folders have their `worktree`
 
 ### Requirement: Release Swift build folders to honour the quota
@@ -319,11 +319,11 @@ When the quota is exceeded, a `.build` folder SHALL be releasable like a worktre
 - **THEN** it is skipped and the next candidate is considered
 
 #### Scenario: Command trim
-- **WHEN** the user runs `shogun xcode trim` and a `.build` folder is released
+- **WHEN** the user runs `taxilane xcode trim` and a `.build` folder is released
 - **THEN** its path is reported among the released folders with the space freed
 
 ### Requirement: Delete unused Swift build folders
-`shogun xcode clean --swift-build` SHALL delete the `.build` folders of the repository's worktrees that are not in use, report each one deleted with the space freed and each one kept because its worktree is in use. A folder that can't be deleted SHALL be reported without stopping the rest, and the command SHALL then exit with a failure. Without `--swift-build`, `shogun xcode clean` SHALL keep deleting only orphaned DerivedData.
+`taxilane xcode clean --swift-build` SHALL delete the `.build` folders of the repository's worktrees that are not in use, report each one deleted with the space freed and each one kept because its worktree is in use. A folder that can't be deleted SHALL be reported without stopping the rest, and the command SHALL then exit with a failure. Without `--swift-build`, `taxilane xcode clean` SHALL keep deleting only orphaned DerivedData.
 
 #### Scenario: Unused builds deleted
 - **WHEN** two worktrees have `.build` folders of 3 GB and 1 GB, nobody has built them for a day and their agents are idle
@@ -334,9 +334,9 @@ When the quota is exceeded, a `.build` folder SHALL be releasable like a worktre
 - **THEN** its `.build` folder is kept and reported as in use
 
 #### Scenario: Plain clean
-- **WHEN** the user runs `shogun xcode clean` without `--swift-build`
+- **WHEN** the user runs `taxilane xcode clean` without `--swift-build`
 - **THEN** no `.build` folder is deleted
 
 #### Scenario: JSON
-- **WHEN** the user runs `shogun xcode clean --swift-build --json`
+- **WHEN** the user runs `taxilane xcode clean --swift-build --json`
 - **THEN** the output has `deleted`, `freedBytes`, `inUse` and `failures`

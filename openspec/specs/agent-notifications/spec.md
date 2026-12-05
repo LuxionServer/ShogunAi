@@ -71,19 +71,19 @@ The system SHALL NOT notify for an agent running in Herdr when Herdr delivers it
 
 #### Scenario: Herdr notifies by itself
 - **WHEN** Herdr's configuration sets `[ui.toast] delivery = "system"` and Claude becomes blocked in a Herdr pane
-- **THEN** ShogunAi shows no notification for it
+- **THEN** Taxilane shows no notification for it
 
 #### Scenario: Herdr shows only in-app toasts
 - **WHEN** Herdr's configuration sets `[ui.toast] delivery = "herdr"` and Claude becomes blocked in a Herdr pane
-- **THEN** ShogunAi shows the notification
+- **THEN** Taxilane shows the notification
 
 #### Scenario: Orca notifies when agents finish but not when they wait
 - **WHEN** Orca's notifications are on with task completion on and needing input off, and an agent Orca reports becomes blocked
-- **THEN** ShogunAi shows the notification, and it would show none if that agent became done instead
+- **THEN** Taxilane shows the notification, and it would show none if that agent became done instead
 
 #### Scenario: Orca's settings unreadable
 - **WHEN** Orca's settings can't be read and an agent Orca reports becomes blocked
-- **THEN** ShogunAi shows no notification for it
+- **THEN** Taxilane shows no notification for it
 
 ### Requirement: Name the worktree and open it on click
 A notification SHALL name the agent, its state, the worktree's branch (or folder when detached) and the project. Clicking it SHALL bring the desktop app forward on that worktree, launching the app when it isn't running, with the same guard as any request from the command line.
@@ -97,7 +97,7 @@ A notification SHALL name the agent, its state, the worktree's branch (or folder
 - **THEN** the window is shown with `feature/login` of `api` selected in "All worktrees"
 
 ### Requirement: An image for the agent and its state
-Where the system can show an image in a notification, the notification SHALL carry a badge drawn by ShogunAi: amber with an exclamation mark when an agent needs the user, green with a check mark when it is done, with the agent's initial, or how many agents (up to 9) when it lists several, coloured by the first one listed. It SHALL NOT use the logo of any agent's vendor. When the image can't be drawn, the notification SHALL be shown without it.
+Where the system can show an image in a notification, the notification SHALL carry a badge drawn by Taxilane: amber with an exclamation mark when an agent needs the user, green with a check mark when it is done, with the agent's initial, or how many agents (up to 9) when it lists several, coloured by the first one listed. It SHALL NOT use the logo of any agent's vendor. When the image can't be drawn, the notification SHALL be shown without it.
 
 #### Scenario: One agent blocked
 - **WHEN** the notification says Claude needs the user
@@ -141,7 +141,7 @@ While the desktop app isn't running, Claude Code's agent state hook SHALL apply 
 - **THEN** the command line shows nothing for it
 
 ### Requirement: Notification mechanism of each system
-On macOS, notifications SHALL be posted by a helper app bundled with ShogunAi, under its name and icon, asking the system's permission the first time. On Linux they SHALL be shown with `notify-send`, and on Windows through the notification area. When the mechanism isn't available, the system SHALL show no notification and SHALL NOT report an error. The command line SHALL post without a click action on Linux, and SHALL NOT notify on Windows or on a Mac without the desktop app installed.
+On macOS, notifications SHALL be posted by a helper app bundled with Taxilane, under its name and icon, asking the system's permission the first time. On Linux they SHALL be shown with `notify-send`, and on Windows through the notification area. When the mechanism isn't available, the system SHALL show no notification and SHALL NOT report an error. The command line SHALL post without a click action on Linux, and SHALL NOT notify on Windows or on a Mac without the desktop app installed.
 
 #### Scenario: Linux without notify-send
 - **WHEN** an agent becomes blocked on Linux and `notify-send` isn't installed
@@ -149,7 +149,7 @@ On macOS, notifications SHALL be posted by a helper app bundled with ShogunAi, u
 
 #### Scenario: Command line on a Mac with the app installed
 - **WHEN** the desktop app is installed but closed, and a Claude session becomes blocked
-- **THEN** the notification is posted by ShogunAi's helper, and clicking it launches the app on that worktree
+- **THEN** the notification is posted by Taxilane's helper, and clicking it launches the app on that worktree
 
 ### Requirement: Background sessions through the command line
 While the desktop app isn't running, a Claude session whose Claude process has a command running in the background when its change is confirmed SHALL count as in background and SHALL NOT notify. Its next change to blocked or done SHALL notify as a change from in background.

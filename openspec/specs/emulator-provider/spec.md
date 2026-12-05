@@ -6,7 +6,7 @@ Defines the emulator provider: an opt-in Android provider that gives each worktr
 ## Requirements
 
 ### Requirement: Opt-in emulator provider
-Everything the emulator provider does SHALL apply only to repositories whose `.shogunai.json` declares `"providers": { "emulator": { … } }`. For any other repository the system SHALL NOT look for an Android SDK, list AVDs, query `adb`, reserve emulator ports, add `ANDROID_SERIAL`, nor show emulator settings, states or actions.
+Everything the emulator provider does SHALL apply only to repositories whose `.taxilane.json` declares `"providers": { "emulator": { … } }`. For any other repository the system SHALL NOT look for an Android SDK, list AVDs, query `adb`, reserve emulator ports, add `ANDROID_SERIAL`, nor show emulator settings, states or actions.
 
 #### Scenario: Repository without the provider
 - **WHEN** a repository doesn't declare the emulator provider and its worktree screen, configuration or environment is used
@@ -14,7 +14,7 @@ Everything the emulator provider does SHALL apply only to repositories whose `.s
 
 #### Scenario: Machine without an Android SDK
 - **WHEN** the machine has no Android SDK and the repository doesn't declare the provider
-- **THEN** ShogunAi works as before with no error or warning about Android
+- **THEN** Taxilane works as before with no error or warning about Android
 
 ### Requirement: Choose the AVD
 The system SHALL choose the AVD for a worktree's emulator in this order: the AVD given for that start, the project's machine setting, the repository's preferred `avd` if it exists on the machine, and the first AVD the SDK lists. No AVD on the machine SHALL fail the start with an error that says how to create one.
@@ -59,7 +59,7 @@ For a repository that declares the provider, the system SHALL reserve a worktree
 
 #### Scenario: Serial in the environment
 - **WHEN** a worktree acquired console port 5556 by starting its emulator
-- **THEN** its environment contains `ANDROID_SERIAL=emulator-5556`, delivered by `shogun env`, the `SessionStart` hook and the environment file
+- **THEN** its environment contains `ANDROID_SERIAL=emulator-5556`, delivered by `taxilane env`, the `SessionStart` hook and the environment file
 
 #### Scenario: Two worktrees
 - **WHEN** two worktrees of the repository start their emulators
@@ -140,7 +140,7 @@ The system SHALL report a worktree's emulator as not acquired when the worktree 
 - **THEN** stopping succeeds and nothing else happens
 
 ### Requirement: Query adb sparingly for emulator states
-The desktop app SHALL read the emulator device list with a single `adb devices` call for all the reads made within the same 2 seconds, whichever projects or views ask for it. It SHALL query an emulator's boot property only until it has seen that emulator's boot completed, and again only after that emulator leaves the device list, stops being reported as `device`, or is stopped through ShogunAi.
+The desktop app SHALL read the emulator device list with a single `adb devices` call for all the reads made within the same 2 seconds, whichever projects or views ask for it. It SHALL query an emulator's boot property only until it has seen that emulator's boot completed, and again only after that emulator leaves the device list, stops being reported as `device`, or is stopped through Taxilane.
 
 #### Scenario: Several Android projects checked together
 - **WHEN** three projects that declare the emulator provider are checked in the same auto-refresh cycle
@@ -154,8 +154,8 @@ The desktop app SHALL read the emulator device list with a single `adb devices` 
 - **WHEN** a running `emulator-5556` disappears from the device list and later shows up again as `device`
 - **THEN** its boot property is queried again, and it's reported as booting until the boot completes
 
-#### Scenario: Stopped through ShogunAi
-- **WHEN** the user stops `emulator-5556` from ShogunAi and starts it again
+#### Scenario: Stopped through Taxilane
+- **WHEN** the user stops `emulator-5556` from Taxilane and starts it again
 - **THEN** its state is read fresh after the stop, and it's reported as booting until its boot property says the boot completed
 
 ### Requirement: Fail early when the emulator exits
@@ -166,21 +166,21 @@ While waiting for a started emulator to boot, the system SHALL notice when the e
 - **THEN** starting fails within a few seconds with the emulator's last log lines, and no timeout is waited
 
 ### Requirement: Tell the agent to start the emulator before using it
-The `SessionStart` hint for a repository that declares the provider SHALL state that the agent must run `shogun emulator start` before using the device, every time, because the device may have been released to another worktree since the session began, that the command prints the serial to use, and that when the pool is full it can be retried with `--wait`, run in the background.
+The `SessionStart` hint for a repository that declares the provider SHALL state that the agent must run `taxilane emulator start` before using the device, every time, because the device may have been released to another worktree since the session began, that the command prints the serial to use, and that when the pool is full it can be retried with `--wait`, run in the background.
 
 #### Scenario: Hint after a session starts
 - **WHEN** a session starts in a worktree of a repository with the provider
-- **THEN** the hint says to run `shogun emulator start` before installing the app or running instrumented tests, that the device may have been released, and that `shogun emulator start --wait` in the background waits for a full pool
+- **THEN** the hint says to run `taxilane emulator start` before installing the app or running instrumented tests, that the device may have been released, and that `taxilane emulator start --wait` in the background waits for a full pool
 
 #### Scenario: Start after a release
-- **WHEN** an agent's device was released and another worktree took its port, and the agent runs `shogun emulator start`
+- **WHEN** an agent's device was released and another worktree took its port, and the agent runs `taxilane emulator start`
 - **THEN** the worktree acquires a device again and the output names the serial to use
 
 ### Requirement: Explain a released emulator
 Reporting a worktree's emulator that was released to make room for another SHALL say that it was released, when, and for which worktree, until the worktree acquires an emulator again.
 
 #### Scenario: Status after a release
-- **WHEN** `TASK-1`'s emulator was released for `TASK-2` and `shogun emulator status` runs in `TASK-1`
+- **WHEN** `TASK-1`'s emulator was released for `TASK-2` and `taxilane emulator status` runs in `TASK-1`
 - **THEN** it reports the emulator as not acquired and says it was released for `TASK-2` and when
 
 ### Requirement: Choose which free console port to reserve

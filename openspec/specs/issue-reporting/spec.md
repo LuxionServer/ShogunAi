@@ -14,14 +14,14 @@ The repository SHALL offer a bug report form and a feature request form when som
 - **THEN** they choose between the bug report form, the feature request form and a link to the user guide, with no option for a blank issue
 
 ### Requirement: Bug reports collect what is needed to reproduce them
-The bug report form SHALL require the ShogunAi version, the operating system, whether the problem happens in the desktop app, the `shogun` command or both, the steps to reproduce it, what was expected and what happened, and SHALL offer an optional field for the output of `shogun doctor`.
+The bug report form SHALL require the Taxilane version, the operating system, whether the problem happens in the desktop app, the `taxilane` command or both, the steps to reproduce it, what was expected and what happened, and SHALL offer an optional field for the output of `taxilane doctor`.
 
 #### Scenario: Submitting a bug report without the steps
 - **WHEN** someone submits the bug report form with the steps to reproduce left empty
 - **THEN** GitHub refuses to create the issue until the field is filled
 
-#### Scenario: Pasting the output of shogun doctor
-- **WHEN** someone pastes the output of `shogun doctor` into its field
+#### Scenario: Pasting the output of taxilane doctor
+- **WHEN** someone pastes the output of `taxilane doctor` into its field
 - **THEN** the issue shows it as a code block that keeps its alignment
 
 ### Requirement: Feature requests state the problem and how to accept the change

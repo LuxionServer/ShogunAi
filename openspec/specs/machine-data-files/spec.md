@@ -1,16 +1,20 @@
 # machine-data-files Specification
 
 ## Purpose
-Defines how ShogunAi keeps its own files in the user's `~/.shogunai` folder so that the desktop app and the CLI, running at once and possibly at different versions, never lose or silently replace each other's data.
+Defines how Taxilane keeps its own files in the user's `~/.taxilane` folder so that the desktop app and the CLI, running at once and possibly at different versions, never lose or silently replace each other's data.
 
 ## Requirements
 
 ### Requirement: Machine files covered
-The rules of this capability SHALL apply to `projects.json`, `settings.json`, `trust.json` and `multirepos.json` in the user's ShogunAi folder.
+The rules of this capability SHALL apply to `projects.json`, `settings.json`, `trust.json` and `multirepos.json` in the user's Taxilane folder (`~/.taxilane`), after the move from the ShogunAi folder specified in `legacy-name-migration`.
 
 #### Scenario: Covered file
 - **WHEN** the desktop app or the CLI writes `trust.json`
 - **THEN** the write follows the schema version, compatibility, concurrency and unreadable-file rules of this capability
+
+#### Scenario: Files moved from ShogunAi
+- **WHEN** `projects.json` was moved from `~/.shogunai` with an older schema version
+- **THEN** it is read and migrated with the same rules as any older file
 
 ### Requirement: Schema version of each file
 A file whose root is a JSON object SHALL carry its schema version as `"schemaVersion"` at its root, written on every write. A file without it SHALL be read as version 1. `projects.json` SHALL stay a JSON array, read and written as version 1, so released versions keep reading it.
@@ -46,11 +50,11 @@ Rewriting a file SHALL keep the fields this version doesn't know, inside objects
 - **THEN** the approval is removed with its fields
 
 ### Requirement: Files written by a newer version
-When a file's schema version is higher than the version this release writes, the system SHALL read what it understands, SHALL NOT write the file, and SHALL fail any change to it with an error that names the file and says it was written by a newer version of ShogunAi. If its contents can't be read, it SHALL be reported as unreadable without being moved aside.
+When a file's schema version is higher than the version this release writes, the system SHALL read what it understands, SHALL NOT write the file, and SHALL fail any change to it with an error that names the file and says it was written by a newer version of Taxilane. If its contents can't be read, it SHALL be reported as unreadable without being moved aside.
 
 #### Scenario: Saving a project over a newer file
 - **WHEN** `projects.json` was written at a higher version and the user saves a project
-- **THEN** the save fails saying the file was written by a newer version of ShogunAi, and the file is unchanged
+- **THEN** the save fails saying the file was written by a newer version of Taxilane, and the file is unchanged
 
 #### Scenario: Newer settings file
 - **WHEN** `settings.json` is at a higher version

@@ -14,7 +14,7 @@ The Gradle daemons view SHALL list every Gradle and Kotlin daemon on the machine
 - **THEN** the two idle ones are stopped, the busy one is kept, the view says so and the list refreshes
 
 ### Requirement: Owners across saved projects
-A Gradle daemon (by its last build's folder), a DerivedData folder (by its workspace path) and a ShogunAi simulator (by its recorded worktree) SHALL be attributed to the deepest worktree of any saved project that contains it, shown as project and worktree. Otherwise it SHALL be shown as belonging to a removed worktree when its folder no longer exists, or to a folder outside the saved projects.
+A Gradle daemon (by its last build's folder), a DerivedData folder (by its workspace path) and a Taxilane simulator (by its recorded worktree) SHALL be attributed to the deepest worktree of any saved project that contains it, shown as project and worktree. Otherwise it SHALL be shown as belonging to a removed worktree when its folder no longer exists, or to a folder outside the saved projects.
 
 #### Scenario: Daemon of another saved project
 - **WHEN** a daemon's last build ran in a worktree `TASK-9` of the saved project `api`, and the user came from `main-repo`
@@ -62,10 +62,10 @@ The Android emulators view SHALL list the emulator of every worktree of the proj
 - **THEN** its row says it isn't acquired and offers Start, and no port is reserved for it
 
 ### Requirement: iOS simulators across projects
-On macOS, the iOS simulators view SHALL list every simulator whose name starts with `ShogunAi · `, with its project and worktree, state, and Start or Stop. A worktree whose simulator doesn't exist yet SHALL show that it isn't created, with the configured device type when there is one. Orphaned simulators SHALL be listed apart with a "Delete orphans" action that asks for confirmation. Simulators not created by ShogunAi SHALL NOT be listed.
+On macOS, the iOS simulators view SHALL list every simulator whose name starts with `Taxilane · `, with its project and worktree, state, and Start or Stop. A worktree whose simulator doesn't exist yet SHALL show that it isn't created, with the configured device type when there is one. Orphaned simulators SHALL be listed apart with a "Delete orphans" action that asks for confirmation. Simulators not created by Taxilane SHALL NOT be listed.
 
 #### Scenario: Orphans
-- **WHEN** two ShogunAi simulators belong to worktrees that no longer exist
+- **WHEN** two Taxilane simulators belong to worktrees that no longer exist
 - **THEN** they are listed as orphaned, and after the user confirms "Delete orphans" they are deleted and the view reports it
 
 #### Scenario: Simulator not created yet
@@ -365,7 +365,7 @@ When "Stop idle daemons" is disabled because no daemon can be stopped, the Gradl
 - **THEN** "Stop idle daemons" is disabled and the view says the state of all 4 is unknown, none can be stopped safely
 
 ### Requirement: Unknown owner in machine lists
-A row of any Machine list whose owner isn't known (a Gradle daemon without a last build folder, a Kotlin daemon, or a Maven daemon that ShogunAi can't attribute) SHALL show "unknown" in its owner cell in the dimmed secondary text color, never blank and never in a status color.
+A row of any Machine list whose owner isn't known (a Gradle daemon without a last build folder, a Kotlin daemon, or a Maven daemon that Taxilane can't attribute) SHALL show "unknown" in its owner cell in the dimmed secondary text color, never blank and never in a status color.
 
 #### Scenario: Daemon without a last build
 - **WHEN** a Gradle daemon has no recorded last build folder
@@ -482,7 +482,7 @@ When the desktop app applies the DerivedData quota, the DerivedData folders and 
 - **THEN** the app releases that folder and reports it
 
 ### Requirement: Build that holds a busy daemon
-The Gradle daemons view SHALL show, under the row of each daemon that has a holding build, a line with the tasks its client asked for, how long ago the build started and the agent session that launched it, as identified by the Gradle provider for `shogun gradle`. It SHALL leave out the start and the session when they aren't known, and SHALL say that the daemon is running a build when the tasks aren't known. Daemons without a holding build SHALL show no such line.
+The Gradle daemons view SHALL show, under the row of each daemon that has a holding build, a line with the tasks its client asked for, how long ago the build started and the agent session that launched it, as identified by the Gradle provider for `taxilane gradle`. It SHALL leave out the start and the session when they aren't known, and SHALL say that the daemon is running a build when the tasks aren't known. Daemons without a holding build SHALL show no such line.
 
 #### Scenario: Build launched by an agent session
 - **WHEN** a busy daemon runs `:app:assembleDebug`, started three minutes ago by a client that descends from the Claude session `1a2b3c4d-0000` of a saved worktree

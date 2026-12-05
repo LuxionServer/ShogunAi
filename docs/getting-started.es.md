@@ -14,7 +14,7 @@ Guía para clonar el repo, levantar el proyecto por primera vez y saber por dón
 
 ```bash
 git clone <url-del-repo>
-cd ShogunAi
+cd Taxilane
 ./gradlew build
 ```
 
@@ -25,7 +25,7 @@ cd ShogunAi
 ./gradlew :desktopApp:hotRun --auto  # hot reload
 ```
 
-También puedes usar el run widget del IDE. Para probar el comando `shogun` sin empaquetar: `./gradlew :cli:run --args="status"` (trabaja sobre el repositorio desde el que se ejecuta Gradle).
+También puedes usar el run widget del IDE. Para probar el comando `taxilane` sin empaquetar: `./gradlew :cli:run --args="status"` (trabaja sobre el repositorio desde el que se ejecuta Gradle).
 
 ## Ejecutar los tests
 
@@ -37,21 +37,21 @@ También ejecuta los tests end-to-end de la app de escritorio, que manejan su in
 
 ## Orientarte en el código
 
-El proyecto es una app de escritorio Kotlin/JVM construida con Compose Multiplatform, más la herramienta de línea de comandos `shogun`, en tres módulos de Gradle. `core` contiene el dominio y la infraestructura, sin nada de UI; `desktopApp` contiene la UI Compose y lo cablea todo; `cli` es el comando:
+El proyecto es una app de escritorio Kotlin/JVM construida con Compose Multiplatform, más la herramienta de línea de comandos `taxilane`, en tres módulos de Gradle. `core` contiene el dominio y la infraestructura, sin nada de UI; `desktopApp` contiene la UI Compose y lo cablea todo; `cli` es el comando:
 
 ```
-core/src/main/kotlin/app/luxion/shogunai/
+core/src/main/kotlin/dev/taxilane/
 ├── domain/           # modelos, puertos (interfaces) y casos de uso
 └── infrastructure/   # implementaciones de los puertos: procesos, ficheros, ajustes JSON, Android SDK, simctl, Herdr…
 core/build/generated/buildInfo/  # BuildInfo.VERSION, generado a partir de la versión de Gradle
 
-desktopApp/src/main/kotlin/app/luxion/shogunai/
+desktopApp/src/main/kotlin/dev/taxilane/
 ├── infrastructure/   # AwtClipboardWriter, el único puerto que necesita el toolkit de escritorio
 ├── ui/               # pantallas Compose, ViewModels y navegación
 ├── AppContainer.kt   # cablea dominio + infraestructura, sin framework de DI
 └── main.kt           # punto de entrada
 
-cli/src/main/kotlin/app/luxion/shogunai/cli/  # el comando shogun
+cli/src/main/kotlin/dev/taxilane/cli/  # el comando taxilane
 ```
 
 Para el detalle de cada capa: [Capa de dominio](architecture/domain.md), [Capa de infraestructura](architecture/infrastructure.md), [Capa de UI](architecture/ui.md), [Línea de comandos](architecture/cli.md).

@@ -7,7 +7,7 @@ Gives quick access to the recent projects and worktrees, and to their launch act
 ## Requirements
 
 ### Requirement: Menu bar or tray icon
-While the desktop app runs and the icon isn't hidden in Preferences, the app SHALL show an icon in the macOS menu bar, or in the system tray on Windows and Linux when the desktop supports one. Its menu SHALL offer "Show ShogunAi", "New worktree…", the recent projects, the recent worktrees, Preferences and Quit.
+While the desktop app runs and the icon isn't hidden in Preferences, the app SHALL show an icon in the macOS menu bar, or in the system tray on Windows and Linux when the desktop supports one. Its menu SHALL offer "Show Taxilane", "New worktree…", the recent projects, the recent worktrees, Preferences and Quit.
 
 #### Scenario: Open a recent project
 - **WHEN** the user chooses a recent project in the icon's menu
@@ -29,7 +29,7 @@ The menu SHALL list up to 5 recent projects and up to 8 recent worktrees, most r
 - **THEN** it no longer appears in the menu
 
 ### Requirement: Actions on a recent worktree
-Each recent worktree SHALL have a submenu with "Show in ShogunAi", "Open in <default runner>", an "Open with" submenu with the worktree's other available open actions from the action catalog, and "Copy launch command", behaving as the same actions in the worktree's detail and using the worktree's agent. Its label SHALL name the branch and the project and mark when an agent is working in it or it is waiting for the user. Unfinished work SHALL NOT mark the label.
+Each recent worktree SHALL have a submenu with "Show in Taxilane", "Open in <default runner>", an "Open with" submenu with the worktree's other available open actions from the action catalog, and "Copy launch command", behaving as the same actions in the worktree's detail and using the worktree's agent. Its label SHALL name the branch and the project and mark when an agent is working in it or it is waiting for the user. Unfinished work SHALL NOT mark the label.
 
 #### Scenario: Open in the default runner from the menu
 - **WHEN** the default runner is Herdr and the user chooses "Open in Herdr" for a recent worktree
@@ -60,7 +60,7 @@ Preferences SHALL offer "Show icon in the menu bar" (system tray on Windows and 
 
 #### Scenario: Keep running
 - **WHEN** "Keep running when the window is closed" is on and the user closes the main window
-- **THEN** the window hides, the icon stays, and "Show ShogunAi" brings the window back
+- **THEN** the window hides, the icon stays, and "Show Taxilane" brings the window back
 
 #### Scenario: Unsaved settings
 - **WHEN** "Keep running" is on and the user closes the main window with unsaved project settings

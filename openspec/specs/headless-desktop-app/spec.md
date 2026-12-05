@@ -6,10 +6,10 @@ Lets an agent run its worktree's Compose Desktop app in the background on macOS,
 ## Requirements
 
 ### Requirement: Opt-in desktop app provider
-Everything this capability does SHALL apply only to repositories whose `.shogunai.json` declares `"providers": { "desktop-app": { "module": "<gradle path>" } }`, naming the Gradle module of the app, such as `:desktopApp`. An optional `isolatedHome` boolean SHALL default to `true`. A missing or empty `module`, a `module` that isn't a Gradle project path, or a non-boolean `isolatedHome` SHALL make the file invalid.
+Everything this capability does SHALL apply only to repositories whose `.taxilane.json` declares `"providers": { "desktop-app": { "module": "<gradle path>" } }`, naming the Gradle module of the app, such as `:desktopApp`. An optional `isolatedHome` boolean SHALL default to `true`. A missing or empty `module`, a `module` that isn't a Gradle project path, or a non-boolean `isolatedHome` SHALL make the file invalid.
 
 #### Scenario: Provider declared
-- **WHEN** `.shogunai.json` contains `{ "providers": { "desktop-app": { "module": ":desktopApp" } } }`
+- **WHEN** `.taxilane.json` contains `{ "providers": { "desktop-app": { "module": ":desktopApp" } } }`
 - **THEN** the repository's desktop app is the module `:desktopApp` with an isolated home
 
 #### Scenario: Repository without the provider
@@ -39,15 +39,15 @@ Starting SHALL launch the declared module's app through Compose Hot Reload's run
 - **THEN** it shows no Dock icon and doesn't replace the menu bar
 
 ### Requirement: Tell the app it runs headless
-The app SHALL be launched with the JVM system property `shogunai.headless=true`, so it can leave out what it would show outside its window, such as a menu bar status item, which hiding the app doesn't reach. Hot Reload's own tools SHALL run without windows.
+The app SHALL be launched with the JVM system property `taxilane.headless=true`, so it can leave out what it would show outside its window, such as a menu bar status item, which hiding the app doesn't reach. Hot Reload's own tools SHALL run without windows.
 
 #### Scenario: Property set
 - **WHEN** the headless app is running
-- **THEN** `System.getProperty("shogunai.headless")` in the app returns `true`
+- **THEN** `System.getProperty("taxilane.headless")` in the app returns `true`
 
-#### Scenario: ShogunAi without its status item
-- **WHEN** ShogunAi runs as a headless app next to the person's own ShogunAi
-- **THEN** the menu bar shows only the person's ShogunAi icon
+#### Scenario: Taxilane without its status item
+- **WHEN** Taxilane runs as a headless app next to the person's own Taxilane
+- **THEN** the menu bar shows only the person's Taxilane icon
 
 #### Scenario: No Hot Reload tool window
 - **WHEN** the headless app is running and hidden
@@ -139,11 +139,11 @@ Reporting SHALL say whether the worktree's headless app is running, with its pro
 - **THEN** the report says running, hidden, its process id and the log's path
 
 #### Scenario: App crashed
-- **WHEN** the app's process was killed outside ShogunAi
+- **WHEN** the app's process was killed outside Taxilane
 - **THEN** the report says stopped
 
 ### Requirement: Say which permission is missing
-When capturing or hiding fails because macOS hasn't granted a permission (Screen Recording for capture, Accessibility for hiding), the error SHALL name the permission, say that it must be granted to the application that runs `shogun` (such as the terminal), and where to grant it in System Settings. A start whose hiding is denied SHALL leave the app running visible and in the background, and report it as a warning.
+When capturing or hiding fails because macOS hasn't granted a permission (Screen Recording for capture, Accessibility for hiding), the error SHALL name the permission, say that it must be granted to the application that runs `taxilane` (such as the terminal), and where to grant it in System Settings. A start whose hiding is denied SHALL leave the app running visible and in the background, and report it as a warning.
 
 #### Scenario: Screen Recording not granted
 - **WHEN** the terminal running the agent has no Screen Recording permission and the agent captures
@@ -161,7 +161,7 @@ Removing a worktree, from the command line, the desktop app or Claude Code's `Wo
 - **THEN** the app is stopped before the worktree's folder is deleted, and its isolated home is gone with the worktree
 
 #### Scenario: Stop fails on the command line
-- **WHEN** `shogun remove` removes a worktree whose headless app can't be stopped
+- **WHEN** `taxilane remove` removes a worktree whose headless app can't be stopped
 - **THEN** the worktree is removed and standard error says the desktop app couldn't be stopped
 
 #### Scenario: Stop fails in the desktop app

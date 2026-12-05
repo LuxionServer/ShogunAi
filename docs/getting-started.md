@@ -14,7 +14,7 @@ Guide to cloning the repo, running the project for the first time, and knowing w
 
 ```bash
 git clone <repo-url>
-cd ShogunAi
+cd Taxilane
 ./gradlew build
 ```
 
@@ -25,7 +25,7 @@ cd ShogunAi
 ./gradlew :desktopApp:hotRun --auto  # hot reload
 ```
 
-You can also use the IDE's run widget. To try the `shogun` command without packaging: `./gradlew :cli:run --args="status"` (it works on the repository Gradle runs from).
+You can also use the IDE's run widget. To try the `taxilane` command without packaging: `./gradlew :cli:run --args="status"` (it works on the repository Gradle runs from).
 
 ## Run the tests
 
@@ -37,21 +37,21 @@ It also runs the desktop app's end-to-end tests, which drive its interface again
 
 ## Finding your way around the code
 
-The project is a Kotlin/JVM desktop app built with Compose Multiplatform, plus the `shogun` command-line tool, in three Gradle modules. `core` holds the domain and the infrastructure, without any UI; `desktopApp` holds the Compose UI and wires everything together; `cli` is the command:
+The project is a Kotlin/JVM desktop app built with Compose Multiplatform, plus the `taxilane` command-line tool, in three Gradle modules. `core` holds the domain and the infrastructure, without any UI; `desktopApp` holds the Compose UI and wires everything together; `cli` is the command:
 
 ```
-core/src/main/kotlin/app/luxion/shogunai/
+core/src/main/kotlin/dev/taxilane/
 ├── domain/           # models, ports (interfaces), and use cases
 └── infrastructure/   # implementations of the ports: processes, files, JSON settings, Android SDK, simctl, Herdr…
 core/build/generated/buildInfo/  # BuildInfo.VERSION, generated from the Gradle version
 
-desktopApp/src/main/kotlin/app/luxion/shogunai/
+desktopApp/src/main/kotlin/dev/taxilane/
 ├── infrastructure/   # AwtClipboardWriter, the only port that needs the desktop toolkit
 ├── ui/               # Compose screens, ViewModels, and navigation
 ├── AppContainer.kt   # wires domain + infrastructure, no DI framework
 └── main.kt           # entry point
 
-cli/src/main/kotlin/app/luxion/shogunai/cli/  # the shogun command
+cli/src/main/kotlin/dev/taxilane/cli/  # the taxilane command
 ```
 
 For the detail of each layer: [Domain layer](architecture/domain.md), [Infrastructure layer](architecture/infrastructure.md), [UI layer](architecture/ui.md), [Command-line tool](architecture/cli.md).

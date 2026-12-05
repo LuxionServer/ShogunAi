@@ -140,7 +140,7 @@ When the repository declares the emulator provider, the cleanup dialog SHALL off
 - **THEN** the dialog doesn't show the option
 
 ### Requirement: Delete the simulators of removed worktrees
-When the repository declares the iOS simulator provider, the cleanup dialog SHALL offer an option, checked by default, to also delete the simulators of the worktrees it removes and the orphaned ShogunAi simulators, listing the orphans. Deleting runs after the removals, and a simulator that can't be deleted SHALL NOT turn the cleanup into a failure.
+When the repository declares the iOS simulator provider, the cleanup dialog SHALL offer an option, checked by default, to also delete the simulators of the worktrees it removes and the orphaned Taxilane simulators, listing the orphans. Deleting runs after the removals, and a simulator that can't be deleted SHALL NOT turn the cleanup into a failure.
 
 #### Scenario: Option shown
 - **WHEN** the repository declares the provider and the user activates "Clean up"
@@ -151,7 +151,7 @@ When the repository declares the iOS simulator provider, the cleanup dialog SHAL
 - **THEN** the simulator is deleted and the report says how many were deleted
 
 #### Scenario: Cleanup without candidates but with orphans
-- **WHEN** no worktree qualifies for cleanup but orphaned ShogunAi simulators exist
+- **WHEN** no worktree qualifies for cleanup but orphaned Taxilane simulators exist
 - **THEN** "Clean up" is enabled and the dialog offers to delete the orphans
 
 ### Requirement: Delete orphaned DerivedData when cleaning up
@@ -174,7 +174,7 @@ When the repository declares the Xcode provider, the cleanup dialog SHALL offer 
 - **THEN** the dialog doesn't show the option and no DerivedData is deleted
 
 ### Requirement: Provider options state their scope
-The cleanup dialog's options to stop Gradle daemons, stop emulators and delete simulators SHALL say that they only affect the worktrees being removed, so the user doesn't expect the emulators, simulators or daemons of kept worktrees to be touched. The simulator option SHALL also say that it deletes orphaned ShogunAi simulators.
+The cleanup dialog's options to stop Gradle daemons, stop emulators and delete simulators SHALL say that they only affect the worktrees being removed, so the user doesn't expect the emulators, simulators or daemons of kept worktrees to be touched. The simulator option SHALL also say that it deletes orphaned Taxilane simulators.
 
 #### Scenario: Emulator option wording
 - **WHEN** the dialog shows the emulator option
@@ -186,7 +186,7 @@ The cleanup dialog's options to stop Gradle daemons, stop emulators and delete s
 
 #### Scenario: Simulator option wording
 - **WHEN** the dialog shows the simulator option
-- **THEN** its label says it deletes the simulators of the worktrees being removed and the orphaned ShogunAi simulators
+- **THEN** its label says it deletes the simulators of the worktrees being removed and the orphaned Taxilane simulators
 
 ### Requirement: Provider options follow the projects in scope
 The cleanup dialog SHALL show each provider option (stop Gradle daemons, stop emulators, delete simulators, delete DerivedData) when at least one project in its scope declares that provider, and SHALL apply it only to the worktrees of projects that declare it.
@@ -203,14 +203,14 @@ When a worktree view is grouped by state, the "Merged" group's header SHALL offe
 - **THEN** the cleanup confirmation lists the candidates grouped by project, as the view's "Clean up" does
 
 ### Requirement: Keep worktrees with a running agent
-Cleanup SHALL never select or remove a worktree where an agent is running, from the desktop app or from `shogun clean`, and SHALL say which worktrees were kept for that reason. When processes can't be inspected on the platform, cleanup SHALL say that running agents couldn't be checked.
+Cleanup SHALL never select or remove a worktree where an agent is running, from the desktop app or from `taxilane clean`, and SHALL say which worktrees were kept for that reason. When processes can't be inspected on the platform, cleanup SHALL say that running agents couldn't be checked.
 
 #### Scenario: Agent started on a fresh worktree
 - **WHEN** a worktree with no commits of its own qualifies as merged and Claude is running in it
 - **THEN** it isn't selected or removed, and cleanup says it was kept because an agent is running
 
 #### Scenario: Command line
-- **WHEN** the user runs `shogun clean --yes` and an agent runs in one of the qualifying worktrees
+- **WHEN** the user runs `taxilane clean --yes` and an agent runs in one of the qualifying worktrees
 - **THEN** the other worktrees are removed and that one is listed as kept, with the agent's name
 
 ### Requirement: Take down the Compose projects of removed worktrees
