@@ -90,5 +90,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: cli
-          path: cli/build/distributions/shogun-${{ inputs.version }}.zip
+          path: cli/build/distributions/taxilane-${{ inputs.version }}.zip
           if-no-files-found: error

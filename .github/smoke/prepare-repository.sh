@@ -11,13 +11,13 @@ mkdir -p "$REPOSITORY/config"
 cd "$REPOSITORY"
 
 git init --quiet --initial-branch=main
-git config user.name "ShogunAi smoke test"
+git config user.name "Taxilane smoke test"
 git config user.email "smoke-test@example.invalid"
 
 printf '# Sample project\n' > README.md
 printf '.env.local\nconfig/local.json\n' > .gitignore
-printf '{\n  "copy": ["config/local.json"]\n}\n' > .shogunai.json
-git add README.md .gitignore .shogunai.json
+printf '{\n  "copy": ["config/local.json"]\n}\n' > .taxilane.json
+git add README.md .gitignore .taxilane.json
 git commit --quiet -m "Start the sample project"
 
 printf 'GREETING=hello from the base repository\n' > .env.local

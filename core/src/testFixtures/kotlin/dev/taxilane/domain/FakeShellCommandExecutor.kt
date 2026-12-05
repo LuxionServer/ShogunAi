@@ -1,0 +1,27 @@
+package dev.taxilane.domain
+
+import dev.taxilane.domain.executor.CommandResult
+
+class FakeShellCommandExecutor(
+    private val responder: (command: List<String>) -> CommandResult = { success(it) },
+) : ScriptedShellCommandExecutor() {
+
+    val executedCommands = mutableListOf<List<String>>()
+    val workingDirectories = mutableListOf<String?>()
+
+    override suspend fun respond(command: List<String>, workingDirectory: String?): CommandResult {
+        executedCommands += command
+        workingDirectories += workingDirectory
+        return responder(command)
+    }
+
+    fun executed(vararg args: String): Boolean = executedCommands.any { it == args.toList() }
+
+    companion object {
+        fun success(command: List<String>, stdout: String = ""): CommandResult =
+            CommandResult(command = command, exitCode = 0, stdout = stdout, stderr = "")
+
+        fun failure(command: List<String>, exitCode: Int = 1, stderr: String = "boom"): CommandResult =
+            CommandResult(command = command, exitCode = exitCode, stdout = "", stderr = stderr)
+    }
+}

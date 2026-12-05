@@ -142,3 +142,18 @@ Rollback: the previous ShogunAi release keeps working on its own (its data is un
 ## Open Questions
 
 None. The transition ends on January 10, 2027 (decision 6c). The release carrying this change is **1.0.0**, after 0.14.0, because the command, the JSON origin, the packages and every distribution name break.
+
+## Implementation notes
+
+Decisions taken while implementing, beyond the ones above:
+
+- The repository-config rename notice (5.2) is the CLI's leftovers notice line, as the spec describes, rather than a separate message.
+- The desktop app has no current repository, so its "Migrate" action renames the legacy configuration of every registered project instead of offering a per-project "Rename to .taxilane.json" action (5.3).
+- `taxilane migrate --json` without `--yes` only plans, and exits like `--check`.
+- When moving the user's folder fails, the desktop app reads the language of its error from the legacy settings, since the new ones don't exist yet.
+- Device variables are reserved under `TAXILANE_`, so a user override only works through the legacy `SHOGUN_*` names during the transition.
+- Multirepo registry keys are normalized when read, so approvals given under ShogunAi survive.
+- The applications folders and Homebrew Caskrooms are part of `HostEnvironment`, like the user's bin folders, so the desktop end-to-end tests run against isolated folders instead of the machine's `/Applications` and Caskroom. Those tests also drop every inherited `HERDR_*`, `ORCA_*` and `GRADLE_USER_HOME` variable.
+- jpackage drops the executable bit of the files in the app's resources. The build sets it again on `resources/shogun` after `createDistributable`, and `CommandLineTool` sets it before linking the transition command, so an app built without the fix still links a runnable command. Changing the bit doesn't break the code signature.
+- The window helper script is written under its Taxilane name and deletes the one left under its ShogunAi name.
+- The fix for the Compose 1.13 deprecations that broke `develop` (pull request #338) is brought into the renamed paths in this change, so the branch builds before `develop` is merged into it.
