@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change rename-to-taxilane. Update Purpose after archive.
+Keep a ShogunAi setup working after the product became Taxilane: read the legacy names until the transition ends, replace what the app installed on the machine, warn about what is left, and migrate it on request.
 
 ## Requirements
 

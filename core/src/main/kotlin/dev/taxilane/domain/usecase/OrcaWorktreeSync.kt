@@ -3,6 +3,7 @@ package dev.taxilane.domain.usecase
 import dev.taxilane.domain.io.GitHubClient
 import dev.taxilane.domain.io.OrcaClient
 import dev.taxilane.domain.io.OrcaWorkspaceStore
+import dev.taxilane.domain.model.LegacyNames
 import dev.taxilane.domain.model.OrcaBoardMemory
 import dev.taxilane.domain.model.OrcaWorktree
 import dev.taxilane.domain.model.OrcaWorktreeUpdate
@@ -14,6 +15,8 @@ import dev.taxilane.domain.model.runSuspendCatching
 import kotlinx.coroutines.CancellationException
 
 const val ORCA_COMMENT_PREFIX = "Taxilane: "
+
+private val ORCA_OWN_PREFIXES = listOf(ORCA_COMMENT_PREFIX, "${LegacyNames.PRODUCT}: ")
 
 data class OrcaSyncItem(
     val worktree: Worktree,
@@ -120,7 +123,7 @@ class OrcaWorktreeSync(
         lookups: MutableMap<String, Long>,
     ): OrcaWorktreeUpdate {
         val comment = orcaComment(item.activity, item.status, item.agents)!!
-            .takeIf { row.comment.isNullOrBlank() || row.comment.startsWith(ORCA_COMMENT_PREFIX) }
+            .takeIf { row.comment.isNullOrBlank() || ORCA_OWN_PREFIXES.any(row.comment::startsWith) }
             ?.takeIf { it != row.comment }
         val (pullRequest, issue) = links(item, row, memory.lookups[key]) { lookups[key] = now() }
         return OrcaWorktreeUpdate(

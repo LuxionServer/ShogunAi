@@ -23,6 +23,7 @@ class LegacyLeftovers(
 ) {
     private val hooks = ClaudeCodeHooks(ports.fileManager)
     private val herdr = HerdrPluginHealth(ports.herdr)
+    private val userFolder = MigrateUserFolderUseCase(ports.userHome, userFolderStore)
 
     val userSettings: String = ClaudeCodeHooks.userSettingsPath(claudeConfigDirectory, ports.userHome)
 
@@ -41,11 +42,13 @@ class LegacyLeftovers(
         hooks,
         ports.kmpTestWiring,
         LegacyMigrationSteps(
-            moveUserFolder = MigrateUserFolderUseCase(ports.userHome, userFolderStore)::invoke,
+            moveUserFolder = userFolder::invoke,
             replaceHerdrPlugin = herdr::replaceLegacyPlugin,
             replaceLauncher = commandLineTool::replaceLegacyLauncher,
             moveToTrash = moveToTrash,
             registeredRepositories = { ports.projectRepository.list().map { it.config.baseRepositoryPath } },
+            knownMultirepoFolders = ports.multirepos::knownFolders,
+            legacyAppRunning = userFolder::legacyAppRunning,
         ),
     )
 

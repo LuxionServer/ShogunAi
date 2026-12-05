@@ -37,6 +37,12 @@ const val IOS_SIMULATOR_KEY = "ios-simulator"
 const val IOS_SIMULATOR_UDID = "IOS_SIMULATOR_UDID"
 const val SIMULATOR_NAME_PREFIX = "Taxilane · "
 
+private val OWN_SIMULATOR_PREFIXES = listOf(SIMULATOR_NAME_PREFIX, LegacyNames.SIMULATOR_NAME_PREFIX)
+
+fun isOwnSimulatorName(name: String): Boolean = OWN_SIMULATOR_PREFIXES.any(name::startsWith)
+
+fun simulatorLabel(name: String): String = OWN_SIMULATOR_PREFIXES.fold(name) { label, prefix -> label.removePrefix(prefix) }
+
 fun worktreeSimulatorName(repositoryFolder: String, worktreeFolder: String): String =
     "$SIMULATOR_NAME_PREFIX$repositoryFolder · $worktreeFolder"
 

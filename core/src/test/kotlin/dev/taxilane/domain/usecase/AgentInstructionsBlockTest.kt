@@ -80,6 +80,29 @@ class AgentInstructionsBlockTest {
     }
 
     @Test
+    fun `the block ShogunAi wrote is replaced in place and can be removed`() {
+        val legacy = "<!-- shogun:guide v1 -->\nShogunAi's rules: run `shogun guide`.\n<!-- /shogun:guide -->"
+        files.writeText(path, "before\n\n$legacy\nafter\n")
+        assertEquals(GuideBlockState.OUTDATED, block.status(path).state)
+
+        block.install(path)
+
+        assertEquals("before\n\n$current\nafter\n", text())
+
+        files.writeText(path, "before\n\n$legacy\nafter\n")
+        block.uninstall(path)
+
+        assertEquals("before\nafter\n", text())
+    }
+
+    @Test
+    fun `ShogunAi workflow text outside the block is a duplicate too`() {
+        files.writeText(path, "Create worktrees with shogun new.\n")
+
+        assertTrue(block.status(path).duplicatesOutside)
+    }
+
+    @Test
     fun `workflow text outside the block is reported but never changed`() {
         val own = "Create worktrees with taxilane new.\n"
         files.writeText(path, own)

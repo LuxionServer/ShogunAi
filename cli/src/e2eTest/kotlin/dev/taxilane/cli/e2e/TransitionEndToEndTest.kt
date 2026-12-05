@@ -1,5 +1,7 @@
 package dev.taxilane.cli.e2e
 
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +36,12 @@ class TransitionEndToEndTest {
     fun `a hook run through shogun keeps its input and asks the agent to have it migrated`() {
         val repository = sandbox.repository("main-repo")
 
-        val result = sandbox.shogun(repository, "hook", "session-start", input = """{"session_id":"abc123","cwd":"$repository"}""")
+        val input = buildJsonObject {
+            put("session_id", "abc123")
+            put("cwd", repository.toString())
+        }
+
+        val result = sandbox.shogun(repository, "hook", "session-start", input = input.toString())
 
         assertEquals(0, result.exitCode, result.describe())
         assertTrue(notice in result.stderr, result.describe())
@@ -55,6 +62,7 @@ class TransitionEndToEndTest {
 
         val check = sandbox.taxilane(repository, "migrate", "--check")
         assertEquals(1, check.exitCode, check.describe())
-        assertTrue("$repository/.shogunai.json: renamed to .taxilane.json" in check.stdout.replace('\\', '/'), check.describe())
+        val oldFile = "$repository/.shogunai.json".replace('\\', '/')
+        assertTrue("$oldFile: renamed to .taxilane.json" in check.stdout.replace('\\', '/'), check.describe())
     }
 }

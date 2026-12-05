@@ -311,10 +311,38 @@ class CommandLineToolTest {
     @Test
     fun `scripts and links that aren't Taxilane's are found but not owned`() = runTest {
         files.texts["C:\\Users\\dev\\.taxilane\\bin\\taxilane.cmd"] = "@echo hi"
-        files.links["/usr/local/bin/taxilane"] = "/opt/other/runner"
+        files.links["/usr/local/bin/taxilane"] = "/opt/tools/taxilane/bin/taxilane"
+        files.writable += "/usr/local/bin"
 
         assertEquals(CommandLineToolState.MISSING, windows().status().state)
         assertEquals(false, unix(found = "/usr/local/bin/taxilane").status().installedByApp)
+        assertIs<CommandLineToolError.ForeignFile>(unix().install().exceptionOrNull())
+        unix().remove().getOrThrow()
+        assertEquals("/opt/tools/taxilane/bin/taxilane", files.links["/usr/local/bin/taxilane"])
+    }
+
+    @Test
+    fun `the shogun link keeps working when the taxilane link can't be created`() = runTest {
+        val legacyTarget = "/Applications/ShogunAi.app/Contents/MacOS/ShogunAi"
+        files.links["/usr/local/bin/shogun"] = legacyTarget
+        files.others += "/usr/local/bin/taxilane"
+        files.writable += "/usr/local/bin"
+        val transition = "/Applications/Taxilane.app/Contents/app/resources/shogun"
+
+        assertIs<CommandLineToolError.ForeignFile>(unix(transition = transition).replaceLegacyLauncher().exceptionOrNull())
+        assertIs<CommandLineToolError.NotPackaged>(unix(launcher = null, transition = transition).replaceLegacyLauncher().exceptionOrNull())
+
+        assertEquals(legacyTarget, files.links["/usr/local/bin/shogun"])
+    }
+
+    @Test
+    fun `the Windows launcher is no longer legacy right after it was replaced, with the old PATH still in the process`() = runTest {
+        userPath.entries += "C:\\Users\\dev\\.shogunai\\bin"
+        val tool = windows(path = listOf("C:\\Windows", "C:\\Users\\dev\\.shogunai\\bin"))
+
+        tool.replaceLegacyLauncher().getOrThrow()
+
+        assertNull(tool.legacyLauncher())
     }
 
     @Test

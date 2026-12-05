@@ -18,6 +18,8 @@ class LegacyMigrationSteps(
     val replaceLauncher: suspend () -> Result<Unit>,
     val moveToTrash: (String) -> Unit,
     val registeredRepositories: () -> List<String>,
+    val knownMultirepoFolders: () -> List<String>,
+    val legacyAppRunning: () -> Boolean,
 )
 
 class MigrateLegacyLeftoversUseCase(
@@ -34,15 +36,29 @@ class MigrateLegacyLeftoversUseCase(
     }
 
     suspend fun leftoversOfMachine(home: String): List<LegacyLeftover> =
-        (detect.full(home) + registeredRepositoryConfigs()).distinct()
+        (detect.full(home) + registeredRepositoryLeftovers() + knownMultirepoDeclarations()).distinct()
 
     suspend fun migrateMachine(home: String): LegacyMigrationReport {
         val (cleaned, failed) = clean(leftoversOfMachine(home))
         return LegacyMigrationReport(cleaned, failed, leftoversOfMachine(home), emptyList())
     }
 
-    private fun registeredRepositoryConfigs(): List<LegacyLeftover> =
-        steps.registeredRepositories().map { joinPath(it, LegacyNames.REPOSITORY_CONFIG) }.filter(fileManager::exists).map { LegacyLeftover.RepositoryConfig(it) }
+    private suspend fun registeredRepositoryLeftovers(): List<LegacyLeftover> = registeredRepositories().flatMap { repository ->
+        val config = joinPath(repository, LegacyNames.REPOSITORY_CONFIG)
+        val settings = ClaudeCodeHooks.projectSettingsPath(repository)
+        listOfNotNull(
+            LegacyLeftover.RepositoryConfig(config).takeIf { fileManager.exists(config) },
+            LegacyLeftover.Hooks(settings, inRepository = true).takeIf { hooks.hasLegacyHooks(settings) },
+        )
+    }
+
+    private suspend fun knownMultirepoDeclarations(): List<LegacyLeftover> =
+        runSuspendCatching { steps.knownMultirepoFolders() }.getOrDefault(emptyList())
+            .map { joinPath(it, LegacyNames.MULTIREPO_DECLARATION) }
+            .filter(fileManager::exists)
+            .map { LegacyLeftover.MultirepoDeclaration(it) }
+
+    private suspend fun registeredRepositories(): List<String> = runSuspendCatching { steps.registeredRepositories() }.getOrDefault(emptyList())
 
     suspend fun replaceUserIntegrations(): List<LegacyMigrationFailure> = clean(detect.userIntegrations()).second
 
@@ -60,7 +76,7 @@ class MigrateLegacyLeftoversUseCase(
 
     private fun cleanup(leftover: LegacyLeftover): (suspend () -> Unit)? = when (leftover) {
         is LegacyLeftover.UserFolder -> {
-            { if (leftover.alongsideCurrent) fileManager.deleteRecursively(leftover.path) else steps.moveUserFolder().getOrThrow() }
+            { if (leftover.alongsideCurrent) deleteLegacyUserFolder(leftover.path) else steps.moveUserFolder().getOrThrow() }
         }
         is LegacyLeftover.RepositoryConfig -> {
             { rename(leftover.path, LegacyNames.REPOSITORY_CONFIG, RepositoryProvisioning.CONFIG_FILE_NAME) }
@@ -86,6 +102,11 @@ class MigrateLegacyLeftoversUseCase(
         is LegacyLeftover.Package -> null
     }
 
+    private fun deleteLegacyUserFolder(path: String) {
+        if (steps.legacyAppRunning()) throw UserFolderMigrationError.LegacyAppRunning(path)
+        fileManager.deleteRecursively(path)
+    }
+
     private fun rename(legacyPath: String, legacyName: String, newName: String) {
         val target = legacyPath.removeSuffix(legacyName) + newName
         if (!fileManager.exists(target)) {
@@ -99,8 +120,8 @@ class MigrateLegacyLeftoversUseCase(
         if (path.endsWith(LegacyNames.IOS_SIMULATOR_INIT_SCRIPT)) kmpTestWiring.installInitScript()
     }
 
-    private fun otherProjects(workingDirectory: String): List<String> =
-        steps.registeredRepositories()
+    private suspend fun otherProjects(workingDirectory: String): List<String> =
+        registeredRepositories()
             .filterNot { workingDirectory == it || workingDirectory.startsWith("$it/") }
             .filter { fileManager.exists(joinPath(it, LegacyNames.REPOSITORY_CONFIG)) }
 }

@@ -46,11 +46,14 @@ class LegacyLeftoversState(private val actions: LegacyLeftoversActions, private 
     suspend fun migrate() {
         confirming = false
         migrating = true
-        val result = withContext(io) { actions.migrate() }
-        report = result
-        failures = result.failed
-        leftovers = result.remaining
-        migrating = false
+        try {
+            val result = withContext(io) { actions.migrate() }
+            report = result
+            failures = result.failed
+            leftovers = result.remaining
+        } finally {
+            migrating = false
+        }
     }
 
     fun dismissReport() {

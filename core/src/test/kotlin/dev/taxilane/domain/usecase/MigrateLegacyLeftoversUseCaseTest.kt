@@ -24,6 +24,9 @@ class MigrateLegacyLeftoversUseCaseTest {
         Result.success(Unit)
     }
     private val registered = mutableListOf<String>()
+    private val multirepoFolders = mutableListOf<String>()
+    private var registryFailure: Exception? = null
+    private var legacyAppRunning = false
 
     private val migrate = MigrateLegacyLeftoversUseCase(
         fixture.detect,
@@ -41,7 +44,9 @@ class MigrateLegacyLeftoversUseCaseTest {
                 trashed += it
                 fixture.files.delete(it)
             },
-            registeredRepositories = { registered },
+            registeredRepositories = { registryFailure?.let { throw it } ?: registered },
+            knownMultirepoFolders = { registryFailure?.let { throw it } ?: multirepoFolders },
+            legacyAppRunning = { legacyAppRunning },
         ),
     )
 
@@ -141,6 +146,54 @@ class MigrateLegacyLeftoversUseCaseTest {
         assertEquals(emptyList(), report.remaining)
         assertEquals(listOf("/home/dev/projects/other-repo/.shogunai.json"), report.renamedFiles)
         assertTrue(fixture.files.exists("/home/dev/projects/other-repo/.taxilane.json"))
+    }
+
+    @Test
+    fun `the machine's migration reaches the hooks of registered projects and the old file of known multirepos`() = runTest {
+        registered += fixture.repository
+        multirepoFolders += listOf("/home/dev/group", "/home/dev/clean-group")
+        fixture.create("/home/dev/group/.shogunai-multirepo.json")
+        fixture.legacyHooks(fixture.projectSettings)
+
+        assertEquals(
+            listOf(
+                LegacyLeftover.Hooks(fixture.projectSettings, inRepository = true),
+                LegacyLeftover.MultirepoDeclaration("/home/dev/group/.shogunai-multirepo.json"),
+            ),
+            migrate.leftoversOfMachine("/home/dev"),
+        )
+        val report = migrate.migrateMachine("/home/dev")
+
+        assertEquals(emptyList(), report.remaining)
+        assertEquals(emptyList(), report.failed)
+        assertFalse(fixture.hooks.hasLegacyHooks(fixture.projectSettings))
+        assertTrue(fixture.files.exists("/home/dev/group/.taxilane-multirepo.json"))
+    }
+
+    @Test
+    fun `unreadable registries leave the machine's own leftovers and the report in place`() = runTest {
+        registryFailure = IllegalStateException("projects.json is unreadable")
+        fixture.create("/home/dev/.shogunai")
+
+        assertEquals(
+            listOf<LegacyLeftover>(LegacyLeftover.UserFolder("/home/dev/.shogunai", alongsideCurrent = false)),
+            migrate.leftoversOfMachine("/home/dev"),
+        )
+        assertEquals(emptyList(), migrate(fixture.workingDirectory).otherProjects)
+    }
+
+    @Test
+    fun `an old folder next to the new one is kept while ShogunAi is running`() = runTest {
+        fixture.create("/home/dev/.shogunai", "/home/dev/.taxilane")
+        legacyAppRunning = true
+
+        val report = migrate(fixture.workingDirectory)
+
+        assertEquals("ShogunAi is running and still uses /home/dev/.shogunai. Quit ShogunAi and try again.", report.failed.single().reason)
+        assertTrue(fixture.files.exists("/home/dev/.shogunai"))
+
+        legacyAppRunning = false
+        assertEquals(emptyList(), migrate(fixture.workingDirectory).remaining)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package dev.taxilane
 
 import dev.taxilane.domain.FakeUserFolderStore
+import dev.taxilane.domain.usecase.MigrateUserFolderUseCase
 import dev.taxilane.infrastructure.JsonLanguagePreferenceRepository
 import dev.taxilane.infrastructure.JsonSettingsFile
 import java.nio.file.Path
@@ -15,7 +16,9 @@ import kotlin.test.assertTrue
 class StartupTest {
 
     private val home = createTempDirectory("startup-test")
-    private val legacy = home.resolve(".shogunai").toString()
+    private val folders = MigrateUserFolderUseCase(home.toString(), FakeUserFolderStore())
+    private val legacy = folders.legacyFolder
+    private val current = folders.folder
     private val reports = mutableListOf<String>()
 
     private fun languageAt(settings: Path) = JsonLanguagePreferenceRepository(JsonSettingsFile(settings)).load()
@@ -25,7 +28,7 @@ class StartupTest {
         val store = FakeUserFolderStore(mutableSetOf(legacy))
 
         assertTrue(userFolderReady(home.toString(), store, ::languageAt, reports::add))
-        assertEquals(listOf(legacy to home.resolve(".taxilane").toString()), store.moves)
+        assertEquals(listOf(legacy to current), store.moves)
         assertEquals(emptyList(), reports)
     }
 
@@ -45,7 +48,7 @@ class StartupTest {
 
         assertFalse(userFolderReady(home.toString(), store, ::languageAt, reports::add))
         assertEquals(
-            listOf("Taxilane no ha podido mover $legacy a ${home.resolve(".taxilane")}: Permission denied. Las dos carpetas se han quedado como estaban."),
+            listOf("Taxilane no ha podido mover $legacy a $current: Permission denied. Las dos carpetas se han quedado como estaban."),
             reports,
         )
     }

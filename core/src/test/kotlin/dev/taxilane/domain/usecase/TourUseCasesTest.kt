@@ -213,6 +213,7 @@ class TourLocationTest {
         val location = TourLocation("/home/user")
 
         assertTrue(location.isTour(newProject("tour", "/home/user/.taxilane/tour/sample-repo")))
+        assertTrue(location.isTour(newProject("tour", "/home/user/.shogunai/tour/sample-repo")))
         assertFalse(location.isTour(newProject("other", "/projects/main-repo")))
         assertEquals("/home/user/.taxilane/tour/worktrees/new-idea", location.worktree("new-idea"))
     }

@@ -57,7 +57,7 @@ class HerdrPluginHealth(private val herdr: HerdrClient) {
         val plugins = herdr.listPlugins()
         val legacy = plugins.firstOrNull { it.id == LegacyNames.HERDR_PLUGIN_ID } ?: return@runSuspendCatching false
         val install = HerdrPluginStep.Install(HerdrPlugin.TAXILANE_PLUGIN_SOURCE).takeIf { plugins.none { it.id == HerdrPlugin.TAXILANE_PLUGIN_ID } }
-        listOfNotNull(removal(legacy), install).forEach { herdr.changePlugins(it) }
+        listOfNotNull(install, removal(legacy)).forEach { herdr.changePlugins(it) }
         true
     }
 

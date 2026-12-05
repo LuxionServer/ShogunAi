@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -78,6 +79,18 @@ class LegacyLeftoversStateTest {
         state.dismissReport()
         assertNull(state.report)
         assertFalse(state.visible)
+    }
+
+    @Test
+    fun `a migration that throws doesn't stay in progress`() = runTest {
+        val failing = LegacyLeftoversState(
+            LegacyLeftoversActions(replaceAtStartup = { emptyList() }, detect = { onDisk }, migrate = { error("unexpected") }),
+            StandardTestDispatcher(testScheduler),
+        )
+
+        assertFailsWith<IllegalStateException> { failing.migrate() }
+
+        assertFalse(failing.migrating)
     }
 
     @Test

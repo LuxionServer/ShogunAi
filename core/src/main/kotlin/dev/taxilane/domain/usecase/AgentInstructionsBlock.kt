@@ -51,8 +51,8 @@ class AgentInstructionsBlock(private val fileManager: FileManager) {
         private const val CLOSE = "<!-- /taxilane:guide -->"
         private const val BODY = "Taxilane's workflow rules for agents (worktrees, parallel sessions, shared resources, cleanup): run `taxilane guide`."
 
-        private val BLOCK = Regex("<!-- taxilane:guide v\\d+ -->.*?<!-- /taxilane:guide -->", RegexOption.DOT_MATCHES_ALL)
-        private val DUPLICATED_WORKFLOW = Regex("taxilane (new|open|clean)\\b")
+        private val BLOCK = Regex("<!-- (?:taxilane|shogun):guide v\\d+ -->.*?<!-- /(?:taxilane|shogun):guide -->", RegexOption.DOT_MATCHES_ALL)
+        private val DUPLICATED_WORKFLOW = Regex("(?:taxilane|shogun) (new|open|clean)\\b")
 
         fun current(): String = "$OPEN\n$BODY\n$CLOSE"
     }

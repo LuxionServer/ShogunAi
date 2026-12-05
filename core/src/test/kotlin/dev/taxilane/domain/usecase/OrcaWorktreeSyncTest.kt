@@ -189,6 +189,15 @@ class OrcaWorktreeSyncTest {
     }
 
     @Test
+    fun `a comment ShogunAi wrote is replaced by Taxilane's`() = runTest {
+        val orca = FakeOrcaClient()
+
+        sync(orca).sync(listOf(item(Activity.Merged, status(base = Divergence(0, 3)))), listOf(row(comment = "ShogunAi: pushed, waiting")))
+
+        assertEquals("Taxilane: merged into develop", orca.updates.single().second.comment)
+    }
+
+    @Test
     fun `a comment written in Orca is kept`() = runTest {
         val orca = FakeOrcaClient()
 

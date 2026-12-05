@@ -161,6 +161,7 @@ class SimulatorStorageUseCasesTest {
     @Test
     fun `users are labelled for people`() {
         assertEquals("main-repo · TASK-1", RuntimeUser.Worktree("Taxilane · main-repo · TASK-1").label)
+        assertEquals("main-repo · TASK-2", RuntimeUser.Worktree("ShogunAi · main-repo · TASK-2").label)
         assertEquals("main-repo", RuntimeUser.Project("main-repo").label)
         assertEquals("default runtime for new simulators", RuntimeUser.Default.label)
     }

@@ -9,7 +9,7 @@ Keeps Taxilane's layering, composition roots and source style rules from eroding
 The architecture rules SHALL run as part of `core`'s unit tests, read the Kotlin sources of `core`, `cli` and `desktopApp`, and fail with the path, line and rule of every violation. `core`'s tests SHALL be rerun when any of those sources changes, not only `core`'s own.
 
 #### Scenario: Violation in another module
-- **WHEN** a change adds an import of a `core` infrastructure class to a file under `desktopApp/src/main/kotlin/app/luxion/taxilane/ui`
+- **WHEN** a change adds an import of a `core` infrastructure class to a file under `desktopApp/src/main/kotlin/dev/taxilane/ui`
 - **THEN** `./gradlew test` fails and the failure names that file, its line and the broken rule
 
 #### Scenario: Gradle cache

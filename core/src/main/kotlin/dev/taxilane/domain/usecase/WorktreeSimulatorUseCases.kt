@@ -5,13 +5,13 @@ import dev.taxilane.domain.io.RepositoryProvisioningSource
 import dev.taxilane.domain.model.DeviceWait
 import dev.taxilane.domain.model.IOS_SIMULATOR_KEY
 import dev.taxilane.domain.model.ProjectConfig
-import dev.taxilane.domain.model.SIMULATOR_NAME_PREFIX
 import dev.taxilane.domain.model.SimulatorDevice
 import dev.taxilane.domain.model.SimulatorSettings
 import dev.taxilane.domain.model.SimulatorState
 import dev.taxilane.domain.model.Worktree
 import dev.taxilane.domain.model.WorktreeError
 import dev.taxilane.domain.model.WorktreeSimulator
+import dev.taxilane.domain.model.isOwnSimulatorName
 import dev.taxilane.domain.model.runSuspendCatching
 import kotlinx.coroutines.delay
 
@@ -106,7 +106,7 @@ class DeleteSimulatorsUseCase(
     suspend fun orphans(config: ProjectConfig): Result<List<SimulatorDevice>> = runSuspendCatching {
         if (!declaresIosSimulator(provisioningSource, simulators, config)) return@runSuspendCatching emptyList()
         val recorded = resolveEnvironment.recordedOnMachine(config.baseRepositoryPath, IOS_SIMULATOR_KEY).getOrThrow()
-        simulators.devices().filter { it.name.startsWith(SIMULATOR_NAME_PREFIX) && it.udid !in recorded }
+        simulators.devices().filter { isOwnSimulatorName(it.name) && it.udid !in recorded }
     }
 
     suspend operator fun invoke(udids: List<String>): Result<List<String>> = runSuspendCatching {

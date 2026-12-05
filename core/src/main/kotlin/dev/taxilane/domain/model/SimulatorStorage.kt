@@ -19,7 +19,7 @@ sealed interface RuntimeUser {
     val label: String
 
     data class Worktree(val simulatorName: String) : RuntimeUser {
-        override val label: String get() = simulatorName.removePrefix(SIMULATOR_NAME_PREFIX)
+        override val label: String get() = simulatorLabel(simulatorName)
     }
 
     data class Project(val name: String) : RuntimeUser {

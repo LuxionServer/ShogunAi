@@ -12,6 +12,7 @@ $Manifest = Join-Path $Out 'taxilane.json'
 $ScoopRoot = Join-Path $env:USERPROFILE 'scoop'
 $App = Join-Path $ScoopRoot 'apps\taxilane'
 $Shim = Join-Path $ScoopRoot 'shims\taxilane.cmd'
+$TransitionShim = Join-Path $ScoopRoot 'shims\shogun.cmd'
 $Shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\Taxilane.lnk'
 
 function Get-SessionPathWithoutJava {
@@ -79,9 +80,11 @@ if ($transition.ExitCode -ne 0 -or $transition.Output -ne "taxilane $Version") {
 Write-Host "ok: $($printed.Output)"
 
 scoop uninstall taxilane *>&1 | Tee-Object -FilePath (Join-Path $Out 'scoop-uninstall.log')
-foreach ($left in @($App, $Shim, $Shortcut)) {
+foreach ($left in @($App, $Shim, $TransitionShim, $Shortcut)) {
     if (Test-Path $left) { throw "scoop uninstall left $left." }
 }
 $found = Invoke-InNewSession 'where taxilane'
 if ($found.ExitCode -eq 0) { throw "scoop uninstall left a taxilane command: $($found.Output)." }
-Write-Host 'ok: the app, the taxilane command and the Start menu shortcut were removed'
+$foundTransition = Invoke-InNewSession 'where shogun'
+if ($foundTransition.ExitCode -eq 0) { throw "scoop uninstall left a shogun command: $($foundTransition.Output)." }
+Write-Host 'ok: the app, the taxilane and shogun commands and the Start menu shortcut were removed'

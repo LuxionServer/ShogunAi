@@ -22,6 +22,7 @@ object LegacyNames {
     const val SCOOP_APP = "shogunai"
     const val WINGET_ID = "CiroFeliu.ShogunAi"
     const val NOTES_MARKER = "shogunai:notes"
+    const val SIMULATOR_NAME_PREFIX = "ShogunAi · "
     const val ANDROID_DEVICE_SERIAL = "SHOGUN_ANDROID_DEVICE_SERIAL"
     const val IOS_DEVICE_UDID = "SHOGUN_IOS_DEVICE_UDID"
     const val RESERVED_VARIABLE_PREFIX = "SHOGUNAI_"

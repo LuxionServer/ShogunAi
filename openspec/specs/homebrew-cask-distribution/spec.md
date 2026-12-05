@@ -24,7 +24,7 @@ The system SHALL automatically update the Cask in the tap every time a new relea
 - **WHEN** the token used to write to `CiroFeliu/homebrew-taxilane` is invalid or has expired
 - **THEN** the job fails visibly in GitHub Actions, without affecting the already completed release publication
 
-### Requirement: Install the shogun command with the Cask
+### Requirement: Install the taxilane command with the Cask
 The Cask SHALL link the desktop app's executable as `taxilane` in Homebrew's `bin` folder, and during the transition the `shogun` transition command next to it, so installing the app also installs the command line tool, and uninstalling removes them all.
 
 #### Scenario: Command available after install

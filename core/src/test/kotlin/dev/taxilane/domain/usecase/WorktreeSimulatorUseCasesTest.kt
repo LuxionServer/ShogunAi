@@ -275,11 +275,12 @@ class WorktreeSimulatorUseCasesTest {
     fun `orphans are Taxilane simulators no worktree has recorded, and they can be deleted`() = runTest {
         acquire(task)
         simulators.addExisting("GONE", "Taxilane · main-repo · TASK-9", SimulatorState.BOOTED)
+        simulators.addExisting("OLD", "ShogunAi · main-repo · TASK-8")
         simulators.addExisting("MINE", "iPhone 16")
         val delete = DeleteSimulatorsUseCase(provisioning(), simulators, resolve())
 
         val orphans = delete.orphans(config).getOrThrow()
-        assertEquals(listOf("GONE"), orphans.map { it.udid })
+        assertEquals(listOf("GONE", "OLD"), orphans.map { it.udid })
 
         assertEquals(listOf("GONE"), delete(listOf("GONE", "MISSING")).getOrThrow())
         assertEquals(listOf("GONE"), simulators.deleted)

@@ -41,6 +41,7 @@ class CommandLineTool(
     private val separator = if (os == HostOs.WINDOWS) "\\" else "/"
     private val windowsFolder = "$home\\.taxilane\\bin"
     private val legacyWindowsFolder = "$home\\${LegacyNames.USER_FOLDER}\\bin"
+    private var legacyPathEntryRemoved = false
 
     suspend fun status(): CommandLineToolStatus {
         val canInstall = appLauncher != null
@@ -77,7 +78,9 @@ class CommandLineTool(
             val transition = transitionCommand?.let(files::readText)
             if (transition != null) files.writeText(shim, transition) else if (legacyWindowsLauncher() == shim) files.delete(shim)
             userPath.remove(legacyWindowsFolder)
+            legacyPathEntryRemoved = true
         } else {
+            install().getOrThrow()
             legacyLinks().forEach { link ->
                 files.delete(link)
                 transitionCommand?.let {
@@ -85,14 +88,13 @@ class CommandLineTool(
                     files.createLink(it, link)
                 }
             }
-            install().getOrThrow()
         }
     }
 
     private fun legacyWindowsLauncher(): String? {
         val shim = "$windowsFolder\\${LegacyNames.COMMAND}.cmd"
         return when {
-            pathFolders().any { normalize(it) == normalize(legacyWindowsFolder) } -> legacyWindowsFolder
+            !legacyPathEntryRemoved && isOnPath(legacyWindowsFolder) -> legacyWindowsFolder
             files.readText(shim)?.contains(LegacyNames.WINDOWS_SHIM_MARKER) == true -> shim
             else -> null
         }
@@ -138,7 +140,7 @@ class CommandLineTool(
     }
 
     private fun ownedLink(link: String): OwnedLauncher? {
-        val target = files.linkTarget(link)?.takeIf { it.substringAfterLast('/').startsWith(AppLauncherName, ignoreCase = true) } ?: return null
+        val target = files.linkTarget(link)?.takeIf { it.substringAfterLast('/') == AppLauncherName } ?: return null
         return OwnedLauncher(link, target)
     }
 

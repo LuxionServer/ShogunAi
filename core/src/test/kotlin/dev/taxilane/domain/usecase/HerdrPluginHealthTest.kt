@@ -151,7 +151,7 @@ class HerdrPluginHealthTest {
         assertTrue(health.hasLegacyPlugin())
         assertEquals(true, health.replaceLegacyPlugin().getOrThrow())
 
-        assertEquals(listOf(HerdrPluginStep.Uninstall("shogunai.worktrees"), install), herdr.pluginSteps)
+        assertEquals(listOf(install, HerdrPluginStep.Uninstall("shogunai.worktrees")), herdr.pluginSteps)
         assertEquals(listOf(HerdrPlugin.TAXILANE_PLUGIN_ID), herdr.installedPlugins.map { it.id })
         assertEquals(false, health.hasLegacyPlugin())
     }
@@ -184,6 +184,8 @@ class HerdrPluginHealthTest {
         val unreadable = FakeHerdrClient(pluginsFailure = WorktreeError.HerdrNotInstalled)
 
         assertSame(WorktreeError.HerdrNotInstalled, HerdrPluginHealth(failing).replaceLegacyPlugin().exceptionOrNull())
+        assertEquals(emptyList(), failing.pluginSteps)
+        assertTrue(HerdrPluginHealth(failing).hasLegacyPlugin())
         assertEquals(false, HerdrPluginHealth(unreadable).hasLegacyPlugin())
     }
 }

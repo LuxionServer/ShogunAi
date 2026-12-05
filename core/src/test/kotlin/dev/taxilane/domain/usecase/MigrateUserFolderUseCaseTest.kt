@@ -59,6 +59,42 @@ class MigrateUserFolderUseCaseTest {
     }
 
     @Test
+    fun `a folder another process moved meanwhile is nothing to move`() {
+        val lockedThenMoved = object : dev.taxilane.domain.io.UserFolderStore {
+            var moved = false
+            override fun exists(path: String) = if (moved) path == folder else path == legacy
+            override fun isLocked(lockFile: String): Boolean {
+                moved = true
+                return true
+            }
+            override fun move(from: String, to: String) = error("not moved twice")
+        }
+        val lostTheRace = object : dev.taxilane.domain.io.UserFolderStore {
+            var moved = false
+            override fun exists(path: String) = if (moved) path == folder else path == legacy
+            override fun isLocked(lockFile: String) = false
+            override fun move(from: String, to: String) {
+                moved = true
+                throw IOException("No such file or directory")
+            }
+        }
+
+        val copiedWhileRunning = object : dev.taxilane.domain.io.UserFolderStore {
+            var copied = false
+            override fun exists(path: String) = path == legacy || copied
+            override fun isLocked(lockFile: String): Boolean {
+                copied = true
+                return true
+            }
+            override fun move(from: String, to: String) = error("not moved while running")
+        }
+
+        assertIs<UserFolderMigrationError.LegacyAppRunning>(MigrateUserFolderUseCase(home, copiedWhileRunning)().exceptionOrNull())
+        assertEquals(UserFolderMigration.NothingToMove, MigrateUserFolderUseCase(home, lockedThenMoved)().getOrThrow())
+        assertEquals(UserFolderMigration.NothingToMove, MigrateUserFolderUseCase(home, lostTheRace)().getOrThrow())
+    }
+
+    @Test
     fun `a failure without a message names its kind`() {
         val store = FakeUserFolderStore(mutableSetOf(legacy), failure = IOException())
 

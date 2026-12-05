@@ -23,14 +23,19 @@ class MigrateUserFolderUseCase(home: String, private val store: UserFolderStore)
 
     operator fun invoke(): Result<UserFolderMigration> {
         if (store.exists(folder) || !store.exists(legacyFolder)) return Result.success(UserFolderMigration.NothingToMove)
-        if (store.isLocked(joinPath(legacyFolder, LOCK_FILE))) return Result.failure(UserFolderMigrationError.LegacyAppRunning(legacyFolder))
+        if (legacyAppRunning()) return movedMeanwhileOr(UserFolderMigrationError.LegacyAppRunning(legacyFolder))
         return try {
             store.move(legacyFolder, folder)
             Result.success(UserFolderMigration.Moved(legacyFolder, folder))
         } catch (error: Exception) {
-            Result.failure(UserFolderMigrationError.MoveFailed(legacyFolder, folder, error))
+            movedMeanwhileOr(UserFolderMigrationError.MoveFailed(legacyFolder, folder, error))
         }
     }
+
+    private fun movedMeanwhileOr(error: UserFolderMigrationError): Result<UserFolderMigration> =
+        if (store.exists(folder) && !store.exists(legacyFolder)) Result.success(UserFolderMigration.NothingToMove) else Result.failure(error)
+
+    fun legacyAppRunning(): Boolean = store.isLocked(joinPath(legacyFolder, LOCK_FILE))
 
     private companion object {
         const val CURRENT_FOLDER = ".taxilane"
