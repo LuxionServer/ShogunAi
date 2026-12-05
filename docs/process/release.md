@@ -146,7 +146,7 @@ One-time setup by the maintainer, before the first release that runs steps 8 and
 
 1. Create the public repository `CiroFeliu/scoop-taxilane` with a `bucket/` folder and a README with the install commands.
 2. Create a fine-grained token with `Contents: read and write` on that repository only and store it as the `SCOOP_BUCKET_TOKEN` secret.
-3. Submit the first winget version by hand with `wingetcreate new https://github.com/CiroFeliu/Taxilane/releases/download/v<version>/Taxilane-<version>.msi`, using the identifier `CiroFeliu.Taxilane`, and wait for it to be merged (the action can only update an existing package; until then the release job skips winget with a warning).
+3. Submit the first winget version by hand with `wingetcreate new https://github.com/CiroFeliu/Taxilane/releases/download/v<version>/Taxilane-<version>.msi`, using the identifier `CiroFeliu.Taxilane` and `https://taxilane.dev/` as its package URL, and wait for it to be merged (the action can only update an existing package; until then the release job skips winget with a warning).
 4. Create a classic token with `public_repo` on the `CiroFeliu` account, which owns the `winget-pkgs` fork the action pushes to, and store it as the `WINGET_TOKEN` secret.
 
 The `.msi` declares a fixed upgrade code (`upgradeUuid` in `desktopApp/build.gradle.kts`), so a newer `.msi` replaces the installed version; don't change it. jpackage strips `java.exe` from the bundled runtime, so `desktopApp/build.gradle.kts` copies it back from the build JDK after `createRuntimeImage`: the Scoop `taxilane` command runs it.
