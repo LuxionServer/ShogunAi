@@ -5,6 +5,7 @@ import dev.taxilane.domain.executor.CommandExecutionException
 import dev.taxilane.domain.model.AvdFailure
 import dev.taxilane.domain.model.AvdProblem
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -54,6 +55,7 @@ class AvdFoldersTest {
     }
 
     private fun lock(path: Path) {
+        assumeTrue(path.fileSystem.supportedFileAttributeViews().contains("posix"))
         val file = path.toFile()
         locked += file
         file.setReadable(false)
@@ -149,7 +151,7 @@ class AvdFoldersTest {
 
         home.resolve("Pixel_8_API_35.ini").writeText("path=/opt/avds/gone.avd\n")
         val missingFolder = assertFailsWith<AvdFailure> { folders().clone("Pixel_8_API_35", worktree) }
-        assertEquals(AvdProblem.FolderMissing("Pixel_8_API_35", "/opt/avds/gone.avd"), missingFolder.problem)
+        assertEquals(AvdProblem.FolderMissing("Pixel_8_API_35", Paths.get("/opt/avds/gone.avd").toString()), missingFolder.problem)
     }
 
     @Test
