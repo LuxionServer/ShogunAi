@@ -12,8 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,7 +57,6 @@ fun Field(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
     inputModifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -78,7 +78,6 @@ fun Field(
                 maxLines = maxLines,
                 textStyle = textStyle,
                 keyboardOptions = keyboardOptions,
-                keyboardActions = keyboardActions,
                 leading = leading,
                 trailing = trailing,
                 modifier = Modifier.weight(1f).then(inputModifier),
@@ -153,7 +152,6 @@ internal fun FieldInput(
     maxLines: Int = 1,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -166,17 +164,16 @@ internal fun FieldInput(
         else -> colors.outline
     }
     val contentColor = if (enabled) colors.onSurface else ShogunTheme.colors.disabledContent
+    val controlled = rememberControlledTextFieldState(value, onValueChange)
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = controlled.state,
+        inputTransformation = controlled.inputTransformation,
         enabled = enabled,
         readOnly = readOnly,
-        singleLine = singleLine,
-        maxLines = maxLines,
+        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
         textStyle = textStyle.copy(color = contentColor),
         cursorBrush = SolidColor(ShogunTheme.colors.accent),
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
         interactionSource = interactionSource,
         modifier = modifier
             .trackTextInputFocus()
@@ -184,7 +181,7 @@ internal fun FieldInput(
                 description?.let { contentDescription = it }
                 error?.let { error(it) }
             },
-        decorationBox = { innerTextField ->
+        decorator = TextFieldDecorator { innerTextField ->
             Row(
                 modifier = Modifier
                     .heightIn(min = FieldHeight)
