@@ -1,16 +1,16 @@
 # runner-choice Specification
 
 ## Purpose
-Lets the person choose Herdr or Orca as the default runner once, and makes the desktop app's default open actions, `shogun open` without a runner flag, the workflow guide and the session-start context follow it, through one port for opening agents in either runner.
+Lets the person choose Herdr or Orca as the default runner once, and makes the desktop app's default open actions, `taxilane open` without a runner flag, the workflow guide and the session-start context follow it, through one port for opening agents in either runner.
 
 ## Requirements
 
 ### Requirement: Choose the default runner in Settings
-The Tools section of Settings SHALL offer a "Default runner" choice between the installed runners, Herdr and Orca, saved in `~/.shogunai/settings.json` so the desktop app and the `shogun` command share it. When neither runner is installed, the section SHALL say so instead of offering a choice.
+The Tools section of Settings SHALL offer a "Default runner" choice between the installed runners, Herdr and Orca, saved in `~/.taxilane/settings.json` so the desktop app and the `taxilane` command share it. When neither runner is installed, the section SHALL say so instead of offering a choice.
 
 #### Scenario: Choose Orca
 - **WHEN** Herdr and Orca are installed and the user picks Orca as the runner
-- **THEN** `~/.shogunai/settings.json` records Orca, and the app and `shogun` use Orca as the runner in use from then on
+- **THEN** `~/.taxilane/settings.json` records Orca, and the app and `taxilane` use Orca as the runner in use from then on
 
 #### Scenario: Only one runner installed
 - **WHEN** only Orca is installed
@@ -50,9 +50,9 @@ The worktree's detail, its row's context menu, a group's header and the multirep
 Opening a worktree, a group's worktrees or the multirepo agent in a runner SHALL give the same result, messages, exit codes and JSON output whether it's reached from the command line, the desktop app's buttons, the Worktree menu, the shortcut, the tour or "New change".
 
 #### Scenario: Same JSON as before
-- **WHEN** the user runs `shogun open TASK-123 --orca --json`
+- **WHEN** the user runs `taxilane open TASK-123 --orca --json`
 - **THEN** the output has the same keys and values it had before the runner choice (`path`, `branch`, `orca`, `terminal`, `agent`, `session_name`)
 
 #### Scenario: Same Herdr outcome
-- **WHEN** the user runs `shogun open TASK-123 --herdr --json` on a worktree without a workspace
+- **WHEN** the user runs `taxilane open TASK-123 --herdr --json` on a worktree without a workspace
 - **THEN** the output reports `"herdr": "opened"` with its `pane_id`, as before

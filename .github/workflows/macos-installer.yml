@@ -123,7 +123,7 @@ jobs:
             echo "Expected exactly one dmg, found ${#DMGS[@]}." >&2
             exit 1
           fi
-          DMG="${DMG_DIR}/ShogunAi-${VERSION}-${ARCH}.dmg"
+          DMG="${DMG_DIR}/Taxilane-${VERSION}-${ARCH}.dmg"
           mv "${DMGS[0]}" "$DMG"
           codesign --force --timestamp \
             --keychain "$SIGNING_KEYCHAIN" \
@@ -161,8 +161,8 @@ jobs:
 
           MOUNT="$(hdiutil attach -nobrowse -readonly "$DMG" | tail -n 1 | cut -f 3)"
           trap 'hdiutil detach -quiet "$MOUNT"' EXIT
-          codesign --verify --deep --strict --verbose=2 "${MOUNT}/ShogunAi.app"
-          spctl -a -t exec -vv "${MOUNT}/ShogunAi.app"
+          codesign --verify --deep --strict --verbose=2 "${MOUNT}/Taxilane.app"
+          spctl -a -t exec -vv "${MOUNT}/Taxilane.app"
 
       - name: Remove signing material
         if: always()

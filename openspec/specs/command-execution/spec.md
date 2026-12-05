@@ -1,7 +1,7 @@
 # command-execution Specification
 
 ## Purpose
-Defines how ShogunAi runs external programs (Git, Gradle, adb, simctl, post-creation commands) so they never outlive the operation that started them and never hang waiting for input.
+Defines how Taxilane runs external programs (Git, Gradle, adb, simctl, post-creation commands) so they never outlive the operation that started them and never hang waiting for input.
 
 ## Requirements
 

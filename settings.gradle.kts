@@ -1,4 +1,4 @@
-rootProject.name = "ShogunAi"
+rootProject.name = "Taxilane"
 
 pluginManagement {
     repositories {

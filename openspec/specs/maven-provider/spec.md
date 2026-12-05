@@ -1,7 +1,7 @@
 # maven-provider Specification
 
 ## Purpose
-Defines the Maven provider: how ShogunAi bounds the memory of Maven builds started in worktrees, shows the Maven daemons running on the machine with their state and the worktree each works in, and stops the idle ones on request.
+Defines the Maven provider: how Taxilane bounds the memory of Maven builds started in worktrees, shows the Maven daemons running on the machine with their state and the worktree each works in, and stops the idle ones on request.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ When the repository declares the `maven` provider with a `mavenMaxHeap` option, 
 
 #### Scenario: Invalid size
 - **WHEN** `mavenMaxHeap` is `1 GB`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json` and the field
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json` and the field
 
 ### Requirement: Detect Maven daemons
 The system SHALL list the Maven daemons (mvnd) running on the machine, each with its process id and resident memory, whatever main class the daemon's Java process runs. Other Java processes, including plain `mvn` builds and the `mvnd` client, SHALL NOT be listed.

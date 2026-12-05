@@ -1,11 +1,14 @@
-site_name: ShogunAi
+site_name: Taxilane
+site_url: https://taxilane.dev/docs/
 site_description: Desktop app and command-line tool that prepare Git worktrees for AI agents, with per-worktree environments and providers for Gradle, Android emulators, iOS simulators and Xcode.
-repo_name: ShogunAi
-repo_url: https://github.com/LuxionServer/ShogunAi
+repo_name: Taxilane
+repo_url: https://github.com/CiroFeliu/Taxilane
 
 theme:
   name: material
   language: en
+  logo: assets/logo.svg
+  favicon: assets/favicon.png
   features:
     - navigation.tabs
     - navigation.sections

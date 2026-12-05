@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>app.luxion.shogunai.notifications</string>
+    <string>dev.taxilane.notifications</string>
     <key>CFBundleName</key>
-    <string>ShogunAi</string>
+    <string>Taxilane</string>
     <key>CFBundleDisplayName</key>
-    <string>ShogunAi</string>
+    <string>Taxilane</string>
     <key>CFBundleExecutable</key>
-    <string>shogunai-notifier</string>
+    <string>taxilane-notifier</string>
     <key>CFBundleIconFile</key>
     <string>icon</string>
     <key>CFBundlePackageType</key>

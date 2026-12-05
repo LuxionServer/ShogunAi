@@ -1,0 +1,9 @@
+#!/bin/sh
+echo "shogun is now taxilane and stops working after January 10, 2027. Run taxilane migrate." >&2
+TAXILANE_INVOKED_AS=shogun
+export TAXILANE_INVOKED_AS
+here=$(dirname "$0")
+if [ -x "$here/taxilane" ]; then
+    exec "$here/taxilane" "$@"
+fi
+exec taxilane "$@"

@@ -6,10 +6,10 @@ Makes creating or provisioning a worktree check, before it changes anything, tha
 ## Requirements
 
 ### Requirement: Check local files before acting
-Before creating a worktree from a new or existing branch, and before provisioning an existing worktree, the system SHALL check every local file it will copy or link from the base folder: exact entries of the project's local files, the files of copied local folders, and every file matched by a pattern of the project's local files, `.shogunai.json` or `.worktreeinclude`. The check SHALL run before any Git command that creates a branch or a worktree and before any file is copied, linked or deleted.
+Before creating a worktree from a new or existing branch, and before provisioning an existing worktree, the system SHALL check every local file it will copy or link from the base folder: exact entries of the project's local files, the files of copied local folders, and every file matched by a pattern of the project's local files, `.taxilane.json` or `.worktreeinclude`. The check SHALL run before any Git command that creates a branch or a worktree and before any file is copied, linked or deleted.
 
 #### Scenario: Pattern-matched file can't be copied
-- **WHEN** `.shogunai.json` copies `*.properties`, the base folder's `keys.properties` is a symbolic link to a file that doesn't exist, and a worktree is created
+- **WHEN** `.taxilane.json` copies `*.properties`, the base folder's `keys.properties` is a symbolic link to a file that doesn't exist, and a worktree is created
 - **THEN** creation fails without running `git worktree add`, no branch or folder is created, and no file is copied
 
 #### Scenario: Every file is available
@@ -44,18 +44,18 @@ A local file SHALL be unavailable when it doesn't exist in the base folder, when
 - **THEN** nothing is unavailable because of it
 
 ### Requirement: Report every unavailable local file
-When local files are unavailable, the operation SHALL fail with `WorktreeError.LocalFilesUnavailable`, listing every unavailable file at once with its path relative to the base folder, the full path where it was looked for, why it is unavailable, and whether it comes from the project's local files or from the repository's `.shogunai.json` or `.worktreeinclude`. The error SHALL say that nothing was changed.
+When local files are unavailable, the operation SHALL fail with `WorktreeError.LocalFilesUnavailable`, listing every unavailable file at once with its path relative to the base folder, the full path where it was looked for, why it is unavailable, and whether it comes from the project's local files or from the repository's `.taxilane.json` or `.worktreeinclude`. The error SHALL say that nothing was changed.
 
 #### Scenario: Several problems at once
 - **WHEN** `local.properties` is missing and `keys.properties` is a broken link
 - **THEN** a single error lists both files, each with its reason and full path
 
 ### Requirement: Say how to fix each unavailable file
-The error's text SHALL give, for each unavailable file, the fix for its reason: create a missing file at the path shown; restore a broken link's target or replace the link with the file; make an unreadable file readable for the user. It SHALL also offer removing the file from where it is declared: the project's local files, or the patterns of `.shogunai.json` or `.worktreeinclude`.
+The error's text SHALL give, for each unavailable file, the fix for its reason: create a missing file at the path shown; restore a broken link's target or replace the link with the file; make an unreadable file readable for the user. It SHALL also offer removing the file from where it is declared: the project's local files, or the patterns of `.taxilane.json` or `.worktreeinclude`.
 
 #### Scenario: Command-line output
-- **WHEN** `shogun new TASK-123` fails because `keys.properties`, matched by `.shogunai.json`, is a broken link
-- **THEN** it prints an error with one line for `keys.properties` naming the link's missing target, telling to restore it or replace the link with the file, or to stop matching it in `.shogunai.json` or `.worktreeinclude`, and saying nothing was changed
+- **WHEN** `taxilane new TASK-123` fails because `keys.properties`, matched by `.taxilane.json`, is a broken link
+- **THEN** it prints an error with one line for `keys.properties` naming the link's missing target, telling to restore it or replace the link with the file, or to stop matching it in `.taxilane.json` or `.worktreeinclude`, and saying nothing was changed
 
 #### Scenario: Desktop app
 - **WHEN** creating a worktree from the app fails because local files are unavailable

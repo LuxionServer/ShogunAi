@@ -1,12 +1,12 @@
 # update-check Specification
 
 ## Purpose
-Lets the desktop app tell the user when a newer ShogunAi release is published and how to update it for the way it was installed, without downloading or installing anything itself.
+Lets the desktop app tell the user when a newer Taxilane release is published and how to update it for the way it was installed, without downloading or installing anything itself.
 
 ## Requirements
 
 ### Requirement: Check for a newer release
-When automatic checks are on, the desktop app SHALL ask GitHub for the latest published release of ShogunAi in the background every time the app starts and, while it stays open, once every 24 hours, and SHALL compare its version with the running one. Development builds SHALL NOT check. A failed automatic check SHALL NOT show anything and SHALL NOT remove a notice already shown.
+When automatic checks are on, the desktop app SHALL ask GitHub for the latest published release of Taxilane in the background every time the app starts and, while it stays open, once every 24 hours, and SHALL compare its version with the running one. Development builds SHALL NOT check. A failed automatic check SHALL NOT show anything and SHALL NOT remove a notice already shown.
 
 #### Scenario: Newer version published
 - **WHEN** the app starts running version 1.2.0 and the latest release is 1.3.0
@@ -29,22 +29,34 @@ When a newer release is found, the main window SHALL show a short, friendly noti
 
 #### Scenario: Newer version
 - **WHEN** the app runs 1.2.0 and 1.3.0 is published
-- **THEN** the notice reads along the lines of "ShogunAi 1.3.0 is out! You're on 1.2.0." with an info action and a "What's new" action, and the user can keep working without dismissing it
+- **THEN** the notice reads along the lines of "Taxilane 1.3.0 is out! You're on 1.2.0." with an info action and a "What's new" action, and the user can keep working without dismissing it
 
 ### Requirement: Update instructions for each way of installing
-The notice SHALL detect how the app was installed and remind the user of the matching way to update: the Homebrew command, the Scoop command, the winget command, or the installer to download for the platform. Commands SHALL be shown with a copy action and installers with a download action; the app SHALL NOT run a command or install anything itself. When the way can't be detected, it SHALL offer the release page.
+The notice SHALL detect how the app was installed and remind the user of the matching way to update: the Homebrew command, the Scoop command, the winget command, or the installer to download for the platform. Commands SHALL be shown with a copy action and installers with a download action; the app SHALL NOT run a command or install anything itself. When the way can't be detected, it SHALL offer the release page of `CiroFeliu/Taxilane`.
 
 #### Scenario: Homebrew
 - **WHEN** the app was installed with the Homebrew cask
-- **THEN** the notice reminds the user to run `brew upgrade --cask shogunai`, with a copy action
+- **THEN** the notice reminds the user to run `brew upgrade --cask taxilane`, with a copy action
+
+#### Scenario: Homebrew installation from ShogunAi
+- **WHEN** Homebrew still holds the app as the `shogunai` cask
+- **THEN** the notice reminds the user to run `brew update && brew upgrade --cask shogunai`, which moves it to the `taxilane` cask
 
 #### Scenario: Scoop
-- **WHEN** the app was installed with Scoop
-- **THEN** the notice reminds the user to run `scoop update shogunai`
+- **WHEN** the app was installed with Scoop's `taxilane` manifest
+- **THEN** the notice reminds the user to run `scoop update taxilane`
+
+#### Scenario: Scoop installation from ShogunAi
+- **WHEN** the app runs from Scoop's `shogunai` app folder
+- **THEN** the notice reminds the user to run `scoop uninstall shogunai; scoop install taxilane`
 
 #### Scenario: winget
-- **WHEN** the app runs on Windows, outside Scoop, and winget lists `LuxionServer.ShogunAi` as installed
-- **THEN** the notice reminds the user to run `winget upgrade LuxionServer.ShogunAi`
+- **WHEN** the app runs on Windows, outside Scoop, and winget lists `CiroFeliu.Taxilane` as installed
+- **THEN** the notice reminds the user to run `winget upgrade CiroFeliu.Taxilane`
+
+#### Scenario: winget installation from ShogunAi
+- **WHEN** the app runs on Windows, outside Scoop, and winget lists `CiroFeliu.ShogunAi` and not `CiroFeliu.Taxilane`
+- **THEN** the notice reminds the user to run `winget install CiroFeliu.Taxilane`
 
 #### Scenario: Windows installer without winget
 - **WHEN** the app runs on Windows, outside Scoop, and winget isn't available or doesn't list it
@@ -70,7 +82,7 @@ The Help menu, or the application menu on macOS, SHALL offer "Check for Updates�
 
 #### Scenario: Up to date
 - **WHEN** the user chooses "Check for Updates…" and the running version is the latest
-- **THEN** the app says ShogunAi is up to date
+- **THEN** the app says Taxilane is up to date
 
 #### Scenario: Check fails
 - **WHEN** the user chooses "Check for Updates…" without network
@@ -130,3 +142,17 @@ For a release published without hand-written notes, the app SHALL show GitHub's 
 #### Scenario: Empty notes
 - **WHEN** a release's body is empty
 - **THEN** the dialog says there are no notes for that version and offers the release page
+
+### Requirement: Move installations made under the old names
+The update notice SHALL give an installation made under the ShogunAi names the command that moves it to Taxilane.
+
+#### Scenario: Old cask
+- **WHEN** Homebrew still holds the app as the `shogunai` cask and a newer release is found
+- **THEN** the notice shows `brew update && brew upgrade --cask shogunai` instead of the `taxilane` command
+
+### Requirement: Releases come from the renamed repository
+The update check SHALL ask GitHub for the releases of `CiroFeliu/Taxilane`. Release notes SHALL be read from the Taxilane markers of the release body and, when a release has none, from the ShogunAi markers, without showing either marker.
+
+#### Scenario: Release published as ShogunAi
+- **WHEN** the running version is several releases behind and an older release body only has ShogunAi's note markers
+- **THEN** the dialog shows that release's notes from those markers

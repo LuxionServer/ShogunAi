@@ -8,7 +8,7 @@ fi
 
 VERSION="$1"
 SHA256_MSI="$2"
-TEMPLATE="$(cd "$(dirname "$0")" && pwd)/shogunai.json"
+TEMPLATE="$(cd "$(dirname "$0")" && pwd)/taxilane.json"
 
 if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "The version must match X.Y.Z, got: '$VERSION'." >&2

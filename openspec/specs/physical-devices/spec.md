@@ -84,7 +84,7 @@ A device added to the inventory SHALL be lent to agents. A withdrawn device SHAL
 The user SHALL be able to give a recorded device an alias, unique in the inventory, and to forget a device, which removes its entry. Forgetting a held device SHALL release it first. A forgotten device seen again SHALL be added as new.
 
 #### Scenario: Alias
-- **WHEN** the user runs `shogun device rename R5CT10ABCDE a55`
+- **WHEN** the user runs `taxilane device rename R5CT10ABCDE a55`
 - **THEN** the device is listed and can be asked for as `a55`
 
 #### Scenario: Duplicate alias
@@ -93,55 +93,55 @@ The user SHALL be able to give a recorded device an alias, unique in the invento
 
 #### Scenario: Forget
 - **WHEN** the user forgets a disconnected device
-- **THEN** its entry is removed and it no longer appears in `shogun device list --all`
+- **THEN** its entry is removed and it no longer appears in `taxilane device list --all`
 
 ### Requirement: List physical devices
-`shogun device list` SHALL print the connected physical devices with their alias or name, platform, model, OS version, connection, whether they are lent and the worktree that holds them. With `--all` it SHALL also print the disconnected recorded devices with when they were last seen. It SHALL accept `--json`.
+`taxilane device list` SHALL print the connected physical devices with their alias or name, platform, model, OS version, connection, whether they are lent and the worktree that holds them. With `--all` it SHALL also print the disconnected recorded devices with when they were last seen. It SHALL accept `--json`.
 
 #### Scenario: Connected only
 - **WHEN** a Pixel 8 is connected and an A55 is recorded but unplugged
-- **THEN** `shogun device list` prints the Pixel 8 only
+- **THEN** `taxilane device list` prints the Pixel 8 only
 
 #### Scenario: All recorded
-- **WHEN** the user runs `shogun device list --all`
+- **WHEN** the user runs `taxilane device list --all`
 - **THEN** the A55 is also printed, as disconnected, with when it was last seen
 
 #### Scenario: JSON
-- **WHEN** the user runs `shogun device list --all --json`
+- **WHEN** the user runs `taxilane device list --all --json`
 - **THEN** it prints an array with each device's id, alias, platform, manufacturer, model, marketing name, OS version, connection, lent, last seen and holder
 
 ### Requirement: Acquire a physical device for a worktree
-`shogun device acquire [<path>]` SHALL give the worktree a lent, connected, acquirable physical device that matches the request and that no other worktree holds, print its platform, alias or name, model and the serial or UDID to use, and exit with code 0. `--android` and `--ios` choose the platform, `--name` matches an alias or device name, and `--model` matches part of the model or marketing name, ignoring case.
+`taxilane device acquire [<path>]` SHALL give the worktree a lent, connected, acquirable physical device that matches the request and that no other worktree holds, print its platform, alias or name, model and the serial or UDID to use, and exit with code 0. `--android` and `--ios` choose the platform, `--name` matches an alias or device name, and `--model` matches part of the model or marketing name, ignoring case.
 
 #### Scenario: Any Android
-- **WHEN** a lent Pixel 8 is connected and free and an agent in `TASK-1` runs `shogun device acquire --android`
+- **WHEN** a lent Pixel 8 is connected and free and an agent in `TASK-1` runs `taxilane device acquire --android`
 - **THEN** `TASK-1` holds the Pixel 8 and the output names it with its serial
 
 #### Scenario: By model
-- **WHEN** a lent A55 and a Pixel 8 are connected and free and the agent runs `shogun device acquire --model a55`
+- **WHEN** a lent A55 and a Pixel 8 are connected and free and the agent runs `taxilane device acquire --model a55`
 - **THEN** the A55 is acquired
 
 #### Scenario: Outside a repository
-- **WHEN** the user runs `shogun device acquire` outside a Git repository
+- **WHEN** the user runs `taxilane device acquire` outside a Git repository
 - **THEN** the command says it needs a worktree and exits with code 1
 
 #### Scenario: No platform and both available
-- **WHEN** an Android and an iOS device are free and the agent runs `shogun device acquire` with no filter
+- **WHEN** an Android and an iOS device are free and the agent runs `taxilane device acquire` with no filter
 - **THEN** the command fails with a usage error asking for `--android`, `--ios`, `--name` or `--model`, and exits with code 2
 
 ### Requirement: One physical device per platform per worktree
 A worktree SHALL hold at most one Android and one iOS physical device. Acquiring for a platform whose device the worktree already holds SHALL renew its lease and return it when it matches the request, and SHALL fail without changing anything when it doesn't, saying to release it first.
 
 #### Scenario: Acquire again
-- **WHEN** `TASK-1` holds the Pixel 8 and runs `shogun device acquire --android`
+- **WHEN** `TASK-1` holds the Pixel 8 and runs `taxilane device acquire --android`
 - **THEN** it keeps the Pixel 8, its lease is renewed and the output says it was already held
 
 #### Scenario: Another device of the same platform
-- **WHEN** `TASK-1` holds the Pixel 8 and runs `shogun device acquire --model a55`
+- **WHEN** `TASK-1` holds the Pixel 8 and runs `taxilane device acquire --model a55`
 - **THEN** the command fails saying `TASK-1` already holds the Pixel 8 and to release it first, and exits with code 1
 
 #### Scenario: Both platforms
-- **WHEN** `TASK-1` holds the Pixel 8 and runs `shogun device acquire --ios`
+- **WHEN** `TASK-1` holds the Pixel 8 and runs `taxilane device acquire --ios`
 - **THEN** it also holds a free iPhone
 
 ### Requirement: Physical device leases
@@ -159,8 +159,8 @@ Holding a physical device SHALL give the worktree a lease of the machine's lease
 When no matching device is free, acquiring SHALL take a matching connected device whose lease has expired, choosing first one whose holder has no agent session, then one whose agent is done or idle, then one whose agent is blocked, least recently acquired first within each step. The previous holder SHALL record that it lost the device, when and for which worktree, and the result SHALL say which worktree lost it.
 
 #### Scenario: Take over
-- **WHEN** the only Android device is held by `TASK-1` with an expired lease and no agent session, and `TASK-2` runs `shogun device acquire --android`
-- **THEN** `TASK-2` holds it, the output says it was taken from `TASK-1`, and `shogun device status` in `TASK-1` says it was taken for `TASK-2` and when
+- **WHEN** the only Android device is held by `TASK-1` with an expired lease and no agent session, and `TASK-2` runs `taxilane device acquire --android`
+- **THEN** `TASK-2` holds it, the output says it was taken from `TASK-1`, and `taxilane device status` in `TASK-1` says it was taken for `TASK-2` and when
 
 #### Scenario: Blocked agent last
 - **WHEN** two expired Android devices are held, one by a worktree whose agent is done and one whose agent is blocked
@@ -170,7 +170,7 @@ When no matching device is free, acquiring SHALL take a matching connected devic
 Without `--wait`, when no matching device can be acquired, acquiring SHALL fail with exit code 1, change nothing, and say why: no recorded device matches; the matching devices are disconnected, naming each one and when it was last seen, and asking the user to connect one; they are withdrawn; they aren't usable yet (unauthorized, unpaired or developer mode off); or they are held, naming each holder with its lease expiry or working agent and how many worktrees wait. It SHALL point to `--wait`.
 
 #### Scenario: Recorded but unplugged
-- **WHEN** the agent runs `shogun device acquire --name a55` and the A55 was last seen three days ago
+- **WHEN** the agent runs `taxilane device acquire --name a55` and the A55 was last seen three days ago
 - **THEN** the command fails saying the A55 isn't connected, was last seen three days ago, that the user has to connect it, and that `--wait` waits for it
 
 #### Scenario: Held
@@ -179,13 +179,13 @@ Without `--wait`, when no matching device can be acquired, acquiring SHALL fail 
 
 #### Scenario: Nothing matches
 - **WHEN** no recorded device matches `--model pixel 9`
-- **THEN** the command fails saying no recorded device matches and suggesting `shogun device list --all`
+- **THEN** the command fails saying no recorded device matches and suggesting `taxilane device list --all`
 
 ### Requirement: Wait for a physical device
 With `--wait`, acquiring SHALL wait instead of failing until a matching device is connected, usable and free or expired, then acquire it. The wait SHALL be bounded by 30 minutes by default, `--wait-timeout <minutes>` SHALL set the bound to a positive whole number of minutes and imply `--wait`, and a timeout SHALL fail with exit code 1, acquire nothing and say why nothing was available. A request that no recorded device can ever match SHALL fail at once.
 
 #### Scenario: Connected while waiting
-- **WHEN** the agent runs `shogun device acquire --name a55 --wait` while the A55 is unplugged, and the user connects it
+- **WHEN** the agent runs `taxilane device acquire --name a55 --wait` while the A55 is unplugged, and the user connects it
 - **THEN** the command acquires the A55 and exits with code 0
 
 #### Scenario: Lease expires while waiting
@@ -193,11 +193,11 @@ With `--wait`, acquiring SHALL wait instead of failing until a matching device i
 - **THEN** `TASK-2` acquires it once the lease expires
 
 #### Scenario: Invalid timeout
-- **WHEN** the user runs `shogun device acquire --android --wait-timeout 0`
+- **WHEN** the user runs `taxilane device acquire --android --wait-timeout 0`
 - **THEN** the command fails with a usage error and exits with code 2
 
 #### Scenario: Unknown device
-- **WHEN** the agent runs `shogun device acquire --name pixel9 --wait` and no recorded device is called `pixel9`
+- **WHEN** the agent runs `taxilane device acquire --name pixel9 --wait` and no recorded device is called `pixel9`
 - **THEN** the command fails at once saying no recorded device matches
 
 ### Requirement: Waiters for physical devices are served in order
@@ -216,7 +216,7 @@ The worktrees waiting for a physical device of a platform SHALL be served first 
 - **THEN** the next reading of the queue drops it
 
 #### Scenario: No jumping the queue
-- **WHEN** `TASK-2` waits for any Android device, the Pixel 8 becomes free and `TASK-4` runs `shogun device acquire --android` without `--wait` before `TASK-2` takes it
+- **WHEN** `TASK-2` waits for any Android device, the Pixel 8 becomes free and `TASK-4` runs `taxilane device acquire --android` without `--wait` before `TASK-2` takes it
 - **THEN** `TASK-4`'s acquisition fails saying one worktree is waiting, and `TASK-2` acquires the Pixel 8
 
 ### Requirement: Show progress while waiting for a physical device
@@ -227,14 +227,14 @@ While waiting, the command SHALL print on standard error, in text and JSON mode 
 - **THEN** standard error says `TASK-2` is first in line and waits for the A55 to be connected
 
 ### Requirement: Release a physical device
-`shogun device release [<path>]` SHALL release the physical devices the worktree holds, or only one platform's with `--android` or `--ios`, and say what it released. Releasing SHALL NOT run anything on the device. Releasing when the worktree holds nothing SHALL succeed and say so.
+`taxilane device release [<path>]` SHALL release the physical devices the worktree holds, or only one platform's with `--android` or `--ios`, and say what it released. Releasing SHALL NOT run anything on the device. Releasing when the worktree holds nothing SHALL succeed and say so.
 
 #### Scenario: Release
-- **WHEN** `TASK-1` holds the Pixel 8 and runs `shogun device release`
+- **WHEN** `TASK-1` holds the Pixel 8 and runs `taxilane device release`
 - **THEN** it no longer holds it, nothing is installed, removed or changed on the device, and the next waiter can acquire it
 
 #### Scenario: Nothing held
-- **WHEN** `TASK-1` holds no physical device and runs `shogun device release`
+- **WHEN** `TASK-1` holds no physical device and runs `taxilane device release`
 - **THEN** the command says it held none and exits with code 0
 
 ### Requirement: Disconnected held devices
@@ -242,25 +242,25 @@ A held device that gets disconnected SHALL stay held with its lease, and SHALL b
 
 #### Scenario: Unplugged while held
 - **WHEN** `TASK-1` holds the Pixel 8 and it is unplugged
-- **THEN** `shogun device status` in `TASK-1` reports the Pixel 8 as held and disconnected, with its lease expiry
+- **THEN** `taxilane device status` in `TASK-1` reports the Pixel 8 as held and disconnected, with its lease expiry
 
 #### Scenario: Back over Wi-Fi
 - **WHEN** the Pixel 8 held by `TASK-1` is reconnected over wireless debugging with a new transport serial
-- **THEN** `TASK-1` still holds it and `shogun device status` prints the new serial
+- **THEN** `TASK-1` still holds it and `taxilane device status` prints the new serial
 
 ### Requirement: Report a worktree's physical devices
-`shogun device status [<path>]` SHALL print, for each platform, the device the worktree holds with its connection, serial or UDID and lease expiry, or that it holds none, why it lost the last one when it was taken or withdrawn, and its place in line when it waits. It SHALL accept `--json`.
+`taxilane device status [<path>]` SHALL print, for each platform, the device the worktree holds with its connection, serial or UDID and lease expiry, or that it holds none, why it lost the last one when it was taken or withdrawn, and its place in line when it waits. It SHALL accept `--json`.
 
 #### Scenario: Holds one
 - **WHEN** `TASK-1` holds the Pixel 8 by USB with a lease until 14:32
 - **THEN** the output names the Pixel 8, its serial, USB and 14:32, and says it holds no iOS device
 
 ### Requirement: Deliver the device to the agent's environment
-While a worktree holds an Android physical device, its environment SHALL contain `SHOGUN_ANDROID_DEVICE_SERIAL` with that device's serial, and while it holds an iOS one, `SHOGUN_IOS_DEVICE_UDID` with its UDID, delivered by `shogun env`, the `SessionStart` hook and the environment file, and printed by `acquire` as lines to export. `ANDROID_SERIAL` and `IOS_SIMULATOR_UDID` SHALL NOT change. A variable of the same name declared in `env` SHALL take precedence.
+While a worktree holds an Android physical device, its environment SHALL contain `TAXILANE_ANDROID_DEVICE_SERIAL` with that device's serial, and while it holds an iOS one, `TAXILANE_IOS_DEVICE_UDID` with its UDID, delivered by `taxilane env`, the `SessionStart` hook and the environment file, and printed by `acquire` as lines to export. `ANDROID_SERIAL` and `IOS_SIMULATOR_UDID` SHALL NOT change. A variable of the same name declared in `env` SHALL take precedence.
 
 #### Scenario: Acquire prints the variable
 - **WHEN** `TASK-1` acquires the Pixel 8 with serial `R5CT10ABCDE`
-- **THEN** the output includes `export SHOGUN_ANDROID_DEVICE_SERIAL=R5CT10ABCDE` and `shogun env` includes it
+- **THEN** the output includes `export TAXILANE_ANDROID_DEVICE_SERIAL=R5CT10ABCDE` and `taxilane env` includes it
 
 #### Scenario: Emulator unchanged
 - **WHEN** `TASK-1` holds emulator `emulator-5556` and acquires the Pixel 8
@@ -268,24 +268,24 @@ While a worktree holds an Android physical device, its environment SHALL contain
 
 #### Scenario: Released
 - **WHEN** `TASK-1` releases the Pixel 8
-- **THEN** its environment no longer contains `SHOGUN_ANDROID_DEVICE_SERIAL`
+- **THEN** its environment no longer contains `TAXILANE_ANDROID_DEVICE_SERIAL`
 
 ### Requirement: Machine-readable physical device results
 With `--json`, `acquire`, `release` and `status` SHALL print one object per result with, per platform, the device's id, alias, model, connection, serial or UDID and lease expiry, and `acquire` SHALL include `waited` (whole seconds spent waiting, `0` when nothing was waited, `null` without `--wait`) and `takenFrom` (the worktree that lost the device, or `null`).
 
 #### Scenario: Acquire JSON
-- **WHEN** the user runs `shogun device acquire --android --wait --json` and acquires the Pixel 8 after 40 seconds
+- **WHEN** the user runs `taxilane device acquire --android --wait --json` and acquires the Pixel 8 after 40 seconds
 - **THEN** standard output is one line with an object whose `android.serial` is the Pixel 8's serial and `waited` is `40`
 
 ### Requirement: Manage the inventory from the command line
-`shogun device lend <device>`, `withdraw <device>`, `rename <device> <alias>` and `forget <device>` SHALL accept a device's id, alias or name, change the inventory, print the result and accept `--json`. A device that matches no entry, or several, SHALL fail with exit code 1 naming the candidates.
+`taxilane device lend <device>`, `withdraw <device>`, `rename <device> <alias>` and `forget <device>` SHALL accept a device's id, alias or name, change the inventory, print the result and accept `--json`. A device that matches no entry, or several, SHALL fail with exit code 1 naming the candidates.
 
 #### Scenario: Withdraw by alias
-- **WHEN** the user runs `shogun device withdraw a55`
+- **WHEN** the user runs `taxilane device withdraw a55`
 - **THEN** the A55 is withdrawn and the output says no agent can acquire it until it's lent again
 
 #### Scenario: Ambiguous name
-- **WHEN** two recorded iPhones are named `iPhone` and the user runs `shogun device forget iPhone`
+- **WHEN** two recorded iPhones are named `iPhone` and the user runs `taxilane device forget iPhone`
 - **THEN** the command fails listing both with their ids and exits with code 1
 
 ### Requirement: Read devices without slowing anything down

@@ -35,12 +35,12 @@ dependencies {
     testImplementation(libs.kotlinx.serializationJson)
 }
 
-val e2ePackage = "app/luxion/shogunai/e2e/**"
+val e2ePackage = "dev/taxilane/e2e/**"
 val e2eRoot = layout.buildDirectory.dir("e2e")
 val isWindows = System.getProperty("os.name").startsWith("Windows")
-val shogunLaunchers = if (isWindows) listOf("shogun.exe", "shogun.cmd", "shogun.bat") else listOf("shogun")
-val pathWithoutShogun = System.getenv("PATH").orEmpty().split(File.pathSeparator)
-    .filter { it.isNotBlank() && shogunLaunchers.none { name -> File(it, name).exists() } }
+val taxilaneLaunchers = if (isWindows) listOf("taxilane.exe", "taxilane.cmd", "taxilane.bat") else listOf("taxilane")
+val pathWithoutTaxilane = System.getenv("PATH").orEmpty().split(File.pathSeparator)
+    .filter { it.isNotBlank() && taxilaneLaunchers.none { name -> File(it, name).exists() } }
 
 val desktopE2eTest by tasks.registering(Test::class) {
     description = "Runs the desktop app's end-to-end tests in an isolated home."
@@ -64,14 +64,17 @@ val desktopE2eTest by tasks.registering(Test::class) {
     }
     systemProperty("user.home", home.absolutePath)
     systemProperty("java.io.tmpdir", temporary.absolutePath)
-    systemProperty("shogunai.e2e.home", home.absolutePath)
-    systemProperty("shogunai.e2e.bin", bin.absolutePath)
-    val isolatedVariables = listOf("CLAUDE_CONFIG_DIR", "HOME", "USERPROFILE", "SHELL", "PATH", "GIT_CONFIG_NOSYSTEM")
-    environment = environment.filterKeys { key -> isolatedVariables.none { it.equals(key, ignoreCase = true) } } + mapOf(
+    systemProperty("taxilane.e2e.home", home.absolutePath)
+    systemProperty("taxilane.e2e.bin", bin.absolutePath)
+    val isolatedVariables = listOf("CLAUDE_CONFIG_DIR", "HOME", "USERPROFILE", "SHELL", "PATH", "GIT_CONFIG_NOSYSTEM", "GRADLE_USER_HOME")
+    val isolatedPrefixes = listOf("HERDR_", "ORCA_")
+    environment = environment.filterKeys { key ->
+        isolatedVariables.none { it.equals(key, ignoreCase = true) } && isolatedPrefixes.none { key.uppercase().startsWith(it) }
+    } + mapOf(
         "HOME" to home.absolutePath,
         "USERPROFILE" to home.absolutePath,
         "SHELL" to "",
-        "PATH" to (listOf(bin.absolutePath) + pathWithoutShogun).joinToString(File.pathSeparator),
+        "PATH" to (listOf(bin.absolutePath) + pathWithoutTaxilane).joinToString(File.pathSeparator),
         "GIT_CONFIG_NOSYSTEM" to "1",
     )
 }
@@ -88,13 +91,13 @@ fun macBundleVersion(version: String): String {
 
 val isMacOs = System.getProperty("os.name").startsWith("Mac")
 val notifierSources = layout.projectDirectory.dir("macos/notifier")
-val notifierResourcesRoot = layout.buildDirectory.dir("notifier")
+val appResourcesRoot = layout.buildDirectory.dir("app-resources")
 
 val buildNotifier by tasks.registering {
-    description = "Builds and signs the macOS helper app that posts ShogunAi's notifications."
+    description = "Builds and signs the macOS helper app that posts Taxilane's notifications."
     val sources = notifierSources
     val icon = layout.projectDirectory.file("icons/icon.icns")
-    val resourcesRoot = notifierResourcesRoot
+    val resourcesRoot = appResourcesRoot
     val version = (findProperty("appVersion") as String?) ?: "0.0.0"
     val identity = findProperty("macSigningIdentity") as String?
     val keychain = findProperty("macSigningKeychain") as String?
@@ -104,23 +107,23 @@ val buildNotifier by tasks.registering {
     inputs.file(icon)
     inputs.property("version", version)
     inputs.property("identity", identity.orEmpty())
-    outputs.dir(resourcesRoot)
+    outputs.dir(resourcesRoot.map { it.dir("macos") })
     onlyIf { onMac }
     doLast {
         fun run(vararg command: String) {
             val exitCode = ProcessBuilder(*command).inheritIO().start().waitFor()
             check(exitCode == 0) { "${command.joinToString(" ")} exited with $exitCode" }
         }
-        val root = resourcesRoot.get().asFile
+        val root = resourcesRoot.get().asFile.resolve("macos")
         root.deleteRecursively()
-        val bundle = root.resolve("macos/ShogunAi Notifications.app/Contents")
+        val bundle = root.resolve("Taxilane Notifications.app/Contents")
         bundle.resolve("MacOS").mkdirs()
         bundle.resolve("Resources").mkdirs()
         bundle.resolve("Info.plist").writeText(sources.file("Info.plist").asFile.readText().replace("@VERSION@", version))
         icon.asFile.copyTo(bundle.resolve("Resources/icon.icns"))
         run(
             "swiftc", "-O", "-target", "$architecture-apple-macos12.0",
-            "-o", bundle.resolve("MacOS/shogunai-notifier").path,
+            "-o", bundle.resolve("MacOS/taxilane-notifier").path,
             sources.file("main.swift").asFile.path,
         )
         val signing = if (identity != null) {
@@ -133,16 +136,50 @@ val buildNotifier by tasks.registering {
     }
 }
 
-tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(buildNotifier) }
+val exportBrandAssets by tasks.registering(JavaExec::class) {
+    description = "Regenerates Taxilane's app icons and docs logo from the mark drawn in code."
+    group = "build"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "dev.taxilane.ui.brand.BrandAssetExportKt"
+    val iconset = layout.buildDirectory.dir("brand/icon.iconset").get().asFile
+    val icns = layout.projectDirectory.file("icons/icon.icns").asFile
+    val onMac = isMacOs
+    args(rootProject.layout.projectDirectory.asFile.absolutePath, iconset.absolutePath)
+    systemProperty("java.awt.headless", "true")
+    doLast {
+        if (onMac) {
+            val command = listOf("iconutil", "-c", "icns", "-o", icns.path, iconset.path)
+            val exitCode = ProcessBuilder(command).inheritIO().start().waitFor()
+            check(exitCode == 0) { "${command.joinToString(" ")} exited with $exitCode" }
+        } else {
+            logger.warn("icons/icon.icns was not regenerated: iconutil needs macOS, so run this task on a Mac before committing a change to the mark.")
+        }
+    }
+}
+
+val copyTransitionLaunchers by tasks.registering(Sync::class) {
+    description = "Copies the transition shogun command into the app's resources."
+    from(rootProject.layout.projectDirectory.dir("cli/src/launchers"))
+    into(appResourcesRoot.map { it.dir("common") })
+    filePermissions { unix("rwxr-xr-x") }
+}
+
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(buildNotifier, copyTransitionLaunchers) }
+
+tasks.matching { it.name == "createDistributable" || it.name == "createReleaseDistributable" }.configureEach {
+    doLast {
+        outputs.files.asFileTree.matching { include("**/resources/shogun") }.forEach { it.setExecutable(true, false) }
+    }
+}
 
 tasks.withType<JavaExec>().matching { it.name.startsWith("hotRun") }.configureEach {
     dependsOn(buildNotifier)
-    systemProperty("compose.application.resources.dir", notifierResourcesRoot.get().dir("macos").asFile.absolutePath)
+    systemProperty("compose.application.resources.dir", appResourcesRoot.get().dir("macos").asFile.absolutePath)
 }
 
 compose.desktop {
     application {
-        mainClass = "app.luxion.shogunai.MainKt"
+        mainClass = "dev.taxilane.MainKt"
 
         buildTypes.release.proguard {
             configurationFiles.from(project.file("proguard-rules.pro"))
@@ -150,24 +187,24 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "ShogunAi"
-            vendor = "LuxionServer"
+            packageName = "Taxilane"
+            vendor = "CiroFeliu"
             val appVersion = (findProperty("appVersion") as String?) ?: "0.0.0"
             packageVersion = appVersion
 
             modules("java.net.http", "java.management", "jdk.management", "jdk.net", "jdk.security.auth")
-            appResourcesRootDir.set(notifierResourcesRoot)
+            appResourcesRootDir.set(appResourcesRoot)
 
             macOS {
                 packageVersion = macBundleVersion(appVersion)
                 iconFile.set(project.file("icons/icon.icns"))
-                bundleID = "app.luxion.shogunai"
+                bundleID = "dev.taxilane"
                 entitlementsFile.set(project.file("macos/entitlements.plist"))
                 runtimeEntitlementsFile.set(project.file("macos/entitlements.plist"))
                 infoPlist {
                     extraKeysRawXml = """
                         <key>NSAppleEventsUsageDescription</key>
-                        <string>ShogunAi opens worktrees in your terminal and brings app windows forward.</string>
+                        <string>Taxilane opens worktrees in your terminal and brings app windows forward.</string>
                     """.trimIndent()
                 }
                 val signingIdentity = findProperty("macSigningIdentity") as String?
@@ -210,8 +247,8 @@ tasks.withType<AbstractJPackageTask>().configureEach {
             }
             val menuCommand = "xdg-desktop-menu "
             val warnings = mapOf(
-                "postinst" to "ShogunAi: not added to the applications menu, which needs a writable /etc/xdg/menus.",
-                "prerm" to "ShogunAi: no applications menu entry to remove.",
+                "postinst" to "Taxilane: not added to the applications menu, which needs a writable /etc/xdg/menus.",
+                "prerm" to "Taxilane: no applications menu entry to remove.",
             )
             packageFolder.get().asFile.listFiles { file -> file.extension == "deb" }.orEmpty().forEach { deb ->
                 val unpacked = unpackedRoot.resolve(deb.nameWithoutExtension)

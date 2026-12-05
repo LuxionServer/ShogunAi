@@ -6,14 +6,14 @@ Defines the iOS simulator provider: an opt-in provider, for macOS, that gives ea
 ## Requirements
 
 ### Requirement: Opt-in iOS simulator provider
-Everything the iOS simulator provider does SHALL apply only to repositories whose `.shogunai.json` declares `"providers": { "ios-simulator": { … } }`, and only on macOS. Otherwise the system SHALL NOT run `xcrun`, create simulators, add `IOS_SIMULATOR_UDID`, nor show simulator settings, states or actions.
+Everything the iOS simulator provider does SHALL apply only to repositories whose `.taxilane.json` declares `"providers": { "ios-simulator": { … } }`, and only on macOS. Otherwise the system SHALL NOT run `xcrun`, create simulators, add `IOS_SIMULATOR_UDID`, nor show simulator settings, states or actions.
 
 #### Scenario: Repository without the provider
 - **WHEN** a repository doesn't declare the provider and its worktrees, configuration or environment are used
 - **THEN** no simulator information or action appears, no Apple tool runs, and the environment has no `IOS_SIMULATOR_UDID`
 
 #### Scenario: Not macOS
-- **WHEN** the repository declares the provider and ShogunAi runs on Linux or Windows
+- **WHEN** the repository declares the provider and Taxilane runs on Linux or Windows
 - **THEN** the environment has no `IOS_SIMULATOR_UDID`, nothing iOS-related is shown, and the simulator commands fail with an error saying they need macOS
 
 ### Requirement: Choose the device type and runtime
@@ -32,7 +32,7 @@ The system SHALL choose a worktree simulator's device type and runtime in this o
 - **THEN** creating the simulator fails with an error suggesting to install one from Xcode's Components settings
 
 ### Requirement: One simulator per worktree
-For a repository that declares the provider, the system SHALL create a new simulator for a worktree, never cloning an existing one, when the worktree acquires it from the simulator pool the first time its simulator is started, not when its environment is resolved. It SHALL be named `ShogunAi · <repository folder> · <worktree folder>`, its UDID kept with the worktree's reservations, and `IOS_SIMULATOR_UDID=<UDID>` added to the worktree's environment only while the worktree holds it.
+For a repository that declares the provider, the system SHALL create a new simulator for a worktree, never cloning an existing one, when the worktree acquires it from the simulator pool the first time its simulator is started, not when its environment is resolved. It SHALL be named `Taxilane · <repository folder> · <worktree folder>`, its UDID kept with the worktree's reservations, and `IOS_SIMULATOR_UDID=<UDID>` added to the worktree's environment only while the worktree holds it.
 
 #### Scenario: Not created with the worktree
 - **WHEN** a worktree of a repository with the provider is created
@@ -40,7 +40,7 @@ For a repository that declares the provider, the system SHALL create a new simul
 
 #### Scenario: Created with the environment
 - **WHEN** the user starts the simulator of a worktree `TASK-123` of `main-repo` that holds none and the pool has room, and its environment is then resolved
-- **THEN** a new simulator named `ShogunAi · main-repo · TASK-123` exists and the worktree's environment contains its UDID
+- **THEN** a new simulator named `Taxilane · main-repo · TASK-123` exists and the worktree's environment contains its UDID
 
 #### Scenario: Two worktrees
 - **WHEN** two worktrees start their simulators
@@ -53,7 +53,7 @@ For a repository that declares the provider, the system SHALL create a new simul
 ### Requirement: Recreate a lost simulator and honour a declared UDID
 A recorded simulator that no longer exists SHALL be created again the next time the worktree starts its simulator, and SHALL NOT be recreated when the environment is only resolved. A variable named `IOS_SIMULATOR_UDID` declared in `env` SHALL take precedence over the provider's.
 
-#### Scenario: Deleted outside ShogunAi
+#### Scenario: Deleted outside Taxilane
 - **WHEN** a worktree's simulator was deleted in Xcode and the user starts it again
 - **THEN** a new simulator is created and its UDID replaces the old one
 
@@ -101,7 +101,7 @@ Starting SHALL first acquire the worktree's simulator from the simulator pool wh
 - **THEN** its state is reported as not acquired
 
 ### Requirement: Delete simulators with their worktrees
-The system SHALL delete a worktree's simulator when the cleanup removes the worktree and the user chose to. It SHALL treat as orphaned any simulator whose name starts with `ShogunAi · ` and whose UDID no worktree on the machine has recorded, and offer to delete orphans in the cleanup.
+The system SHALL delete a worktree's simulator when the cleanup removes the worktree and the user chose to. It SHALL treat as orphaned any simulator whose name starts with `Taxilane · ` and whose UDID no worktree on the machine has recorded, and offer to delete orphans in the cleanup.
 
 #### Scenario: Removed worktree
 - **WHEN** the cleanup removes a worktree with a simulator and the option is on
@@ -111,8 +111,8 @@ The system SHALL delete a worktree's simulator when the cleanup removes the work
 - **WHEN** a worktree with a simulator was removed with `git worktree remove`
 - **THEN** its simulator is reported as orphaned and the cleanup can delete it
 
-#### Scenario: Simulators not created by ShogunAi
-- **WHEN** the machine has simulators whose names don't start with `ShogunAi · `
+#### Scenario: Simulators not created by Taxilane
+- **WHEN** the machine has simulators whose names don't start with `Taxilane · `
 - **THEN** they're never reported as orphaned nor deleted
 
 ### Requirement: Wire KMP simulator tests

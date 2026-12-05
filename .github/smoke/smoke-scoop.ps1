@@ -8,11 +8,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $Render = Join-Path $PSScriptRoot '..\scoop\render-manifest.sh'
 $Out = Join-Path $Work 'out'
-$Manifest = Join-Path $Out 'shogunai.json'
+$Manifest = Join-Path $Out 'taxilane.json'
 $ScoopRoot = Join-Path $env:USERPROFILE 'scoop'
-$App = Join-Path $ScoopRoot 'apps\shogunai'
-$Shim = Join-Path $ScoopRoot 'shims\shogun.cmd'
-$Shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\ShogunAi.lnk'
+$App = Join-Path $ScoopRoot 'apps\taxilane'
+$Shim = Join-Path $ScoopRoot 'shims\taxilane.cmd'
+$TransitionShim = Join-Path $ScoopRoot 'shims\shogun.cmd'
+$Shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\Taxilane.lnk'
 
 function Get-SessionPathWithoutJava {
     $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
@@ -58,27 +59,32 @@ if ($parsed.architecture.'64bit'.hash -ne $checksum) { throw "The manifest expec
 Write-Host "ok: the manifest's sha256 matches $(Split-Path $Msi -Leaf)"
 
 $core = Join-Path $ScoopRoot 'apps\scoop\current\lib\core.ps1'
-$cached = & pwsh -NoProfile -Command ". '$core'; cache_path 'shogunai' '$Version' '$url'"
+$cached = & pwsh -NoProfile -Command ". '$core'; cache_path 'taxilane' '$Version' '$url'"
 if ($LASTEXITCODE -ne 0 -or -not $cached) { throw "Scoop's cache_path didn't say where it caches $url." }
 New-Item -ItemType Directory -Force -Path (Split-Path $cached) | Out-Null
 Copy-Item $Msi $cached
 Write-Host "Installing the manifest with $(Split-Path $Msi -Leaf) in Scoop's download cache, at $cached."
 
 scoop install $Manifest *>&1 | Tee-Object -FilePath (Join-Path $Out 'scoop-install.log')
-if (-not (Test-Path (Join-Path $App 'current\ShogunAi.exe'))) { throw 'scoop install left no ShogunAi.exe.' }
+if (-not (Test-Path (Join-Path $App 'current\Taxilane.exe'))) { throw 'scoop install left no Taxilane.exe.' }
 if (-not (Test-Path $Shim)) { throw "scoop install left no $Shim." }
 if (-not (Test-Path $Shortcut)) { throw "scoop install left no Start menu shortcut at $Shortcut." }
-Write-Host 'ok: the app, the shogun command and the Start menu shortcut were installed'
+Write-Host 'ok: the app, the taxilane command and the Start menu shortcut were installed'
 
-Write-Host 'Running shogun --version from a new session, with the PATH read again from the registry and no Java on it.'
-$printed = Invoke-InNewSession 'shogun --version'
-if ($printed.ExitCode -ne 0 -or $printed.Output -ne "shogun $Version") { throw "shogun --version exited with $($printed.ExitCode) and printed '$($printed.Output)', expected 'shogun $Version'." }
+Write-Host 'Running taxilane --version from a new session, with the PATH read again from the registry and no Java on it.'
+$printed = Invoke-InNewSession 'taxilane --version'
+if ($printed.ExitCode -ne 0 -or $printed.Output -ne "taxilane $Version") { throw "taxilane --version exited with $($printed.ExitCode) and printed '$($printed.Output)', expected 'taxilane $Version'." }
+Write-Host 'Running the transition shogun --version from a new session.'
+$transition = Invoke-InNewSession 'shogun --version'
+if ($transition.ExitCode -ne 0 -or $transition.Output -ne "taxilane $Version") { throw "shogun --version exited with $($transition.ExitCode) and printed '$($transition.Output)', expected 'taxilane $Version'." }
 Write-Host "ok: $($printed.Output)"
 
-scoop uninstall shogunai *>&1 | Tee-Object -FilePath (Join-Path $Out 'scoop-uninstall.log')
-foreach ($left in @($App, $Shim, $Shortcut)) {
+scoop uninstall taxilane *>&1 | Tee-Object -FilePath (Join-Path $Out 'scoop-uninstall.log')
+foreach ($left in @($App, $Shim, $TransitionShim, $Shortcut)) {
     if (Test-Path $left) { throw "scoop uninstall left $left." }
 }
-$found = Invoke-InNewSession 'where shogun'
-if ($found.ExitCode -eq 0) { throw "scoop uninstall left a shogun command: $($found.Output)." }
-Write-Host 'ok: the app, the shogun command and the Start menu shortcut were removed'
+$found = Invoke-InNewSession 'where taxilane'
+if ($found.ExitCode -eq 0) { throw "scoop uninstall left a taxilane command: $($found.Output)." }
+$foundTransition = Invoke-InNewSession 'where shogun'
+if ($foundTransition.ExitCode -eq 0) { throw "scoop uninstall left a shogun command: $($foundTransition.Output)." }
+Write-Host 'ok: the app, the taxilane and shogun commands and the Start menu shortcut were removed'

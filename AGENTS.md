@@ -19,7 +19,7 @@ Don't load all of `docs/` into context by default: search for the specific page 
 
 ## Architecture rules
 
-- The tests in `core/src/test/kotlin/app/luxion/shogunai/architecture/` enforce the layering, composition roots, no comments, argv commands and the file length cap described in `docs/architecture/overview.md`.
+- The tests in `core/src/test/kotlin/dev/taxilane/architecture/` enforce the layering, composition roots, no comments, argv commands and the file length cap described in `docs/architecture/overview.md`.
 - When one fails, fix the code: move the declaration to the right package, take the system behind a port, or split the file.
 - Never add an entry to an exception list in `ArchitectureExceptions.kt` without its reason in your change's `design.md`. When your change fixes a listed case, remove its entry.
 - A code file's length cap is never raised, and no file is added to the caps. When your change doesn't fit, move code out of the file in the same change: new commands, parsers, readers and texts go in files of their own, with only a dispatch line in the shared file. "Splitting is out of scope" is not a reason.
@@ -29,7 +29,7 @@ Don't load all of `docs/` into context by default: search for the specific page 
 ## Testing integrations with real tools
 
 - Agent sessions usually run inside a Herdr pane and inherit `HERDR_SOCKET_PATH`, so any `herdr` command they run reaches the user's running server, whatever `HOME` says.
-- Never run Herdr or Orca commands that write (install, link, unlink, enable, open, close) to explore their behaviour. Read their output with read-only commands (`list`, `--json`, `--help`) and test ShogunAi's integration with fakes (`FakeHerdrClient`) and fixtures copied from that output.
+- Never run Herdr or Orca commands that write (install, link, unlink, enable, open, close) to explore their behaviour. Read their output with read-only commands (`list`, `--json`, `--help`) and test Taxilane's integration with fakes (`FakeHerdrClient`) and fixtures copied from that output.
 - When a fixture needs a state only a write can produce (e.g. a broken plugin), ask the user to reproduce it, or for permission with the exact command and the one that undoes it.
 
 ## Coverage
@@ -70,7 +70,7 @@ Rules:
 ```bash
 ./gradlew :desktopApp:run            # run the app
 ./gradlew :desktopApp:hotRun --auto  # run with hot reload
-./gradlew :cli:run --args="status"   # run the shogun CLI
+./gradlew :cli:run --args="status"   # run the taxilane CLI
 ./gradlew test                       # run tests for all modules
 ./gradlew koverVerify                # check every module's coverage rules
 ./gradlew koverHtmlReport            # coverage report per module in <module>/build/reports/kover/html
@@ -95,10 +95,10 @@ Branching model: `docs/process/branching.md`. `main` only receives releases and 
 
 ## Public repository
 
-This repository (`LuxionServer/ShogunAi`) is **public**: every commit, commit message, PR and issue comment is published permanently, and rewriting history doesn't unpublish it.
+This repository (`CiroFeliu/Taxilane`) is **public**: every commit, commit message, PR and issue comment is published permanently, and rewriting history doesn't unpublish it.
 
 - Never commit secrets: the `HOMEBREW_TAP_TOKEN`, `SCOOP_BUCKET_TOKEN` and `WINGET_TOKEN` used by the release workflow (they live only in the repository's Actions secrets), any other token or key, signing material, `.env` files or `local.properties`.
-- Never commit a user's local app data: `~/.shogunai/projects.json` and `~/.shogunai/settings.json` contain real filesystem paths and project names. Tests and examples use generic placeholders (`~/projects/main-repo`, `TASK-123`).
+- Never commit a user's local app data: `~/.taxilane/projects.json` and `~/.taxilane/settings.json` contain real filesystem paths and project names. Tests and examples use generic placeholders (`~/projects/main-repo`, `TASK-123`).
 - Never commit machine-specific state: absolute paths with a home directory, IDE or tool-local settings (e.g. `.claude/settings.local.json`), logs or build outputs.
 - Before committing, review `git diff --staged`, stage explicit paths (no `git add -A` / `git add .`) and add new local or generated files to `.gitignore`.
 - If something sensitive was already committed or pushed, stop and report it instead of amending or force-pushing: a leaked secret must be rotated first.

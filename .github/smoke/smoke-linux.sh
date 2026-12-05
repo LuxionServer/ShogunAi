@@ -9,22 +9,22 @@ fi
 SOURCE_SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 DEB="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 WORK="$2"
-SMOKE_USER="shogun-smoke"
+SMOKE_USER="taxilane-smoke"
 SMOKE_HOME="/home/$SMOKE_USER"
 SESSION_PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games"
-SCRIPTS="/opt/shogun-smoke-scripts"
-APP="/opt/shogunai/bin/ShogunAi"
-PACKAGE="shogunai"
+SCRIPTS="/opt/taxilane-smoke-scripts"
+APP="/opt/taxilane/bin/Taxilane"
+PACKAGE="taxilane"
 MENUS="/etc/xdg/menus"
-MENU_ENTRY_NAME="shogunai-ShogunAi.desktop"
+MENU_ENTRY_NAME="taxilane-Taxilane.desktop"
 MENU_ENTRY_FOLDERS=(/usr/local/share/applications /usr/share/applications)
 
 mkdir -p "$WORK/out"
 source "$SOURCE_SCRIPTS/report.sh"
 
 collect_logs() {
-  if sudo test -d "$SMOKE_HOME/.shogunai/logs"; then
-    sudo cp -R "$SMOKE_HOME/.shogunai/logs" "$WORK/out/app-logs"
+  if sudo test -d "$SMOKE_HOME/.taxilane/logs"; then
+    sudo cp -R "$SMOKE_HOME/.taxilane/logs" "$WORK/out/app-logs"
     sudo chown -R "$(id -u):$(id -g)" "$WORK/out/app-logs"
   fi
 }
@@ -119,8 +119,8 @@ run_app() {
   local repository="$1" report="$2"
   as_user "$SCRIPTS/prepare-repository.sh" "$repository"
   echo "Starting the app as $SMOKE_USER with the session's PATH."
-  as_user SHOGUNAI_SMOKE_TEST_REPORT="$report" SHOGUNAI_SMOKE_TEST_REPOSITORY="$repository" \
-    SHOGUNAI_SMOKE_TEST_LOCAL_FILES=.env.local "$APP" || true
+  as_user TAXILANE_SMOKE_TEST_REPORT="$report" TAXILANE_SMOKE_TEST_REPOSITORY="$repository" \
+    TAXILANE_SMOKE_TEST_LOCAL_FILES=.env.local "$APP" || true
   if ! sudo test -f "$report"; then
     echo "::error::The app exited without writing $report." >&2
     exit 1
@@ -158,8 +158,8 @@ expect_report "$SECOND" '.tour.reached' OPEN_AGENT
 expect_report "$SECOND" '.worktree.copiedFiles | join(",")' '.env.local,config/local.json'
 finish_report "$SECOND"
 
-echo "Running shogun new from a new login shell of $SMOKE_USER."
-CREATED="$(as_user bash -l -c "cd '$SMOKE_HOME/main-repo' && command -v shogun >&2 && shogun new smoke-cli --json")"
+echo "Running taxilane new from a new login shell of $SMOKE_USER."
+CREATED="$(as_user bash -l -c "cd '$SMOKE_HOME/main-repo' && command -v taxilane >&2 && taxilane new smoke-cli --json")"
 echo "$CREATED"
 as_user "$SCRIPTS/check-worktree.sh" "$SMOKE_HOME/main-repo" "$(echo "$CREATED" | jq -r '.path')"
 
