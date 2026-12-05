@@ -27,7 +27,7 @@ class GitHubReleaseSource(
     private val appVersion: String,
     private val endpoint: String = "https://api.github.com/repos/CiroFeliu/Taxilane/releases?per_page=30",
     private val timeout: Duration = Duration.ofSeconds(10),
-    private val client: HttpClient = HttpClient.newBuilder().connectTimeout(timeout).build(),
+    private val client: HttpClient = HttpClient.newBuilder().connectTimeout(timeout).followRedirects(HttpClient.Redirect.NORMAL).build(),
 ) : ReleaseSource {
 
     override suspend fun published(): Result<List<PublishedRelease>> = withContext(Dispatchers.IO) {
