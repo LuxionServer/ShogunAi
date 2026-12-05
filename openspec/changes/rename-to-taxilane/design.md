@@ -61,7 +61,7 @@ Worktree state files inside the Git folder (`shogunai-env.json`, `shogunai-provi
 
 ### 5. Agent integrations are replaced at startup
 
-- Claude Code hooks: the hook matcher accepts both prefixes (`taxilane hook `, `shogun hook `). Legacy hooks count as outdated, so `hooks status` reports them and `hooks install` replaces them in place, keeping their position. At desktop startup, a `MigrateLegacyHooksUseCase` rewrites the user settings only when they contain legacy hooks, and records in `settings.json` that it showed the one-time notice. Repository `.claude/settings.json` files aren't touched automatically, because they are versioned: `hooks status --project` flags them, and they keep working through the transition command.
+- Claude Code hooks: the hook matcher accepts both prefixes (`taxilane hook `, `shogun hook `). Legacy hooks count as outdated, so `hooks status` reports them and `hooks install` replaces them in place, keeping their position. At desktop startup, a `MigrateLegacyHooksUseCase` rewrites the user settings only when they contain legacy hooks. Repository `.claude/settings.json` files aren't touched at startup, because they are versioned. They count as leftovers (decision 6), `hooks status --project` flags them, `taxilane migrate` replaces them in the current repository, and they keep working through the transition command meanwhile.
 - Herdr plugin: at desktop startup, if Herdr lists `shogunai.worktrees`, run the existing reinstall steps with the old id to unlink or uninstall and the new source `CiroFeliu/Taxilane/integrations/herdr` to install. The owner agreed to automatic replacement. These steps only run against a real Herdr in the shipped app; tests use `FakeHerdrClient`, as the project's AGENTS.md requires.
 - Gradle init scripts: the check-or-install paths look for the legacy file name too, install the new one and delete the old one.
 - Launcher: `command-line-tool-setup` already knows what it installed. When it finds its own `shogun` launcher (a link to the old app, or the `.cmd` it wrote on Windows), it installs `taxilane` and turns `shogun` into the transition command. A `PATH` entry pointing to the old install folder is replaced.
@@ -74,9 +74,21 @@ Worktree state files inside the Git folder (`shogunai-env.json`, `shogunai-provi
 - Scoop: a second `pre_install` script and `bin` entry.
 - CLI zip: in `bin/` next to `taxilane`.
 
-It prints `shogun is now taxilane; the shogun command will be removed in a later release.` on stderr, unless its first argument is `hook` or the arguments contain `--json`, and then `exec`s `taxilane` with the same arguments. A JVM can't tell which name started it, so the name check can't live in Kotlin; a script is the simplest launcher that works everywhere. Its text is tested by a CLI end-to-end test against the installed distribution.
+Every time it runs it prints `shogun is now taxilane and stops working after January 10, 2027. Run taxilane migrate.` on stderr, for hooks and `--json` too. Then it sets `TAXILANE_INVOKED_AS=shogun` and `exec`s `taxilane` with the same arguments, so standard output, standard input and the exit code are untouched. The owner wants agents to see the notice and pass it on, so it isn't silenced for hooks or JSON. Stderr never corrupts JSON on stdout, and Claude Code ignores a hook's stderr when it exits with 0, so hooks keep working. Because hook stderr doesn't reach the model, `taxilane hook session-start` reads `TAXILANE_INVOKED_AS` and adds a line to the context it prints (stdout, which Claude Code gives the agent) asking it to tell the user to migrate. A JVM can't tell which name started it, which is why a script sets the variable; a script is also the simplest launcher that works everywhere. Its behavior is tested by CLI end-to-end tests against the installed distribution.
 
-The transition ends in a follow-up change, added to the roadmap. That change removes the `shogun` command, the legacy device variables, the old Scoop manifest and `LegacyNames`, and decides then whether `.shogunai.json` is still read.
+### 6b. Leftovers are warned about until they're gone
+
+Notices are never shown "once": the goal is that every installation ends up clean. A `DetectLegacyLeftoversUseCase` returns the leftovers listed in the `legacy-name-migration` spec. It comes in two depths:
+- Quick (CLI, hooks): only `exists` checks and reading files already read anyway (user folder, current repository's `.shogunai.json`/`.shogunai-multirepo.json` and `.claude/settings.json`, the user settings, the init scripts, the launcher). Hooks run on every prompt, so the quick depth never runs another program.
+- Full (desktop app, `taxilane migrate`): adds the Herdr plugin (`herdr plugin list --json`), `ShogunAi.app` on macOS and the install channel (Homebrew cask, Scoop folder, winget id).
+
+Every CLI command prints the quick list's notice on stderr when it isn't empty, through one place in the CLI's dispatcher, including `--json` and hooks. `session-start` adds the line for the agent. The desktop app shows a non-dismissable notice in the main window with a "Migrate" action while the full list isn't empty, on every start. The notice goes away when the leftovers are gone. Nothing records that a notice was shown.
+
+`taxilane migrate [--check] [--yes] [--json]` and the desktop "Migrate" action share one `MigrateLegacyLeftoversUseCase`. It runs each step independently, so one failure doesn't stop the rest, and reports cleaned, failed and remaining leftovers. When both user folders exist, the old one is deleted after confirmation: Taxilane has been running on the new one, so the old one only holds stale state. Package-manager leftovers are reported with their command and never run, keeping the app's rule of not running package managers itself. Repository files are renamed only in the current repository, because that's the one the user is committing in. Other registered projects that still have them are listed.
+
+### 6c. The transition ends on a date
+
+The transition is measured in time, not releases, because the release cadence is irregular. It ends on **January 10, 2027**, and every notice states the date. The code doesn't change behavior by itself on that date. The follow-up change, added to the roadmap as a new section, is released after that date. It removes the `shogun` command, the legacy device variables and reserved prefix, the old Scoop manifest, the cask rename's companion steps, every legacy reader and `LegacyNames`. A leftover `.shogunai.json` then becomes an error telling the user to rename it.
 
 ### 7. Device variables are exported twice
 
@@ -92,7 +104,7 @@ The transition ends in a follow-up change, added to the roadmap. That change rem
 
 ### 9. macOS identity change
 
-A new bundle id is a new app for macOS. Apple Events and notifications permissions are asked again, the `.dmg` installs `Taxilane.app` next to `ShogunAi.app`, and both could run at once. Moving the folder (decision 3) refuses to proceed while ShogunAi holds its lock. Taxilane offers once to move the old `ShogunAi.app` to the Trash. The release notes tell users about the permission prompts.
+A new bundle id is a new app for macOS. Apple Events and notifications permissions are asked again, the `.dmg` installs `Taxilane.app` next to `ShogunAi.app`, and both could run at once. Moving the folder (decision 3) refuses to proceed while ShogunAi holds its lock. `ShogunAi.app` counts as a leftover, so Taxilane warns about it on every start and `taxilane migrate` moves it to the Trash. The release notes tell users about the permission prompts.
 
 ### 10. Specs and docs
 
@@ -110,7 +122,7 @@ Spec deltas cover only behavior that changes (the capabilities in the proposal).
 
 - [Huge diff hides real changes] → Implement in two stages before the single implementation commit. First comes the mechanical rename (tasks 1–3), verified by `./gradlew test koverVerify` with no behavior change. Then come the migration features. The pull request description points reviewers at the migration files.
 - [Homebrew cask rename across a renamed tap behaves differently than expected] → Verify on a clean account (the project's clean-account rehearsal) with the old tap installed before announcing. Fallback: keep publishing `Casks/shogunai.rb` as a cask that installs Taxilane and declares `deprecate!` pointing to `taxilane`.
-- [Running ShogunAi and Taxilane at once] → The folder move refuses while ShogunAi's lock is held. After the move, a still-running ShogunAi CLI recreates `~/.shogunai` only if run again, and that folder is then ignored.
+- [Running ShogunAi and Taxilane at once] → The folder move refuses while ShogunAi's lock is held. After the move, a still-running ShogunAi CLI recreates `~/.shogunai` only if run again. That folder is then reported as a leftover and deleted by `taxilane migrate`.
 - [GitHub Pages docs URL changes with the repository name and isn't redirected] → `mkdocs.yml`'s `site_url` moves. The README links the new URL. The old Pages URL stops working; acceptable for a young project.
 - [Release-day ordering] → Code points to the new repository names before they exist. The runbook orders it: merge to `develop`, rename the three repositories, then cut the release. The release workflow fails visibly if a target repository is missing.
 - [Old tokens] → The Actions secrets keep their names; their fine-grained scopes must include the renamed tap and bucket. GitHub keeps a token's repository access across a rename, but the runbook has a check for it.
@@ -129,5 +141,4 @@ Rollback: the previous ShogunAi release keeps working on its own (its data is un
 
 ## Open Questions
 
-- How many releases does the transition last? Proposed: until the second minor release after the rename, recorded as the follow-up's bullet in the roadmap.
-- Should the release be a major version, given the breaking command, JSON and package names? Proposed: yes, the next major.
+None. The transition ends on January 10, 2027 (decision 6c). The release carrying this change is **1.0.0**, after 0.14.0, because the command, the JSON origin, the packages and every distribution name break.

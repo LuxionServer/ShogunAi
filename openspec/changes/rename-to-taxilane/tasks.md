@@ -35,17 +35,25 @@
 ## 6. Agent integrations
 
 - [ ] 6.1 Accept both `taxilane hook ` and `shogun hook ` in the hooks matcher; legacy hooks are outdated, replaced in place on install and removed on uninstall. Tests for the delta's scenarios.
-- [ ] 6.2 Add `MigrateLegacyHooksUseCase` at desktop startup: rewrite the user settings only when they hold legacy hooks, never invalid JSON, with a one-time notice recorded in the settings. Tests.
-- [ ] 6.3 Replace `shogunai.worktrees` with `taxilane.worktrees` at desktop startup using the existing reinstall steps, with a one-time notice and failure report. Tests with `FakeHerdrClient` only.
+- [ ] 6.2 Add `MigrateLegacyHooksUseCase` at desktop startup: rewrite the user settings only when they hold legacy hooks, never invalid JSON, reporting a failure in the leftovers notice. Tests.
+- [ ] 6.3 Replace `shogunai.worktrees` with `taxilane.worktrees` at desktop startup using the existing reinstall steps, reporting a failure in the leftovers notice. Tests with `FakeHerdrClient` only.
 - [ ] 6.4 Replace the legacy Gradle init scripts when checking or installing them. Tests.
 
 ## 7. Command, launcher and devices
 
-- [ ] 7.1 Write the transition `shogun` (Unix) and `shogun.cmd` (Windows) launchers: notice on stderr except for `hook` and `--json`, then run `taxilane` with the same arguments, stdin and exit code.
-- [ ] 7.2 Ship them in the CLI zip's `bin/` and the app resources (macOS, `.deb`). Add CLI end-to-end tests for the notice, the silent hook path and the exit code.
+- [ ] 7.1 Write the transition `shogun` (Unix) and `shogun.cmd` (Windows) launchers: the notice with the January 10, 2027 date on stderr every time, `--json` and hooks included, then set `TAXILANE_INVOKED_AS=shogun` and run `taxilane` with the same arguments, stdin and exit code.
+- [ ] 7.2 Ship them in the CLI zip's `bin/` and the app resources (macOS, `.deb`). Add CLI end-to-end tests for the notice in plain, `--json` and hook runs, unchanged stdout, and the exit code.
 - [ ] 7.3 Make `command-line-tool-setup` install `taxilane`, detect its own `shogun` launcher and old `PATH` entry, and replace them with the transition command and the new folder. Tests for macOS, Linux and Windows through `osName`.
 - [ ] 7.4 Export `TAXILANE_*` device variables plus the legacy `SHOGUN_*` ones with the same value everywhere they're exported, and reserve both prefixes. Tests.
-- [ ] 7.5 On macOS, offer once to move a leftover `/Applications/ShogunAi.app` to the Trash after confirmation. Tests for the decision logic.
+
+## 7b. Leftovers and `taxilane migrate`
+
+- [ ] 7b.1 Add `DetectLegacyLeftoversUseCase` with its quick depth (filesystem only) and full depth (Herdr plugin, `ShogunAi.app`, install channel). Tests for each leftover kind and for an empty result.
+- [ ] 7b.2 Print the quick leftovers notice on stderr from the CLI dispatcher for every command, `--json` and hooks included, naming the leftovers, `taxilane migrate` and the end date. Tests.
+- [ ] 7b.3 Make `taxilane hook session-start` add the agent line when leftovers exist or `TAXILANE_INVOKED_AS=shogun`. Tests.
+- [ ] 7b.4 Add `MigrateLegacyLeftoversUseCase` running each step independently (folder move or old-folder deletion, current repository's files, user and repository hooks, Herdr plugin, init scripts, launcher, `ShogunAi.app` to the Trash, package-manager commands shown), reporting cleaned, failed and remaining. Tests per step and for partial failure.
+- [ ] 7b.5 Add `taxilane migrate [--check] [--yes] [--json]` with help, confirmation, exit codes and JSON result, and list it in the CLI help and guide. Tests.
+- [ ] 7b.6 Show the desktop leftovers notice on every start while the full list isn't empty, with the "Migrate" action, its confirmation and its result, in both languages. ViewModel tests.
 
 ## 8. Updates and distribution
 
@@ -58,7 +66,7 @@
 ## 9. Docs and validation
 
 - [ ] 9.1 Rewrite `docs/` in English and Spanish, `mkdocs.yml` (site name, repo, `site_url`), both READMEs and `AGENTS.md` with the new names, including one sentence saying that ShogunAi is now Taxilane. Leave `docs/decisions/` untouched.
-- [ ] 9.2 Add the release-day runbook to `docs/process/release.md` and `release.es.md`, and the upgrade notes (permissions prompt, rollback, `status --json` origin) to the next release notes in both languages.
+- [ ] 9.2 Add the release-day runbook to `docs/process/release.md` and `release.es.md`, and the 1.0.0 release notes in both languages: the rename, `taxilane migrate`, the transition until January 10, 2027, the permissions prompt, the rollback and the `status --json` origin.
 - [ ] 9.3 Run `./gradlew test koverVerify` and `./gradlew :cli:e2eTest`, and check that `grep -ri shogun` outside `openspec/changes/archive/`, `docs/decisions/`, past release notes and the legacy-name code and tests finds nothing.
 - [ ] 9.4 Build the app locally and check it on macOS: an upgrade from a ShogunAi data folder, hooks and launcher, with the app run headless and isolated in a temporary home, never against the user's real Herdr or settings.
-- [ ] 9.5 Archive the change, then replace the product's names in `openspec/specs/` mechanically, except the old names `legacy-name-migration` describes. Update the roadmap in both languages: remove what this change completes and add the transition-ending follow-up as a new section.
+- [ ] 9.5 Archive the change, then replace the product's names in `openspec/specs/` mechanically, except the old names `legacy-name-migration` describes. Update the roadmap in both languages: remove what this change completes and add a new section for the follow-up that ends the transition, to be released after January 10, 2027, removing every legacy name.
