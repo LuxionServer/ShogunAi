@@ -168,6 +168,11 @@ Emulators, simulators and Gradle daemons share machine-wide pools whose limits f
 
 How to set up each one is in [Providers](./docs/guide/providers.md). Repositories without a provider never see any of this.
 
+## Reporting a problem
+
+Found a bug or want to suggest a change? [Open an issue](https://github.com/CiroFeliu/ShogunAi/issues/new/choose) with the bug report or the feature request form.
+The repository is public, so replace real paths, private repository names, company names and secrets with generic placeholders.
+
 ## Development
 
 Want to build the project from source or contribute? Start with [`docs/getting-started.md`](./docs/getting-started.md).

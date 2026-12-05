@@ -168,6 +168,11 @@ Los emuladores, los simuladores y los daemons de Gradle comparten pools de toda 
 
 Cómo configurar cada uno está en [Providers](./docs/guide/providers.es.md). Los repositorios sin un provider no ven nada de esto.
 
+## Informar de un problema
+
+¿Has encontrado un fallo o quieres proponer un cambio? [Abre una issue](https://github.com/CiroFeliu/ShogunAi/issues/new/choose) con el formulario de fallo o el de mejora.
+El repositorio es público, así que sustituye las rutas reales, los nombres de repositorios privados y de empresas y los secretos por marcadores genéricos.
+
 ## Desarrollo
 
 ¿Quieres compilar el proyecto desde el código fuente o contribuir? Empieza por [`docs/getting-started.es.md`](./docs/getting-started.es.md).
