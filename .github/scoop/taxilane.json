@@ -1,7 +1,7 @@
 {
     "version": "@VERSION@",
     "description": "Worktree layer for AI agents: provision, inspect and clean Git worktrees",
-    "homepage": "https://github.com/CiroFeliu/Taxilane",
+    "homepage": "https://taxilane.dev/",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
