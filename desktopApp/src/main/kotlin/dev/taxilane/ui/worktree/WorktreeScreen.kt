@@ -1,0 +1,432 @@
+package dev.taxilane.ui.worktree
+
+import dev.taxilane.ui.components.ButtonSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.taxilane.domain.model.Project
+import dev.taxilane.ui.components.DangerButton
+import dev.taxilane.ui.components.AgentIndicator
+import java.time.Instant
+import dev.taxilane.ui.components.EmptyState
+import dev.taxilane.ui.components.IconAction
+import dev.taxilane.ui.components.InlineProgress
+import dev.taxilane.ui.components.NeutralTextButton
+import dev.taxilane.ui.components.Notice
+import dev.taxilane.ui.components.NoticeKind
+import dev.taxilane.ui.components.SecondaryButton
+import dev.taxilane.ui.components.ErrorNotice
+import dev.taxilane.ui.components.TaxilaneDialog
+import dev.taxilane.ui.components.Spacing
+import dev.taxilane.ui.components.StateAction
+import dev.taxilane.ui.components.handPointer
+import dev.taxilane.ui.components.onNewItemShortcut
+import dev.taxilane.ui.actions.PerformAction
+import dev.taxilane.ui.actions.ViewActionContext
+import dev.taxilane.ui.actions.toMenu
+import dev.taxilane.ui.actions.viewCatalog
+import dev.taxilane.ui.actions.viewOverflow
+import dev.taxilane.ui.i18n.LocalStrings
+import dev.taxilane.ui.machine.MachineResource
+import dev.taxilane.ui.multirepo.MultirepoNotice
+import dev.taxilane.ui.multirepo.MultirepoReviewPane
+import dev.taxilane.ui.multirepo.NewChangeDialog
+import dev.taxilane.ui.multirepo.multirepoNoticeMessage
+import dev.taxilane.ui.shell.LocalAppMessages
+import dev.taxilane.ui.theme.TaxilaneLayout
+import dev.taxilane.ui.theme.TaxilaneTheme
+
+@Composable
+fun WorktreeScreen(
+    board: WorktreeBoard,
+    onOpenProjectSettings: (Project) -> Unit,
+    onSeeAll: () -> Unit,
+    onOpenMachine: (MachineResource) -> Unit,
+    onOpenMultirepoSettings: () -> Unit = {},
+    onOpenGroup: (GroupTag) -> Unit = {},
+    onMultirepoTrusted: () -> Unit = {},
+) {
+    val strings = LocalStrings.current
+    DisposableEffect(board) {
+        board.startWatching()
+        onDispose { board.stopWatching() }
+    }
+    val messages = LocalAppMessages.current
+    LaunchedEffect(board.pendingSuccess) {
+        val pending = board.pendingSuccess ?: return@LaunchedEffect
+        messages.show(strings.successMessage(pending.success), pending.action(strings, board))
+        board.dismissSuccess(pending)
+    }
+    LaunchedEffect(board.multirepoNotice) {
+        val notice = board.multirepoNotice ?: return@LaunchedEffect
+        if (notice is MultirepoNotice.Failed) return@LaunchedEffect
+        messages.show(strings.multirepoNoticeMessage(notice))
+        board.dismissMultirepoNotice()
+    }
+    val multirepo = board.shownMultirepo
+    val needsReview = multirepo?.multirepo?.approved == false
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .onNewItemShortcut(enabled = !board.isCreateDialogOpen && board.newChange == null) {
+                if (board.isMultirepoView) board.openNewChange() else board.openCreateDialog()
+            },
+    ) {
+        ViewHeader(board, onOpenProjectSettings, onOpenMultirepoSettings)
+        (board.multirepoNotice as? MultirepoNotice.Failed)?.let { notice ->
+            ErrorNotice(
+                error = notice.error,
+                onDismiss = board::dismissMultirepoNotice,
+                modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, bottom = Spacing.sm),
+            )
+        }
+
+        if (needsReview) {
+            MultirepoReviewPane(
+                multirepo.multirepo,
+                isTrusting = board.isTrustingMultirepo,
+                onTrust = { board.trustShownMultirepo(onMultirepoTrusted) },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        } else {
+            WorktreeContent(board, onOpenProjectSettings, onSeeAll, onOpenMachine, modifier = Modifier.weight(1f).fillMaxWidth(), onOpenGroup = onOpenGroup)
+        }
+    }
+
+    if (board.isCreateDialogOpen) {
+        CreateWorktreeDialog(board)
+    }
+
+    board.newChange?.let { NewChangeDialog(it, board.approval, onConfirm = board::confirmNewChange, onDismiss = board::dismissNewChange) }
+
+    if (board.isCleanupDialogOpen) {
+        CleanupDialog(board)
+    }
+
+    board.pendingRemoval?.let { holder -> RemoveWorktreeDialog(holder) }
+    board.keptBranchDeletion?.let { holder -> ForceDeleteBranchDialog(holder) }
+    board.terminalChoice?.let { holder -> ChooseTerminalDialog(holder) }
+}
+
+@Composable
+private fun ViewHeader(board: WorktreeBoard, onOpenProjectSettings: (Project) -> Unit, onOpenMultirepoSettings: () -> Unit) {
+    val strings = LocalStrings.current
+    val filteredProject = board.shownProjects.singleOrNull()?.takeIf { board.isProjectView }
+    val multirepo = board.shownMultirepo
+    val reviewReason = CleanupBlock.NeedsReview.describe(strings).takeIf { multirepo?.multirepo?.approved == false }
+    val cleanUpBlock = board.cleanUpBlock()
+    val shownHolders = board.shownHolders.map { it.holder }
+    val catalog = viewCatalog(
+        ViewActionContext(
+            isMultirepo = multirepo != null,
+            isProjectView = filteredProject != null,
+            createBlocked = when {
+                multirepo != null && multirepo.aliases.isEmpty() -> strings.addRepositoryFirst
+                multirepo == null && board.projects.isEmpty() -> strings.addProjectFirst
+                else -> null
+            },
+            cleanUpBlocked = reviewReason ?: cleanUpBlock?.describe(strings),
+            offersCleanUp = cleanUpBlock != CleanupBlock.NothingToCleanUp,
+            cleanUpCount = shownHolders.sumOf { it.cleanupCandidates.size },
+            isOpeningMultirepoAgent = board.isOpeningMultirepoAgent,
+            multirepoNeedsReview = reviewReason,
+            orcaInstalled = board.isOrcaInstalled,
+            defaultRunner = board.defaultRunner,
+        ),
+        strings,
+    )
+    val performView: PerformAction = { spec, _ -> board.performViewAction(spec.id) }
+    val viewOptions = ViewOptions(
+        projects = board.projects.takeIf { !board.isProjectView && !board.isMultirepoView },
+        selectedProjectId = board.viewProjectFilter,
+        groupings = if (board.isProjectView) emptyList() else board.groupingOptions,
+        grouping = board.grouping,
+        sort = board.sort,
+    )
+    val handlers = ViewOptionsHandlers(
+        onProject = board::updateViewProjectFilter,
+        onGrouping = board::updateGrouping,
+        onSort = board::updateSort,
+        onReload = board::refreshShown,
+    )
+    ViewHeaderRow(
+        title = multirepo?.name ?: filteredProject?.name ?: if (board.isActiveView) strings.activeWorktrees else strings.allWorktrees,
+        isBusy = shownHolders.any { it.isLoading } || (board.isActiveView && board.isReadingActivity),
+        filter = HeaderFilterState(board.textFilter, board::updateTextFilter, board::clearTextFilter, board.findRequests),
+        viewMenu = viewOptionsMenu(viewOptions, handlers, strings),
+        cleanUp = catalog.cleanUp,
+        overflow = viewOverflow(catalog, strings).toMenu(strings, performView),
+        primary = catalog.primary,
+        onPerform = { performView(it, null) },
+        summary = viewSummaryLine(
+            worktreeCount = shownHolders.sumOf { it.worktrees.size },
+            totalSize = shownHolders.sumOf { it.totalSize },
+            cleanupCandidateCount = shownHolders.sumOf { it.cleanupCandidates.size },
+            isLoading = shownHolders.any { it.loadState == ProjectLoadState.Loading },
+            strings = strings,
+        ),
+    ) {
+        filteredProject?.let { project ->
+            IconAction(
+                icon = Icons.Default.Settings,
+                label = strings.projectConfigTitle,
+                onClick = { onOpenProjectSettings(project) },
+            )
+        }
+        if (multirepo != null) {
+            agentIndicator(board.multirepoAgentsOf(multirepo.folder), board.multirepoAgentsReadAt, Instant.now(), strings)?.let {
+                AgentIndicator(it)
+            }
+            IconAction(icon = Icons.Default.Settings, label = strings.multirepoSettingsTitle, onClick = onOpenMultirepoSettings)
+        }
+    }
+}
+
+@Composable
+private fun ChooseTerminalDialog(holder: ProjectWorktrees) {
+    val strings = LocalStrings.current
+    TaxilaneDialog(
+        title = strings.chooseTerminalTitle,
+        onDismissRequest = { holder.dismissTerminalChoice() },
+        confirm = {},
+        dismiss = {
+            NeutralTextButton(onClick = { holder.dismissTerminalChoice() }) {
+                Text(strings.cancel)
+            }
+        },
+    ) {
+        Text(strings.chooseTerminalMessage)
+        holder.tools.availableTerminals.forEach { terminal ->
+            SecondaryButton(onClick = { holder.chooseTerminal(terminal) }, modifier = Modifier.fillMaxWidth()) {
+                Text(terminal.displayName)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ForceDeleteBranchDialog(holder: ProjectWorktrees) {
+    val strings = LocalStrings.current
+    val branch = holder.keptBranchNotice?.branch ?: return
+    TaxilaneDialog(
+        title = strings.deleteBranchAnywayTitle,
+        onDismissRequest = { holder.cancelForcedBranchDeletion() },
+        dismissible = !holder.isDeletingBranch,
+        dismiss = {
+            if (holder.isDeletingBranch) InlineProgress()
+            NeutralTextButton(onClick = { holder.cancelForcedBranchDeletion() }, enabled = !holder.isDeletingBranch) {
+                Text(strings.cancel)
+            }
+        },
+        confirm = {
+            DangerButton(onClick = { holder.confirmForcedBranchDeletion() }, enabled = !holder.isDeletingBranch) {
+                Text(strings.delete)
+            }
+        },
+    ) {
+        Text(strings.deleteBranchAnywayMessage(branch))
+    }
+}
+
+@Composable
+private fun RemoveWorktreeDialog(holder: ProjectWorktrees) {
+    val strings = LocalStrings.current
+    val worktree = holder.worktreePendingRemoval ?: return
+    val requiresForce = holder.pendingRemovalRequiresForce
+    val runnerNotices = listOfNotNull(
+        strings.herdrWorkspaceWillClose.takeIf { holder.pendingRemovalOpenInHerdr },
+        strings.orcaTerminalsWillClose.takeIf { holder.pendingRemovalHasOrcaTerminals },
+    )
+    TaxilaneDialog(
+        title = if (requiresForce) strings.forceRemoveTitle else strings.removeWorktreeTitle,
+        onDismissRequest = { holder.dismissPendingRemoval() },
+        dismissible = !holder.isRemoving,
+        notices = if (runnerNotices.isEmpty()) {
+            null
+        } else {
+            { runnerNotices.forEach { Notice(kind = NoticeKind.WARNING, message = it, onDismiss = null) } }
+        },
+        dismiss = {
+            if (holder.isRemoving) InlineProgress()
+            NeutralTextButton(
+                onClick = { holder.dismissPendingRemoval() },
+                enabled = !holder.isRemoving,
+                size = ButtonSize.Regular,
+            ) {
+                Text(strings.cancel)
+            }
+        },
+        confirm = {
+            DangerButton(
+                onClick = { holder.confirmPendingRemoval() },
+                enabled = !holder.isRemoving,
+                size = ButtonSize.Regular,
+            ) {
+                Text(if (requiresForce) strings.forceRemove else strings.delete)
+            }
+        },
+    ) {
+        val lock = holder.pendingRemovalLock
+        Text(
+            when {
+                lock != null -> strings.forceRemoveLockedMessage(worktree.path, lock.reason)
+                requiresForce -> strings.forceRemoveMessage(worktree.path)
+                else -> strings.removeWorktreeMessage(worktree.path)
+            },
+        )
+        holder.removeError?.let { error -> ErrorNotice(error = error, onDismiss = null) }
+        worktree.branch?.let { branch ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = holder.pendingRemovalDeleteBranch,
+                    onCheckedChange = { holder.setPendingRemovalDeleteBranch(it) },
+                    modifier = Modifier.handPointer(),
+                )
+                Text(strings.alsoDeleteLocalBranch(branch))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorktreeContent(
+    board: WorktreeBoard,
+    onOpenProjectSettings: (Project) -> Unit,
+    onSeeAll: () -> Unit,
+    onOpenMachine: (MachineResource) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenGroup: (GroupTag) -> Unit = {},
+) {
+    BoxWithConstraints(modifier) {
+        val docked = isInspectorDocked(maxWidth)
+        val selected = board.selectedWorktree
+        val list: @Composable (Modifier) -> Unit = { listModifier ->
+            val nothingWaiting = board.isNothingWaiting
+            if (nothingWaiting && board.isListEmpty) {
+                NothingNeedsYou(board.workingAgentCount, onSeeAll = onSeeAll, modifier = listModifier)
+            } else if (board.hasNoMatch) {
+                NoMatch(onClear = board::clearTextFilter, modifier = listModifier)
+            } else {
+                Column(listModifier) {
+                    if (nothingWaiting) NothingNeedsYouNotice(board.workingAgentCount, onSeeAll = onSeeAll)
+                    WorktreeListPane(board, onOpenProjectSettings, onOpenMachine, Modifier.weight(1f), onOpenGroup)
+                }
+            }
+        }
+        when {
+            selected == null -> list(Modifier.fillMaxSize())
+            docked -> Row(Modifier.fillMaxSize()) {
+                list(Modifier.weight(1f))
+                VerticalDivider()
+                SelectedDetail(board, selected, Modifier.width(WorktreeDetailWidth))
+            }
+            else -> Box(Modifier.fillMaxSize()) {
+                list(Modifier.fillMaxSize())
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(TaxilaneTheme.colors.scrim)
+                        .clickable(onClick = board::clearSelection),
+                )
+                SelectedDetail(board, selected, Modifier.align(Alignment.CenterEnd).width(WorktreeDetailWidth))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectedDetail(board: WorktreeBoard, selected: SelectedWorktree, modifier: Modifier) {
+    WorktreeDetailPane(
+        worktree = selected.worktree,
+        projectConfig = selected.project.config,
+        viewModel = selected.holder,
+        projectName = selected.project.name.takeIf { !board.isFiltered },
+        projectId = selected.project.id,
+        desktopTurn = board.desktopTurn,
+        physicalDevices = board.physicalDevices,
+        openWithRequests = board.openWithRequests,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun NothingNeedsYou(workingAgents: Int, onSeeAll: () -> Unit, modifier: Modifier) {
+    val strings = LocalStrings.current
+    EmptyState(
+        icon = Icons.Default.Check,
+        title = strings.nothingNeedsYou,
+        message = strings.agentsWorking(workingAgents),
+        link = StateAction(strings.seeAllWorktrees, onSeeAll),
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun NothingNeedsYouNotice(workingAgents: Int, onSeeAll: () -> Unit) {
+    val strings = LocalStrings.current
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.xs).testTag(NothingNeedsYouTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Icon(Icons.Default.Check, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(NoticeIconSize))
+        Text(strings.nothingNeedsYou, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, maxLines = 1)
+        Text(
+            strings.agentsWorking(workingAgents),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        NeutralTextButton(onClick = onSeeAll) { Text(strings.seeAllWorktrees) }
+    }
+}
+
+private val NoticeIconSize = 16.dp
+
+internal const val NothingNeedsYouTag = "nothing-needs-you"
+
+@Composable
+private fun NoMatch(onClear: () -> Unit, modifier: Modifier) {
+    val strings = LocalStrings.current
+    EmptyState(
+        icon = Icons.Default.SearchOff,
+        message = strings.noWorktreeMatches,
+        action = StateAction(strings.clearFilter, onClear),
+        modifier = modifier,
+    )
+}
+
+private val WorktreeDetailWidth = TaxilaneLayout.inspectorWidth
+
+internal fun isInspectorDocked(contentWidth: Dp): Boolean = contentWidth >= TaxilaneLayout.inspectorDockMinWidth

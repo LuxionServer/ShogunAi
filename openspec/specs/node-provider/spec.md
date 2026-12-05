@@ -6,7 +6,7 @@ Defines the Node provider: an opt-in provider that gives every new or provisione
 ## Requirements
 
 ### Requirement: Opt-in Node provider
-Everything the Node provider does SHALL apply only to repositories whose `.shogunai.json` declares `"providers": { "node": { … } }`. For any other repository the system SHALL NOT clone `node_modules`, run a package manager, report anything about Node dependencies, nor add Node rules to the agent context.
+Everything the Node provider does SHALL apply only to repositories whose `.taxilane.json` declares `"providers": { "node": { … } }`. For any other repository the system SHALL NOT clone `node_modules`, run a package manager, report anything about Node dependencies, nor add Node rules to the agent context.
 
 #### Scenario: Repository without the provider
 - **WHEN** a repository with `package.json` and `package-lock.json` doesn't declare the provider and a worktree is created
@@ -70,7 +70,7 @@ On macOS, the system SHALL clone with copy-on-write every `node_modules` folder 
 - **THEN** every `node_modules` cloned so far is removed from the worktree and the dependencies are installed
 
 #### Scenario: Other operating system
-- **WHEN** ShogunAi runs on Linux or Windows
+- **WHEN** Taxilane runs on Linux or Windows
 - **THEN** nothing is cloned and the dependencies are installed
 
 ### Requirement: Install markers of each package manager
@@ -96,7 +96,7 @@ When the dependencies aren't cloned, the system SHALL install them in the worktr
 - **THEN** `yarn install --immutable` runs
 
 #### Scenario: Repository not approved
-- **WHEN** the repository isn't approved and the worktree is created by `shogun hook worktree-create`
+- **WHEN** the repository isn't approved and the worktree is created by `taxilane hook worktree-create`
 - **THEN** no package manager runs, and the result says the dependencies are needed because the repository isn't approved and names the install command
 
 #### Scenario: Clone needs no approval
@@ -119,14 +119,14 @@ When the install command can't be found, exits with an error or fails in any oth
 - **THEN** the command is stopped like a post-creation command
 
 ### Requirement: Dependencies in the command results
-`shogun new`, `shogun provision` and the worktree creation hook SHALL report the outcome when the provider is declared: in text as one line, and in JSON as `node.dependencies` with `status` `cloned`, `installed`, `present` or `needed`, the `manager` when one was found, and, when needed, the `reason` and the install command.
+`taxilane new`, `taxilane provision` and the worktree creation hook SHALL report the outcome when the provider is declared: in text as one line, and in JSON as `node.dependencies` with `status` `cloned`, `installed`, `present` or `needed`, the `manager` when one was found, and, when needed, the `reason` and the install command.
 
 #### Scenario: JSON output
-- **WHEN** `shogun provision --json` runs in a worktree of an approved npm repository and `npm ci` succeeds
+- **WHEN** `taxilane provision --json` runs in a worktree of an approved npm repository and `npm ci` succeeds
 - **THEN** the JSON has `node.dependencies.status` `installed` and `manager` `npm`
 
 #### Scenario: Needed in text
-- **WHEN** `shogun new TASK-123` creates a worktree of an unapproved repository whose dependencies can't be cloned
+- **WHEN** `taxilane new TASK-123` creates a worktree of an unapproved repository whose dependencies can't be cloned
 - **THEN** the output has a line saying the dependencies are needed, why, and the command to run, such as `npm ci`
 
 #### Scenario: Provider not declared
@@ -134,14 +134,14 @@ When the install command can't be found, exits with an error or fails in any oth
 - **THEN** the JSON has no `node` field and the text has no line about it
 
 ### Requirement: Tell the agent how to keep dependencies current
-The `SessionStart` context and `shogun guide resources` for a repository that declares the provider SHALL say that the worktree has its own `node_modules`, to run the manager's install after `package.json` or the lockfile change, naming the repository's manager, never to link or copy `node_modules` from another worktree, and to take dev server ports from variables declared with `${port}`.
+The `SessionStart` context and `taxilane guide resources` for a repository that declares the provider SHALL say that the worktree has its own `node_modules`, to run the manager's install after `package.json` or the lockfile change, naming the repository's manager, never to link or copy `node_modules` from another worktree, and to take dev server ports from variables declared with `${port}`.
 
 #### Scenario: pnpm repository
 - **WHEN** a session starts in a worktree of a repository that declares `node` and has `pnpm-lock.yaml`
 - **THEN** the context says to run `pnpm install` after `package.json` or `pnpm-lock.yaml` change
 
 #### Scenario: Guide
-- **WHEN** the user runs `shogun guide resources` in a worktree of a repository that declares the provider
+- **WHEN** the user runs `taxilane guide resources` in a worktree of a repository that declares the provider
 - **THEN** the output includes the same Node rule
 
 ### Requirement: Node tools in the installation check
@@ -149,7 +149,7 @@ For each registered project whose repository declares `node`, the installation c
 
 #### Scenario: pnpm project
 - **WHEN** a project declares `node`, has `pnpm-lock.yaml`, and `node` and `pnpm` are on the `PATH`
-- **THEN** `shogun doctor` reports passing checks for `node` and `pnpm`, naming where each was found
+- **THEN** `taxilane doctor` reports passing checks for `node` and `pnpm`, naming where each was found
 
 #### Scenario: Manager missing
 - **WHEN** a project declares `node`, has `yarn.lock` and `yarn` isn't found

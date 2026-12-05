@@ -74,10 +74,10 @@ The system SHALL support Terminal and iTerm2 on macOS, Windows Terminal on Windo
 - **THEN** Zellij isn't offered as a terminal
 
 ### Requirement: Terminal launch failures
-When opening the terminal fails, the app SHALL show an error naming the terminal and its error output, and SHALL NOT change the worktree. When macOS refuses ShogunAi permission to control Terminal or iTerm2, the message SHALL say where to allow it.
+When opening the terminal fails, the app SHALL show an error naming the terminal and its error output, and SHALL NOT change the worktree. When macOS refuses Taxilane permission to control Terminal or iTerm2, the message SHALL say where to allow it.
 
 #### Scenario: Automation refused
-- **WHEN** the user declined macOS's prompt to let ShogunAi control Terminal
+- **WHEN** the user declined macOS's prompt to let Taxilane control Terminal
 - **THEN** the app explains that the permission is in System Settings > Privacy & Security > Automation, and nothing else happens
 
 ### Requirement: Choose the agent for a launch

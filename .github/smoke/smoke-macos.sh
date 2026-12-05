@@ -11,28 +11,28 @@ source "$SCRIPTS/report.sh"
 
 DMG="$1"
 WORK="$2"
-APP="/Applications/ShogunAi.app"
+APP="/Applications/Taxilane.app"
 REPORT="$WORK/out/report.json"
 REPOSITORY="$WORK/main-repo"
 HOMEBREW_BIN="$(brew --prefix)/bin"
 LOGIN_SHELL="$(dscl . -read "/Users/$USER" UserShell | awk '{ print $2 }')"
 
-if [ -e "$HOME/.shogunai" ]; then
-  echo "::error::$HOME/.shogunai already exists, so this isn't a clean machine." >&2
+if [ -e "$HOME/.taxilane" ]; then
+  echo "::error::$HOME/.taxilane already exists, so this isn't a clean machine." >&2
   exit 1
 fi
-if [ -e "$HOMEBREW_BIN/shogun" ]; then
-  echo "::error::$HOMEBREW_BIN/shogun already exists, so this isn't a clean machine." >&2
+if [ -e "$HOMEBREW_BIN/taxilane" ]; then
+  echo "::error::$HOMEBREW_BIN/taxilane already exists, so this isn't a clean machine." >&2
   exit 1
 fi
 
 mkdir -p "$WORK/out" "$WORK/volume"
 collect_logs() {
-  if [ -d "$HOME/.shogunai/logs" ]; then cp -R "$HOME/.shogunai/logs" "$WORK/out/app-logs"; fi
+  if [ -d "$HOME/.taxilane/logs" ]; then cp -R "$HOME/.taxilane/logs" "$WORK/out/app-logs"; fi
 }
 trap collect_logs EXIT
 hdiutil attach -nobrowse -readonly -mountpoint "$WORK/volume" "$DMG" > /dev/null
-cp -R "$WORK/volume/ShogunAi.app" /Applications/
+cp -R "$WORK/volume/Taxilane.app" /Applications/
 hdiutil detach "$WORK/volume" > /dev/null
 echo "Installed $APP from $(basename "$DMG")."
 
@@ -40,9 +40,9 @@ echo "Installed $APP from $(basename "$DMG")."
 
 echo "Opening the app with open, as the Dock does."
 open -W -n -a "$APP" \
-  --env "SHOGUNAI_SMOKE_TEST_REPORT=$REPORT" \
-  --env "SHOGUNAI_SMOKE_TEST_REPOSITORY=$REPOSITORY" \
-  --env "SHOGUNAI_SMOKE_TEST_LOCAL_FILES=.env.local"
+  --env "TAXILANE_SMOKE_TEST_REPORT=$REPORT" \
+  --env "TAXILANE_SMOKE_TEST_REPOSITORY=$REPOSITORY" \
+  --env "TAXILANE_SMOKE_TEST_LOCAL_FILES=.env.local"
 
 if [ ! -f "$REPORT" ]; then
   echo "::error::The app exited without writing $REPORT." >&2
@@ -61,8 +61,8 @@ expect_report "$REPORT" '.tour.toolStepShown' false
 expect_report "$REPORT" '.worktree.copiedFiles | join(",")' '.env.local,config/local.json'
 finish_report "$REPORT"
 
-echo "Running shogun new from a new login shell ($LOGIN_SHELL)."
+echo "Running taxilane new from a new login shell ($LOGIN_SHELL)."
 CREATED="$(cd "$REPOSITORY" && env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" SHELL="$LOGIN_SHELL" TERM=dumb \
-  "$LOGIN_SHELL" -l -c 'command -v shogun >&2 && shogun new smoke-cli --json')"
+  "$LOGIN_SHELL" -l -c 'command -v taxilane >&2 && taxilane new smoke-cli --json')"
 echo "$CREATED"
 "$SCRIPTS/check-worktree.sh" "$REPOSITORY" "$(echo "$CREATED" | jq -r '.path')"

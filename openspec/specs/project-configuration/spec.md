@@ -151,18 +151,18 @@ The system SHALL let the user set an optional main branch on the project configu
 - **THEN** the app asks for confirmation before discarding the change
 
 ### Requirement: Show the repository's provisioning
-The project configuration screen SHALL show, read-only, the patterns the base repository declares in `.shogunai.json` (`copy` and `link`) and in `.worktreeinclude`, each with the file it comes from and `link` patterns marked as linked, and SHALL refresh them when the base repository path changes. When `.shogunai.json` can't be read, the screen SHALL say so instead of listing its patterns.
+The project configuration screen SHALL show, read-only, the patterns the base repository declares in `.taxilane.json` (`copy` and `link`) and in `.worktreeinclude`, each with the file it comes from and `link` patterns marked as linked, and SHALL refresh them when the base repository path changes. When `.taxilane.json` can't be read, the screen SHALL say so instead of listing its patterns.
 
 #### Scenario: Repository with both files
-- **WHEN** the user opens the configuration of a project whose repository has `.shogunai.json` with `local.properties` and `.worktreeinclude` with `.env`
-- **THEN** the screen lists `local.properties` from `.shogunai.json` and `.env` from `.worktreeinclude`
+- **WHEN** the user opens the configuration of a project whose repository has `.taxilane.json` with `local.properties` and `.worktreeinclude` with `.env`
+- **THEN** the screen lists `local.properties` from `.taxilane.json` and `.env` from `.worktreeinclude`
 
 #### Scenario: Linked patterns
-- **WHEN** the repository's `.shogunai.json` declares `node_modules` under `link`
-- **THEN** the screen lists `node_modules` from `.shogunai.json`, marked as linked
+- **WHEN** the repository's `.taxilane.json` declares `node_modules` under `link`
+- **THEN** the screen lists `node_modules` from `.taxilane.json`, marked as linked
 
 #### Scenario: Only post-creation commands
-- **WHEN** the repository's `.shogunai.json` declares two post-creation commands and no patterns
+- **WHEN** the repository's `.taxilane.json` declares two post-creation commands and no patterns
 - **THEN** the screen says two commands run after creation and points to the repository configuration section, and doesn't say the repository declares nothing
 
 #### Scenario: Repository without provisioning files
@@ -174,35 +174,35 @@ The project configuration screen SHALL show, read-only, the patterns the base re
 - **THEN** the listed patterns are those of the new repository
 
 #### Scenario: Unreadable repository file
-- **WHEN** the repository's `.shogunai.json` is malformed
+- **WHEN** the repository's `.taxilane.json` is malformed
 - **THEN** the screen shows that the file can't be read
 
 ### Requirement: Move local files into the repository
-The project configuration screen SHALL offer to move the local files that are inside the base repository into `.shogunai.json`, as patterns anchored to the repository root. The move SHALL take effect when the user saves; the repository file SHALL NOT be written otherwise.
+The project configuration screen SHALL offer to move the local files that are inside the base repository into `.taxilane.json`, as patterns anchored to the repository root. The move SHALL take effect when the user saves; the repository file SHALL NOT be written otherwise.
 
 #### Scenario: Move relative entries
-- **WHEN** a project has the local files `local.properties`, `app/google-services.json` and `/Users/me/keys/release.jks` (outside the repository), the user activates "Move to .shogunai.json" and saves
-- **THEN** `.shogunai.json` contains the patterns `/local.properties` and `/app/google-services.json` in `copy`, and the project's local files only contain `/Users/me/keys/release.jks`
+- **WHEN** a project has the local files `local.properties`, `app/google-services.json` and `/Users/me/keys/release.jks` (outside the repository), the user activates "Move to .taxilane.json" and saves
+- **THEN** `.taxilane.json` contains the patterns `/local.properties` and `/app/google-services.json` in `copy`, and the project's local files only contain `/Users/me/keys/release.jks`
 
 #### Scenario: Existing repository file is extended
-- **WHEN** `.shogunai.json` already exists with patterns or other fields and the user moves local files into it
+- **WHEN** `.taxilane.json` already exists with patterns or other fields and the user moves local files into it
 - **THEN** the new patterns are appended without duplicates and the existing patterns and fields are kept
 
 #### Scenario: Cancel after moving
-- **WHEN** the user activates "Move to .shogunai.json" and then cancels the form
-- **THEN** the app asks for confirmation as with any unsaved change, and if confirmed neither `.shogunai.json` nor the project change
+- **WHEN** the user activates "Move to .taxilane.json" and then cancels the form
+- **THEN** the app asks for confirmation as with any unsaved change, and if confirmed neither `.taxilane.json` nor the project change
 
 #### Scenario: Repository file can't be written
-- **WHEN** the user saves after moving local files and writing `.shogunai.json` fails
+- **WHEN** the user saves after moving local files and writing `.taxilane.json` fails
 - **THEN** the app shows an error, keeps the form open, and the project's local files are not changed
 
 #### Scenario: Unreadable repository file blocks the move
-- **WHEN** `.shogunai.json` exists but is malformed
-- **THEN** "Move to .shogunai.json" is not available, so the file is never overwritten
+- **WHEN** `.taxilane.json` exists but is malformed
+- **THEN** "Move to .taxilane.json" is not available, so the file is never overwritten
 
 #### Scenario: Nothing to move
 - **WHEN** the project has no local files inside the base repository
-- **THEN** "Move to .shogunai.json" is not available
+- **THEN** "Move to .taxilane.json" is not available
 
 ### Requirement: Configure the emulator on this machine
 For a project whose repository declares the emulator provider, the configuration screen SHALL offer an "Emulator" section with the AVD to use, chosen from the AVDs the SDK lists or left automatic, and an option to run it without a window. These settings SHALL be stored with the project on this machine, not in the repository, and SHALL NOT appear for other projects.
@@ -221,7 +221,7 @@ For a project whose repository declares the emulator provider, the configuration
 
 #### Scenario: Settings saved per machine
 - **WHEN** the user chooses `Medium_Phone_API_35` without a window and saves
-- **THEN** the project keeps both settings and `.shogunai.json` is unchanged
+- **THEN** the project keeps both settings and `.taxilane.json` is unchanged
 
 ### Requirement: Configure the iOS simulator on this machine
 For a project whose repository declares the iOS simulator provider, on macOS, the configuration screen SHALL offer an "iOS simulator" section with the device type and runtime, each chosen from the ones installed or left automatic, stored with the project on this machine and never in the repository. It SHALL NOT appear for other projects.
@@ -236,7 +236,7 @@ For a project whose repository declares the iOS simulator provider, on macOS, th
 
 #### Scenario: Settings saved per machine
 - **WHEN** the user chooses `iPhone 16 Pro` and `iOS 18.5` and saves
-- **THEN** the project keeps both settings and `.shogunai.json` is unchanged
+- **THEN** the project keeps both settings and `.taxilane.json` is unchanged
 
 ### Requirement: Show whether KMP tests use the worktree's simulator
 The "iOS simulator" section SHALL say whether the repository's KMP simulator tests use the worktree's simulator and, if not, show the snippet to add with a copy action and an "Install for every project on this machine" action that asks for confirmation before installing the init script. In a repository whose Gradle build scripts don't apply the Kotlin Multiplatform plugin, the section SHALL say nothing about KMP tests.
@@ -265,7 +265,7 @@ Each time the project configuration screen is opened, the system SHALL start fro
 - **THEN** the screen shows the "Emulator" section
 
 #### Scenario: Provisioning file changed between visits
-- **WHEN** `.shogunai.json` gains a `copy` pattern after the configuration screen was last opened
+- **WHEN** `.taxilane.json` gains a `copy` pattern after the configuration screen was last opened
 - **THEN** opening the screen again lists the new pattern
 
 #### Scenario: Unsaved edits from a previous visit
@@ -324,15 +324,15 @@ Dropping a folder on the main window SHALL start adding a project from that fold
 - **THEN** nothing happens
 
 ### Requirement: Turn repository providers on and off
-The project settings SHALL show a "Repository configuration" section with a switch for each provider the platform supports: Gradle and Android emulator everywhere, and iOS simulator and Xcode on macOS. Each switch SHALL reflect whether `.shogunai.json` declares the provider. Changing a switch SHALL count as an unsaved change and take effect in the repository when the user saves.
+The project settings SHALL show a "Repository configuration" section with a switch for each provider the platform supports: Gradle and Android emulator everywhere, and iOS simulator and Xcode on macOS. Each switch SHALL reflect whether `.taxilane.json` declares the provider. Changing a switch SHALL count as an unsaved change and take effect in the repository when the user saves.
 
 #### Scenario: Turn Gradle on
 - **WHEN** the repository declares no provider, the user turns on Gradle and saves
-- **THEN** `.shogunai.json` declares `"providers": { "gradle": {} }`
+- **THEN** `.taxilane.json` declares `"providers": { "gradle": {} }`
 
 #### Scenario: Turn a provider off
 - **WHEN** the repository declares the emulator provider, the user turns it off and saves
-- **THEN** `.shogunai.json` no longer contains `providers.emulator`, and its other providers are kept
+- **THEN** `.taxilane.json` no longer contains `providers.emulator`, and its other providers are kept
 
 ### Requirement: Edit provider options
 When a provider is on, the section SHALL show its options: Gradle's daemon heap, idle timeout and Kotlin daemon heap, the emulator's preferred AVD, the simulator's preferred device and runtime, and Xcode's compilation caching and CocoaPods. An option left empty SHALL be omitted from the file. Invalid values SHALL be flagged next to the field and block saving.
@@ -353,8 +353,8 @@ When a provider is on, the section SHALL show its options: Gradle's daemon heap,
 The section SHALL list the variables of `env` with their name and template, let the user add, edit and remove them, and edit the environment file path. Names SHALL follow the variable name rule and SHALL NOT be reserved names, templates SHALL NOT contain line breaks, other control characters or invisible format characters, and the environment file SHALL be a relative path inside the worktree. The section SHALL explain the `${port}`, `${port:key}` and `${worktree}` templates.
 
 #### Scenario: Add a port variable
-- **WHEN** the user adds `PORT` with the template `${port}`, sets the environment file to `.env.shogunai` and saves
-- **THEN** `.shogunai.json` contains `"env": { "PORT": "${port}" }` and `"envFile": ".env.shogunai"`
+- **WHEN** the user adds `PORT` with the template `${port}`, sets the environment file to `.env.taxilane` and saves
+- **THEN** `.taxilane.json` contains `"env": { "PORT": "${port}" }` and `"envFile": ".env.taxilane"`
 
 #### Scenario: Invalid variable name
 - **WHEN** the user enters `1PORT` as a name
@@ -373,21 +373,21 @@ The section SHALL list the variables of `env` with their name and template, let 
 - **THEN** the field explains that templates can't contain line breaks or control characters, and saving is blocked
 
 ### Requirement: Preview the repository file before its first write
-Before the first save that writes `.shogunai.json` in a repository during this settings visit, the app SHALL show the resulting file and explain that it belongs to the repository and should be committed, and SHALL write it only if the user confirms.
+Before the first save that writes `.taxilane.json` in a repository during this settings visit, the app SHALL show the resulting file and explain that it belongs to the repository and should be committed, and SHALL write it only if the user confirms.
 
 #### Scenario: Confirm the preview
 - **WHEN** the user turns on Gradle and saves
-- **THEN** a dialog shows the resulting `.shogunai.json`, and the file is written when the user confirms
+- **THEN** a dialog shows the resulting `.taxilane.json`, and the file is written when the user confirms
 
 #### Scenario: Cancel the preview
 - **WHEN** the user cancels the preview dialog
-- **THEN** neither `.shogunai.json` nor the project is saved, and the edits stay in the form
+- **THEN** neither `.taxilane.json` nor the project is saved, and the edits stay in the form
 
 ### Requirement: Unreadable repository file blocks editing
-When `.shogunai.json` exists but can't be read, the "Repository configuration" section SHALL say so with the reason and SHALL NOT offer any control that writes the file.
+When `.taxilane.json` exists but can't be read, the "Repository configuration" section SHALL say so with the reason and SHALL NOT offer any control that writes the file.
 
 #### Scenario: Malformed file
-- **WHEN** the repository's `.shogunai.json` has a syntax error
+- **WHEN** the repository's `.taxilane.json` has a syntax error
 - **THEN** the section shows that the file can't be read and why, and no switch or field is editable
 
 ### Requirement: Machine-only settings are labeled
@@ -405,7 +405,7 @@ While the user types the base repository path in project settings, the app SHALL
 - **THEN** the Gradle memory change is still there and the save bar still shows unsaved changes
 
 #### Scenario: Different repository
-- **WHEN** the user points the path to another repository that has its own `.shogunai.json`
+- **WHEN** the user points the path to another repository that has its own `.taxilane.json`
 - **THEN** the app asks whether to discard the unsaved repository edits before loading the other repository's settings
 
 ### Requirement: Validate the project form
@@ -427,7 +427,7 @@ Saving project settings SHALL require a base path that is the top folder of a Gi
 After the repository file was reloaded from disk, for example after a "changed on disk" conflict, the next save that writes it SHALL show the preview again.
 
 #### Scenario: Conflict, reload and save
-- **WHEN** a save fails because `.shogunai.json` changed on disk, the user reloads it, edits again and saves
+- **WHEN** a save fails because `.taxilane.json` changed on disk, the user reloads it, edits again and saves
 - **THEN** the preview dialog is shown before the file is written
 
 ### Requirement: IDE for a project on this machine
@@ -453,7 +453,7 @@ The project settings view of an existing project SHALL show a title that names t
 - **THEN** the title still names `main-repo`
 
 ### Requirement: Uninstall the KMP init script from settings
-When the KMP init script is installed, project settings SHALL offer to uninstall it, with the same effect as `shogun simulator gradle-init uninstall`.
+When the KMP init script is installed, project settings SHALL offer to uninstall it, with the same effect as `taxilane simulator gradle-init uninstall`.
 
 #### Scenario: Uninstall
 - **WHEN** the init script is installed and the user chooses to uninstall it in project settings
@@ -487,7 +487,7 @@ The "Repository configuration" section SHALL show, for the providers the platfor
 
 #### Scenario: Accept a suggestion
 - **WHEN** the user uses the Maven suggestion
-- **THEN** the Maven switch is on, the change counts as unsaved and `.shogunai.json` is unchanged until the user saves
+- **THEN** the Maven switch is on, the change counts as unsaved and `.taxilane.json` is unchanged until the user saves
 
 #### Scenario: Nothing to suggest
 - **WHEN** every detected stack already has its provider on
@@ -514,7 +514,7 @@ The section SHALL offer a switch for the Maven and Docker Compose providers on e
 
 #### Scenario: Turn a provider off
 - **WHEN** the repository declares Maven, the user turns it off and saves
-- **THEN** `.shogunai.json` no longer contains `providers.maven` and its other providers are kept
+- **THEN** `.taxilane.json` no longer contains `providers.maven` and its other providers are kept
 
 ### Requirement: Choose copy or link for each local entry
 Each local files entry SHALL show its mode, copy or link, and let the user switch it as an unsaved change. New entries SHALL start in copy mode. Removing an entry SHALL also forget its mode, and changing the base repository path SHALL keep the mode of every entry.
@@ -550,14 +550,14 @@ Under a local folder entry in copy mode, the form SHALL say how many symbolic li
 - **THEN** no skipped links are mentioned
 
 ### Requirement: Move linked and pattern entries into the repository
-"Move to .shogunai.json" SHALL move a linked entry into `link` instead of `copy`, and SHALL move a pattern entry unchanged, not anchored, into the list that matches its mode.
+"Move to .taxilane.json" SHALL move a linked entry into `link` instead of `copy`, and SHALL move a pattern entry unchanged, not anchored, into the list that matches its mode.
 
 #### Scenario: Linked file and pattern
-- **WHEN** the local files are `local.properties` in link mode and `*.jks` in copy mode, the user activates "Move to .shogunai.json" and saves
-- **THEN** `.shogunai.json` has `/local.properties` in `link` and `*.jks` in `copy`, and the project has no local files left
+- **WHEN** the local files are `local.properties` in link mode and `*.jks` in copy mode, the user activates "Move to .taxilane.json" and saves
+- **THEN** `.taxilane.json` has `/local.properties` in `link` and `*.jks` in `copy`, and the project has no local files left
 
 ### Requirement: Suggest linking the detected mobile secrets
-The "Worktree files" section SHALL list each suggested mobile secret with its path and kind and an action to link it from `.shogunai.json`, and each keystore warning with its file, key and value. Using the action SHALL add the anchored pattern to `link` as a pending, unsaved change shown with the repository's patterns, written only when the user saves and confirms the preview. The action SHALL NOT be offered while `.shogunai.json` can't be read.
+The "Worktree files" section SHALL list each suggested mobile secret with its path and kind and an action to link it from `.taxilane.json`, and each keystore warning with its file, key and value. Using the action SHALL add the anchored pattern to `link` as a pending, unsaved change shown with the repository's patterns, written only when the user saves and confirms the preview. The action SHALL NOT be offered while `.taxilane.json` can't be read.
 
 #### Scenario: Suggestion shown
 - **WHEN** the user opens the settings of a project whose base repository has an ignored `app/google-services.json` that nothing provisions
@@ -565,14 +565,14 @@ The "Worktree files" section SHALL list each suggested mobile secret with its pa
 
 #### Scenario: Accept a suggestion
 - **WHEN** the user links the suggested `app/google-services.json`
-- **THEN** `/app/google-services.json` appears among the repository's patterns as pending and linked, the change counts as unsaved, and `.shogunai.json` is unchanged until the user saves
+- **THEN** `/app/google-services.json` appears among the repository's patterns as pending and linked, the change counts as unsaved, and `.taxilane.json` is unchanged until the user saves
 
 #### Scenario: Keystore warning
 - **WHEN** `keystore.properties` contains `storeFile=../signing/release.jks`
 - **THEN** the section warns that `storeFile` in `keystore.properties` points outside the repository and won't resolve from a worktree
 
 #### Scenario: Unreadable repository file
-- **WHEN** `.shogunai.json` is malformed and a mobile secret is suggested
+- **WHEN** `.taxilane.json` is malformed and a mobile secret is suggested
 - **THEN** the suggestion is listed without the action to link it
 
 #### Scenario: Nothing to suggest
@@ -603,15 +603,15 @@ The "Repository configuration" section SHALL offer a switch for the Flutter prov
 
 #### Scenario: Turn Flutter on
 - **WHEN** the user turns on Flutter and saves
-- **THEN** `.shogunai.json` declares `"providers": { "flutter": {} }` and its other providers are kept
+- **THEN** `.taxilane.json` declares `"providers": { "flutter": {} }` and its other providers are kept
 
 #### Scenario: Accept the suggestion
 - **WHEN** the repository's `pubspec.yaml` depends on the Flutter SDK and the user uses the Flutter suggestion
-- **THEN** the Flutter switch is on, the change counts as unsaved and `.shogunai.json` is unchanged until the user saves
+- **THEN** the Flutter switch is on, the change counts as unsaved and `.taxilane.json` is unchanged until the user saves
 
 #### Scenario: Turn Flutter off
 - **WHEN** the repository declares Flutter, the user turns it off and saves
-- **THEN** `.shogunai.json` no longer contains `providers.flutter` and its other providers are kept
+- **THEN** `.taxilane.json` no longer contains `providers.flutter` and its other providers are kept
 
 ### Requirement: No duplicate local file entries
 The system SHALL NOT add an entry to the project's local files that is already present in the list.
@@ -628,7 +628,7 @@ The system SHALL NOT add an entry to the project's local files that is already p
 When the base repository declares post-creation commands, the project configuration screen SHALL say how many there are and where they're listed.
 
 #### Scenario: Two commands declared
-- **WHEN** the repository's `.shogunai.json` declares two post-creation commands and no patterns
+- **WHEN** the repository's `.taxilane.json` declares two post-creation commands and no patterns
 - **THEN** the screen says two commands run after creation and points to the repository configuration section, and doesn't say the repository declares nothing
 
 ### Requirement: Turn on the Node provider
@@ -636,27 +636,27 @@ The "Repository configuration" section SHALL offer a switch for the Node provide
 
 #### Scenario: Turn Node on
 - **WHEN** the user turns on Node and saves
-- **THEN** `.shogunai.json` declares `"providers": { "node": {} }` and its other providers are kept
+- **THEN** `.taxilane.json` declares `"providers": { "node": {} }` and its other providers are kept
 
 #### Scenario: Accept the suggestion
 - **WHEN** the repository's main folder has `package.json` and the user uses the Node suggestion
-- **THEN** the Node switch is on, the change counts as unsaved and `.shogunai.json` is unchanged until the user saves
+- **THEN** the Node switch is on, the change counts as unsaved and `.taxilane.json` is unchanged until the user saves
 
 #### Scenario: Turn Node off
 - **WHEN** the repository declares Node, the user turns it off and saves
-- **THEN** `.shogunai.json` no longer contains `providers.node` and its other providers are kept
+- **THEN** `.taxilane.json` no longer contains `providers.node` and its other providers are kept
 
 ### Requirement: Turn on the Python provider
 The "Repository configuration" section SHALL offer a switch for the Python provider on every operating system, with no options, and the Python stack's suggestion SHALL turn it on as an unsaved change.
 
 #### Scenario: Turn Python on
 - **WHEN** the user turns on Python and saves
-- **THEN** `.shogunai.json` declares `"providers": { "python": {} }` and its other providers are kept
+- **THEN** `.taxilane.json` declares `"providers": { "python": {} }` and its other providers are kept
 
 #### Scenario: Accept the suggestion
 - **WHEN** the repository's main folder has `pyproject.toml` and the user uses the Python suggestion
-- **THEN** the Python switch is on, the change counts as unsaved and `.shogunai.json` is unchanged until the user saves
+- **THEN** the Python switch is on, the change counts as unsaved and `.taxilane.json` is unchanged until the user saves
 
 #### Scenario: Turn Python off
 - **WHEN** the repository declares Python, the user turns it off and saves
-- **THEN** `.shogunai.json` no longer contains `providers.python` and its other providers are kept
+- **THEN** `.taxilane.json` no longer contains `providers.python` and its other providers are kept

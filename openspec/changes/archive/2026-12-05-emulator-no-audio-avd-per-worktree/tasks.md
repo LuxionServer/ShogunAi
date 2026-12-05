@@ -5,7 +5,7 @@
 - [x] 1.1 Add `audio: Boolean = false` to `EmulatorProvider`; parse it with `optionalBoolean` in `ProviderDeclarations.kt`, add it to the emulator's owned option fields and write it in `emulatorOptions` only when `true`; tests for parsing, the invalid value and the round trip
 - [x] 1.2 `emulatorCommand` drops `-read-only` and adds `-no-audio` unless `audio`; `AndroidSdk.startEmulator` takes `audio`; update `SharedDeviceStatesAndroidSdk` and the test fakes
 - [x] 1.3 `StartWorktreeEmulatorUseCase` takes `audio: Boolean? = null` and passes `audio ?: provider.audio`; tests for the default, the repository option and the per-start override
-- [x] 1.4 `shogun emulator start --audio` (parsing, start-only check, help text); CLI tests
+- [x] 1.4 `taxilane emulator start --audio` (parsing, start-only check, help text); CLI tests
 - [x] 1.5 Keep `audio` when the desktop app saves the repository settings (check `RepositoryConfigDraft`); test
 
 ## 2. One AVD per worktree
@@ -18,7 +18,7 @@
 ## 3. Delete a worktree's AVDs on removal
 
 - [x] 3.1 `WorktreeAvdRemoval` (before: find clones and stop a running emulator; after: delete clones); tests
-- [x] 3.2 Plug it into `WorktreeFolderRemoval` and carry `deletedAvds`/`avdFailures` through `HolderClosing`, `CleanupReport` and the removal report; wire it in `ShogunEngine`; tests for clean, remove and a failed folder removal keeping the clones
+- [x] 3.2 Plug it into `WorktreeFolderRemoval` and carry `deletedAvds`/`avdFailures` through `HolderClosing`, `CleanupReport` and the removal report; wire it in `TaxilaneEngine`; tests for clean, remove and a failed folder removal keeping the clones
 - [x] 3.3 CLI: `deleted AVD …` and failures in `clean` and `remove`, `would delete AVD …` in the dry run, `avdsDeleted` in their JSON; tests
 - [x] 3.4 Desktop app: the cleanup result counts deleted AVDs (English and Spanish); test
 

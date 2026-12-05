@@ -1,7 +1,7 @@
 # multirepo-desktop Specification
 
 ## Purpose
-Shows multirepos and their groups in the desktop app, and lets the user add and configure a multirepo and create a change across several repositories without the command line, writing the same declaration as `shogun multirepo`.
+Shows multirepos and their groups in the desktop app, and lets the user add and configure a multirepo and create a change across several repositories without the command line, writing the same declaration as `taxilane multirepo`.
 
 ## Requirements
 
@@ -62,7 +62,7 @@ Each change group's header SHALL show as its title the group's branch without th
 - **THEN** the header shows "Merged"
 
 ### Requirement: Group header actions
-Each change group's header SHALL offer "Open all in <default runner>" as its button and, in its ⋯ menu, "Open all with…", "Add repository" and "Clean up group". Opening all SHALL work as `shogun open <id> --herdr` or `--orca`, "Add repository" as `shogun new <id> --repos <alias>`, and "Clean up group", enabled only for a cleanup candidate, SHALL be confirmed before removing the group as `shogun clean --yes` would.
+Each change group's header SHALL offer "Open all in <default runner>" as its button and, in its ⋯ menu, "Open all with…", "Add repository" and "Clean up group". Opening all SHALL work as `taxilane open <id> --herdr` or `--orca`, "Add repository" as `taxilane new <id> --repos <alias>`, and "Clean up group", enabled only for a cleanup candidate, SHALL be confirmed before removing the group as `taxilane clean --yes` would.
 
 #### Scenario: Open all
 - **WHEN** Herdr is the default runner and the user activates "Open all in Herdr" on `feature/TASK-1`
@@ -97,7 +97,7 @@ Each change group's header SHALL offer "Open all in <default runner>" as its but
 - **THEN** the line is truncated and its tooltip shows the full branch and repositories
 
 ### Requirement: Open the multirepo agent from the app
-The multirepo view SHALL offer opening the multirepo agent in Herdr in its header's "More" (⋯) menu, as "Open multirepo agent in Herdr" when Herdr is the default runner or as "Herdr" under "Open multirepo agent with…" otherwise, which opens the multirepo agent as `shogun open --herdr` does in the multirepo folder, and SHALL tell apart, in English and Spanish, that the agent was opened, started in its already open workspace, or focused.
+The multirepo view SHALL offer opening the multirepo agent in Herdr in its header's "More" (⋯) menu, as "Open multirepo agent in Herdr" when Herdr is the default runner or as "Herdr" under "Open multirepo agent with…" otherwise, which opens the multirepo agent as `taxilane open --herdr` does in the multirepo folder, and SHALL tell apart, in English and Spanish, that the agent was opened, started in its already open workspace, or focused.
 
 #### Scenario: Open the multirepo agent
 - **WHEN** the user activates it in `product`'s view
@@ -127,7 +127,7 @@ In every view other than the multirepo view, the row of a worktree that belongs 
 - **THEN** its `app` and `api` child rows show no group tag
 
 ### Requirement: Add a multirepo from the app
-The user SHALL be able to add a multirepo by dropping a folder on the sidebar or choosing it with "Add multirepo". Before confirming, the app SHALL list the Git repositories directly inside the folder, and any added from elsewhere, with their aliases, which already are projects, the proposed worktrees folder of each (optional) and the groups detected by branch. Confirming SHALL write the declaration as `shogun multirepo init` and `add-repo` do, and approve it.
+The user SHALL be able to add a multirepo by dropping a folder on the sidebar or choosing it with "Add multirepo". Before confirming, the app SHALL list the Git repositories directly inside the folder, and any added from elsewhere, with their aliases, which already are projects, the proposed worktrees folder of each (optional) and the groups detected by branch. Confirming SHALL write the declaration as `taxilane multirepo init` and `add-repo` do, and approve it.
 
 #### Scenario: Detected repositories
 - **WHEN** the user drops `~/projects/product`, which contains `product-app`, `product-api`, `product-docs` and a folder `notes`
@@ -135,7 +135,7 @@ The user SHALL be able to add a multirepo by dropping a folder on the sidebar or
 
 #### Scenario: Confirm
 - **WHEN** the user keeps `app` and `api`, accepts the proposed folder only for `api` and confirms
-- **THEN** `~/projects/product/.shogunai-multirepo.json` declares them, `product-api` is registered with worktrees in `~/projects/product-worktrees/api`, `product-app`'s project is unchanged, the multirepo is approved, and the sidebar shows the folder
+- **THEN** `~/projects/product/.taxilane-multirepo.json` declares them, `product-api` is registered with worktrees in `~/projects/product-worktrees/api`, `product-app`'s project is unchanged, the multirepo is approved, and the sidebar shows the folder
 
 #### Scenario: Folder with an existing declaration
 - **WHEN** the user drops a cloned `~/projects/product` whose declaration lists `api` as `/srv/other/api`
@@ -146,7 +146,7 @@ The user SHALL be able to add a multirepo by dropping a folder on the sidebar or
 - **THEN** the dialog says a multirepo can't be declared inside a repository and offers no confirmation
 
 ### Requirement: Multirepo settings
-The multirepo SHALL have a settings screen to set its name, add, remove and rename repositories, choose the defaults, set the proposed worktrees folder, edit the shared variables, edit the multirepo agent with the projects' agent editor and delete the multirepo, saving as the `shogun multirepo` subcommands do, with the agent in the user's ShogunAi folder. The screen SHALL say when the declaration holds an ignored `agent`, and SHALL NOT save while the multirepo needs review.
+The multirepo SHALL have a settings screen to set its name, add, remove and rename repositories, choose the defaults, set the proposed worktrees folder, edit the shared variables, edit the multirepo agent with the projects' agent editor and delete the multirepo, saving as the `taxilane multirepo` subcommands do, with the agent in the user's Taxilane folder. The screen SHALL say when the declaration holds an ignored `agent`, and SHALL NOT save while the multirepo needs review.
 
 #### Scenario: Set the name
 - **WHEN** the user types `Product` in the name field and saves
@@ -154,26 +154,26 @@ The multirepo SHALL have a settings screen to set its name, add, remove and rena
 
 #### Scenario: Change the default repositories
 - **WHEN** the user unchecks `api` in the default repositories and saves
-- **THEN** `defaultRepos` is `["app"]` and `shogun multirepo show` reports it
+- **THEN** `defaultRepos` is `["app"]` and `taxilane multirepo show` reports it
 
 #### Scenario: Change the agent
 - **WHEN** the user sets the multirepo agent to `codex` and saves
-- **THEN** `.shogunai-multirepo.json` is unchanged and `shogun open --herdr` in the multirepo folder runs `codex`, without Headroom unless the user turned it on
+- **THEN** `.taxilane-multirepo.json` is unchanged and `taxilane open --herdr` in the multirepo folder runs `codex`, without Headroom unless the user turned it on
 
 #### Scenario: Delete the multirepo
 - **WHEN** the user deletes the multirepo and confirms
 - **THEN** the declaration is removed, its projects go back to the top level of the sidebar unchanged, and no worktree is touched
 
 #### Scenario: Changed from the command line
-- **WHEN** `shogun multirepo add-repo docs product-docs` runs while the app is open
+- **WHEN** `taxilane multirepo add-repo docs product-docs` runs while the app is open
 - **THEN** the app shows `docs` in the multirepo after its next refresh
 
 #### Scenario: Needs review
-- **WHEN** the multirepo's declaration changed outside ShogunAi
+- **WHEN** the multirepo's declaration changed outside Taxilane
 - **THEN** the settings screen points to the review and saves nothing
 
 ### Requirement: New change from the app
-The multirepo view SHALL offer "New change", a dialog like "New worktree" with the change id, feature or fix, fetching first, one checkbox per repository with the default repositories checked, and a selector of where to open the new worktrees. It SHALL create the group as `shogun new <id> --repos` does, report each repository's result and then open the group in the chosen runner as "Open all" does.
+The multirepo view SHALL offer "New change", a dialog like "New worktree" with the change id, feature or fix, fetching first, one checkbox per repository with the default repositories checked, and a selector of where to open the new worktrees. It SHALL create the group as `taxilane new <id> --repos` does, report each repository's result and then open the group in the chosen runner as "Open all" does.
 
 #### Scenario: Create a change
 - **WHEN** the user enters `TASK-20`, keeps `app` and `api` checked, sets the selector to not opening and confirms
@@ -238,7 +238,7 @@ The sidebar SHALL NOT list as a loose project one whose base repository is the m
 - **THEN** the app explains that it's a multirepo and adds nothing
 
 ### Requirement: Workspace repository in the multirepo settings
-The multirepo settings SHALL show the workspace repository, marked as detected when the declaration doesn't state it, with a checkbox to declare it, a field for its alias, a checkbox to include it in the default repositories, an option to turn detection off and, when it is declared or turned off, "Return to detection", saving as `shogun multirepo workspace` does.
+The multirepo settings SHALL show the workspace repository, marked as detected when the declaration doesn't state it, with a checkbox to declare it, a field for its alias, a checkbox to include it in the default repositories, an option to turn detection off and, when it is declared or turned off, "Return to detection", saving as `taxilane multirepo workspace` does.
 
 #### Scenario: Declare a detected workspace
 - **WHEN** the settings of `product` show `workspace` as detected and the user checks "Declare" and saves
@@ -261,18 +261,18 @@ The multirepo settings SHALL show the workspace repository, marked as detected w
 - **THEN** the settings don't offer "Return to detection"
 
 ### Requirement: Register an existing multirepo from the app
-Adding a multirepo from the app with a folder that already has a declaration SHALL show its review (each declared repository with its resolved path, the worktrees root and the workspace repository) and, on confirmation, approve it and register a project for each declared repository without one, as `shogun multirepo init` does there, leaving the declaration's repositories unchanged.
+Adding a multirepo from the app with a folder that already has a declaration SHALL show its review (each declared repository with its resolved path, the worktrees root and the workspace repository) and, on confirmation, approve it and register a project for each declared repository without one, as `taxilane multirepo init` does there, leaving the declaration's repositories unchanged.
 
 #### Scenario: Moved multirepo dropped on the sidebar
 - **WHEN** the user drops `~/work/product`, whose declaration lists `app` and `api`, and the multirepo isn't known
 - **THEN** the dialog says the folder already declares a multirepo and lists `app` and `api` with their paths, and confirming approves it and makes the sidebar show the folder with both projects
 
 ### Requirement: Shared variables in the multirepo settings
-The multirepo settings SHALL list each shared variable with its repository, name and template, let the user edit its template, remove it and add one choosing the repository, and save them with the rest of the settings as `shogun multirepo env` does. An invalid row SHALL be marked with its problem and SHALL keep the settings from saving.
+The multirepo settings SHALL list each shared variable with its repository, name and template, let the user edit its template, remove it and add one choosing the repository, and save them with the rest of the settings as `taxilane multirepo env` does. An invalid row SHALL be marked with its problem and SHALL keep the settings from saving.
 
 #### Scenario: Add a variable
 - **WHEN** the user adds `API_URL` for `app` with the template `http://localhost:${port:api.http}` and saves
-- **THEN** `env.app.API_URL` holds that template, `shogun multirepo env` lists it, and the multirepo is still approved
+- **THEN** `env.app.API_URL` holds that template, `taxilane multirepo env` lists it, and the multirepo is still approved
 
 #### Scenario: Remove a variable
 - **WHEN** the user removes `app`'s `API_URL`, its last shared variable, and saves
@@ -280,9 +280,9 @@ The multirepo settings SHALL list each shared variable with its repository, name
 
 #### Scenario: Invalid row
 - **WHEN** the user types `${port}` as a template
-- **THEN** the row says ports a repository uses itself are declared in its own `.shogunai.json`, and "Save" stays disabled until it's fixed or removed
+- **THEN** the row says ports a repository uses itself are declared in its own `.taxilane.json`, and "Save" stays disabled until it's fixed or removed
 
-#### Scenario: Variables ShogunAi can't rewrite
+#### Scenario: Variables Taxilane can't rewrite
 - **WHEN** the declaration's `env` holds a non-string value
 - **THEN** the section names the problem, says to fix the file by hand, and doesn't offer editing
 
@@ -323,7 +323,7 @@ The multirepo settings SHALL list the repositories with the shared list row: the
 - **THEN** the row offers "Rename", and it offers no "Rename" while the alias is unchanged
 
 ### Requirement: Open the multirepo agent in Orca from the app
-The multirepo view SHALL offer opening the multirepo agent in Orca in its header's "More" (⋯) menu, only when Orca is installed, as "Open multirepo agent in Orca" when Orca is the default runner or as "Orca" under "Open multirepo agent with…" otherwise, which opens the multirepo agent as `shogun open --orca` does in the multirepo folder, and SHALL tell apart, in English and Spanish, that the agent was started or focused.
+The multirepo view SHALL offer opening the multirepo agent in Orca in its header's "More" (⋯) menu, only when Orca is installed, as "Open multirepo agent in Orca" when Orca is the default runner or as "Orca" under "Open multirepo agent with…" otherwise, which opens the multirepo agent as `taxilane open --orca` does in the multirepo folder, and SHALL tell apart, in English and Spanish, that the agent was started or focused.
 
 #### Scenario: Open the multirepo agent in Orca
 - **WHEN** the user activates it in `product`'s view and Orca has a workspace in the multirepo folder without a live agent
@@ -357,11 +357,11 @@ The multirepo view's repository alias column SHALL be as wide as its longest ali
 - **THEN** it is truncated and its tooltip shows it whole
 
 ### Requirement: The app never forgets a multirepo on its own
-Loading or reloading the known multirepos SHALL NOT change `~/.shogunai/multirepos.json`: an entry, its approval and its local agent SHALL stay until the user removes it.
+Loading or reloading the known multirepos SHALL NOT change `~/.taxilane/multirepos.json`: an entry, its approval and its local agent SHALL stay until the user removes it.
 
 #### Scenario: Volume unmounted when the app opens
-- **WHEN** `~/.shogunai/multirepos.json` lists `/Volumes/External/main-multirepo`, approved and with a local agent, and the app opens while `/Volumes/External` isn't mounted
-- **THEN** `~/.shogunai/multirepos.json` is unchanged
+- **WHEN** `~/.taxilane/multirepos.json` lists `/Volumes/External/main-multirepo`, approved and with a local agent, and the app opens while `/Volumes/External` isn't mounted
+- **THEN** `~/.taxilane/multirepos.json` is unchanged
 
 #### Scenario: Volume mounted again
 - **WHEN** the volume is mounted again and the app reloads
@@ -375,7 +375,7 @@ The sidebar SHALL list each known multirepo whose declaration can't be read, nam
 - **THEN** the sidebar shows `main-multirepo` marked as unavailable, its tooltip says its folder can't be reached, and the projects of its repositories are listed at the top level
 
 #### Scenario: Declaration deleted
-- **WHEN** the known multirepo's folder exists but has no `.shogunai-multirepo.json`
+- **WHEN** the known multirepo's folder exists but has no `.taxilane-multirepo.json`
 - **THEN** the sidebar shows it as unavailable because the folder has no declaration
 
 #### Scenario: Declaration invalid
@@ -387,7 +387,7 @@ Selecting an unavailable multirepo SHALL show its folder, why it's unavailable a
 
 #### Scenario: Remove after confirming
 - **WHEN** the user selects the unavailable `main-multirepo`, clicks "Remove" and confirms
-- **THEN** `~/.shogunai/multirepos.json` no longer lists it nor keeps its approval or local agent, it leaves the sidebar and the app shows the active worktrees
+- **THEN** `~/.taxilane/multirepos.json` no longer lists it nor keeps its approval or local agent, it leaves the sidebar and the app shows the active worktrees
 
 #### Scenario: Removal cancelled
 - **WHEN** the user clicks "Remove" and cancels the confirmation
@@ -406,10 +406,10 @@ A group's actions SHALL work from any view that offers them, acting on the group
 
 #### Scenario: Add a repository from Active
 - **WHEN** `product` has `app`, `api` and `docs`, the group `feature/TASK-1` has `app` and `api`, and the user opens the `TASK-1` row's menu in "Active"
-- **THEN** "Add repository" offers `docs`, and picking it creates `docs`'s worktree as `shogun new TASK-1 --repos docs` would
+- **THEN** "Add repository" offers `docs`, and picking it creates `docs`'s worktree as `taxilane new TASK-1 --repos docs` would
 
 ### Requirement: Show a folder's existing declaration when adding it
-When the folder added as a multirepo already has a declaration, the app SHALL show it as `shogun multirepo trust` shows it.
+When the folder added as a multirepo already has a declaration, the app SHALL show it as `taxilane multirepo trust` shows it.
 
 #### Scenario: Cloned declaration reviewed
 - **WHEN** the user drops a cloned `~/projects/product` whose declaration lists `api` as `/srv/other/api`

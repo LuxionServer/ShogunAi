@@ -1,7 +1,7 @@
 # shared-composition Specification
 
 ## Purpose
-Keeps the command line and the desktop app behaving the same by giving both one wiring of ShogunAi's operations, with every dependency required and the differences between the two surfaces declared in one place.
+Keeps the command line and the desktop app behaving the same by giving both one wiring of Taxilane's operations, with every dependency required and the differences between the two surfaces declared in one place.
 
 ## Requirements
 
@@ -35,4 +35,4 @@ The real implementation of each dependency of the shared graph SHALL be chosen i
 
 #### Scenario: Both surfaces start on the same machine
 - **WHEN** the command line and the desktop app start with the same host environment
-- **THEN** both use the same real implementations, reading the same files under `~/.shogunai`
+- **THEN** both use the same real implementations, reading the same files under `~/.taxilane`

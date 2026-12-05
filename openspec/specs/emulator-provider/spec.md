@@ -6,7 +6,7 @@ Defines the emulator provider: an opt-in Android provider that gives each worktr
 ## Requirements
 
 ### Requirement: Opt-in emulator provider
-Everything the emulator provider does SHALL apply only to repositories whose `.shogunai.json` declares `"providers": { "emulator": { … } }`. For any other repository the system SHALL NOT look for an Android SDK, list AVDs, query `adb`, reserve emulator ports, add `ANDROID_SERIAL`, nor show emulator settings, states or actions.
+Everything the emulator provider does SHALL apply only to repositories whose `.taxilane.json` declares `"providers": { "emulator": { … } }`. For any other repository the system SHALL NOT look for an Android SDK, list AVDs, query `adb`, reserve emulator ports, add `ANDROID_SERIAL`, nor show emulator settings, states or actions.
 
 #### Scenario: Repository without the provider
 - **WHEN** a repository doesn't declare the emulator provider and its worktree screen, configuration or environment is used
@@ -14,7 +14,7 @@ Everything the emulator provider does SHALL apply only to repositories whose `.s
 
 #### Scenario: Machine without an Android SDK
 - **WHEN** the machine has no Android SDK and the repository doesn't declare the provider
-- **THEN** ShogunAi works as before with no error or warning about Android
+- **THEN** Taxilane works as before with no error or warning about Android
 
 ### Requirement: Choose the AVD
 The system SHALL choose the AVD for a worktree's emulator in this order: the AVD given for that start, the project's machine setting, the repository's preferred `avd` if it exists on the machine, and the first AVD the SDK lists. No AVD on the machine SHALL fail the start with an error that says how to create one.
@@ -59,7 +59,7 @@ For a repository that declares the provider, the system SHALL reserve a worktree
 
 #### Scenario: Serial in the environment
 - **WHEN** a worktree acquired console port 5556 by starting its emulator
-- **THEN** its environment contains `ANDROID_SERIAL=emulator-5556`, delivered by `shogun env`, the `SessionStart` hook and the environment file
+- **THEN** its environment contains `ANDROID_SERIAL=emulator-5556`, delivered by `taxilane env`, the `SessionStart` hook and the environment file
 
 #### Scenario: Two worktrees
 - **WHEN** two worktrees of the repository start their emulators
@@ -109,7 +109,7 @@ Starting SHALL first acquire the worktree's emulator from the pool when the work
 - **THEN** the emulator is started with no window
 
 #### Scenario: Without audio by default
-- **WHEN** the user runs `shogun emulator start` in a worktree of a repository that doesn't declare `"audio": true`
+- **WHEN** the user runs `taxilane emulator start` in a worktree of a repository that doesn't declare `"audio": true`
 - **THEN** the emulator's command line contains `-no-audio`
 
 #### Scenario: Boot timeout
@@ -144,7 +144,7 @@ The system SHALL report a worktree's emulator as not acquired when the worktree 
 - **THEN** stopping succeeds and nothing else happens
 
 ### Requirement: Query adb sparingly for emulator states
-The desktop app SHALL read the emulator device list with a single `adb devices` call for all the reads made within the same 2 seconds, whichever projects or views ask for it. It SHALL query an emulator's boot property only until it has seen that emulator's boot completed, and again only after that emulator leaves the device list, stops being reported as `device`, or is stopped through ShogunAi.
+The desktop app SHALL read the emulator device list with a single `adb devices` call for all the reads made within the same 2 seconds, whichever projects or views ask for it. It SHALL query an emulator's boot property only until it has seen that emulator's boot completed, and again only after that emulator leaves the device list, stops being reported as `device`, or is stopped through Taxilane.
 
 #### Scenario: Several Android projects checked together
 - **WHEN** three projects that declare the emulator provider are checked in the same auto-refresh cycle
@@ -158,8 +158,8 @@ The desktop app SHALL read the emulator device list with a single `adb devices` 
 - **WHEN** a running `emulator-5556` disappears from the device list and later shows up again as `device`
 - **THEN** its boot property is queried again, and it's reported as booting until the boot completes
 
-#### Scenario: Stopped through ShogunAi
-- **WHEN** the user stops `emulator-5556` from ShogunAi and starts it again
+#### Scenario: Stopped through Taxilane
+- **WHEN** the user stops `emulator-5556` from Taxilane and starts it again
 - **THEN** its state is read fresh after the stop, and it's reported as booting until its boot property says the boot completed
 
 ### Requirement: Fail early when the emulator exits
@@ -170,21 +170,21 @@ While waiting for a started emulator to boot, the system SHALL notice when the e
 - **THEN** starting fails within a few seconds with the emulator's last log lines, and no timeout is waited
 
 ### Requirement: Tell the agent to start the emulator before using it
-The `SessionStart` hint for a repository that declares the provider SHALL state that the agent must run `shogun emulator start` before using the device, every time, because the device may have been released to another worktree since the session began, that the command prints the serial to use, and that when the pool is full it can be retried with `--wait`, run in the background.
+The `SessionStart` hint for a repository that declares the provider SHALL state that the agent must run `taxilane emulator start` before using the device, every time, because the device may have been released to another worktree since the session began, that the command prints the serial to use, and that when the pool is full it can be retried with `--wait`, run in the background.
 
 #### Scenario: Hint after a session starts
 - **WHEN** a session starts in a worktree of a repository with the provider
-- **THEN** the hint says to run `shogun emulator start` before installing the app or running instrumented tests, that the device may have been released, and that `shogun emulator start --wait` in the background waits for a full pool
+- **THEN** the hint says to run `taxilane emulator start` before installing the app or running instrumented tests, that the device may have been released, and that `taxilane emulator start --wait` in the background waits for a full pool
 
 #### Scenario: Start after a release
-- **WHEN** an agent's device was released and another worktree took its port, and the agent runs `shogun emulator start`
+- **WHEN** an agent's device was released and another worktree took its port, and the agent runs `taxilane emulator start`
 - **THEN** the worktree acquires a device again and the output names the serial to use
 
 ### Requirement: Explain a released emulator
 Reporting a worktree's emulator that was released to make room for another SHALL say that it was released, when, and for which worktree, until the worktree acquires an emulator again.
 
 #### Scenario: Status after a release
-- **WHEN** `TASK-1`'s emulator was released for `TASK-2` and `shogun emulator status` runs in `TASK-1`
+- **WHEN** `TASK-1`'s emulator was released for `TASK-2` and `taxilane emulator status` runs in `TASK-1`
 - **THEN** it reports the emulator as not acquired and says it was released for `TASK-2` and when
 
 ### Requirement: Choose which free console port to reserve
@@ -262,14 +262,14 @@ When the emulator doesn't answer the request to exit, the stop SHALL fail with a
 - **THEN** the stop fails with an error saying `emulator-5556` didn't answer the request to exit and that its emulator process, the one started on port 5556, has to be ended before starting it again
 
 ### Requirement: Keep the emulator's audio when asked
-The emulator provider's declaration in `.shogunai.json` SHALL accept a boolean `audio` option, `false` by default, and `shogun emulator start` SHALL accept `--audio`. Either one SHALL start the emulator without `-no-audio`. A non-boolean `audio` SHALL make the repository configuration invalid, and saving the repository settings SHALL keep the option.
+The emulator provider's declaration in `.taxilane.json` SHALL accept a boolean `audio` option, `false` by default, and `taxilane emulator start` SHALL accept `--audio`. Either one SHALL start the emulator without `-no-audio`. A non-boolean `audio` SHALL make the repository configuration invalid, and saving the repository settings SHALL keep the option.
 
 #### Scenario: Repository keeps audio
 - **WHEN** the repository declares `"providers": { "emulator": { "audio": true } }` and the user starts the emulator
 - **THEN** the emulator's command line has no `-no-audio`
 
 #### Scenario: One start with audio
-- **WHEN** the repository doesn't declare `audio` and the user runs `shogun emulator start --audio`
+- **WHEN** the repository doesn't declare `audio` and the user runs `taxilane emulator start --audio`
 - **THEN** that emulator's command line has no `-no-audio`
 
 #### Scenario: Invalid audio option
@@ -278,7 +278,7 @@ The emulator provider's declaration in `.shogunai.json` SHALL accept a boolean `
 
 #### Scenario: Option kept on save
 - **WHEN** the repository declares `"emulator": { "audio": true }` and the user saves the repository settings in the desktop app
-- **THEN** `.shogunai.json` still declares `"audio": true`
+- **THEN** `.taxilane.json` still declares `"audio": true`
 
 ### Requirement: One AVD per worktree
 The first time a worktree's emulator starts with a chosen AVD, the system SHALL clone that AVD into one owned by the worktree, named after the chosen AVD and the worktree, by copying its folder and its `.ini` file with their paths and the AVD's name changed to the clone's, and start the clone from then on. The clone's data SHALL survive the emulator's restarts and SHALL NOT be shared with other worktrees.
@@ -330,10 +330,10 @@ The AVDs cloned for worktrees SHALL NOT be offered or counted as AVDs to choose 
 - **THEN** only `Pixel_8_API_35` is offered
 
 ### Requirement: Delete a worktree's AVDs with the worktree
-Removing a worktree, by `shogun clean`, `shogun remove` or the desktop app, SHALL stop the worktree's emulator when it is running and delete every AVD cloned for that worktree once its folder is removed, and report each deleted AVD. A worktree whose folder couldn't be removed SHALL keep its AVDs. An AVD that can't be deleted SHALL be reported without failing the removal.
+Removing a worktree, by `taxilane clean`, `taxilane remove` or the desktop app, SHALL stop the worktree's emulator when it is running and delete every AVD cloned for that worktree once its folder is removed, and report each deleted AVD. A worktree whose folder couldn't be removed SHALL keep its AVDs. An AVD that can't be deleted SHALL be reported without failing the removal.
 
 #### Scenario: Cleaned worktree loses its AVD
-- **WHEN** `shogun clean --yes` removes a worktree that has a clone of `Pixel_8_API_35`
+- **WHEN** `taxilane clean --yes` removes a worktree that has a clone of `Pixel_8_API_35`
 - **THEN** the clone's folder and `.ini` are deleted and the output says `deleted AVD <clone name>`
 
 #### Scenario: Running emulator stopped first
@@ -349,11 +349,11 @@ Removing a worktree, by `shogun clean`, `shogun remove` or the desktop app, SHAL
 - **THEN** the worktree's clones are kept and its emulator keeps running
 
 #### Scenario: Worktree folder already missing
-- **WHEN** `shogun clean --yes` prunes a worktree whose folder was deleted and which has a clone
+- **WHEN** `taxilane clean --yes` prunes a worktree whose folder was deleted and which has a clone
 - **THEN** the clone is deleted
 
 #### Scenario: Dry run
-- **WHEN** `shogun clean` without `--yes` lists a worktree that has a clone
+- **WHEN** `taxilane clean` without `--yes` lists a worktree that has a clone
 - **THEN** it prints `would delete AVD <clone name>` and deletes nothing
 
 #### Scenario: Other worktrees keep theirs

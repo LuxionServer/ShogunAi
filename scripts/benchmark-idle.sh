@@ -39,28 +39,28 @@ create_repository() {
     for index in $(seq 1 "$worktrees"); do
         git -C "$repo" worktree add -q -b "feature/TASK-$index" "$work/worktrees/TASK-$index"
     done
-    mkdir -p "$home/.shogunai"
-    cat > "$home/.shogunai/projects.json" <<JSON
+    mkdir -p "$home/.taxilane"
+    cat > "$home/.taxilane/projects.json" <<JSON
 [{"id":"benchmark","name":"main-repo","config":{"baseRepositoryPath":"$repo","worktreesRoot":"$work/worktrees","secretFiles":[]}}]
 JSON
-    cat > "$home/.shogunai/settings.json" <<JSON
+    cat > "$home/.taxilane/settings.json" <<JSON
 {"tourOffered":true,"resources":{"profile":"$profile"}}
 JSON
 }
 
-measure_shogun_status() {
+measure_taxilane_status() {
     "$root/gradlew" -q -p "$root" :cli:installDist
-    local shogun="$root/cli/build/install/shogun/bin/shogun"
+    local taxilane="$root/cli/build/install/taxilane/bin/taxilane"
     local times="$work/status-times"
     : > "$times"
     for _ in $(seq 1 "$runs"); do
         local start end
         start=$(python3 -c 'import time; print(time.perf_counter())')
-        (cd "$repo" && JAVA_OPTS="-Duser.home=$home" "$shogun" status > /dev/null)
+        (cd "$repo" && JAVA_OPTS="-Duser.home=$home" "$taxilane" status > /dev/null)
         end=$(python3 -c 'import time; print(time.perf_counter())')
         python3 -c "print(f'{$end - $start:.3f}')" >> "$times"
     done
-    echo "shogun status with $worktrees worktrees, $runs runs (seconds): $(sort -n "$times" | paste -sd' ' -)"
+    echo "taxilane status with $worktrees worktrees, $runs runs (seconds): $(sort -n "$times" | paste -sd' ' -)"
     echo "median: $(sort -n "$times" | awk '{ v[NR] = $1 } END { print v[int((NR + 1) / 2)] }') s"
 }
 
@@ -111,5 +111,5 @@ measure_app_processes() {
 }
 
 create_repository
-if $measure_status; then measure_shogun_status; fi
+if $measure_status; then measure_taxilane_status; fi
 if $measure_app; then measure_app_processes; fi

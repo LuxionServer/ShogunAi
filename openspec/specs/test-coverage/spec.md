@@ -1,7 +1,7 @@
 # test-coverage Specification
 
 ## Purpose
-Measures how much of ShogunAi's production code the unit tests exercise, per module, and holds each module to a coverage threshold so that untested code can't slip in unnoticed.
+Measures how much of Taxilane's production code the unit tests exercise, per module, and holds each module to a coverage threshold so that untested code can't slip in unnoticed.
 
 ## Requirements
 

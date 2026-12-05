@@ -4,7 +4,7 @@
 
 The emulator provider starts a worktree's emulator with `emulator -avd <AVD> -port <port> -read-only -no-boot-anim` (`emulatorCommand` in `LocalAndroidSdk.kt`), called from `StartWorktreeEmulatorUseCase`. Every worktree runs the same AVD read-only, which is what lets one AVD run once per worktree, but it also means the worktrees share their starting state and lose whatever they set up. Issue #340 also reports that the emulator's CoreAudio backend deadlocks often on Apple Silicon with macOS 27.
 
-Removing a worktree goes through `WorktreeFolderRemoval`, shared by `CleanUpWorktreesUseCase` (`shogun clean`, the desktop app's cleanup) and `RemoveWorktreeUseCase` (`shogun remove`, the desktop app's removal). It already hosts per-worktree teardown steps (headless app, desktop turn, physical devices, custom pools).
+Removing a worktree goes through `WorktreeFolderRemoval`, shared by `CleanUpWorktreesUseCase` (`taxilane clean`, the desktop app's cleanup) and `RemoveWorktreeUseCase` (`taxilane remove`, the desktop app's removal). It already hosts per-worktree teardown steps (headless app, desktop turn, physical devices, custom pools).
 
 ## Decisions
 
@@ -12,9 +12,9 @@ Removing a worktree goes through `WorktreeFolderRemoval`, shared by `CleanUpWork
 
 The issue's two parts touch the same command line, the same use case and the same spec requirement ("Start a worktree's emulator"), and the second part keeps the first's default. Splitting them would mean two delta specs editing that requirement in sequence and two pull requests for one issue. One change, one pull request closing #340.
 
-### `-no-audio` by default; `audio` in `.shogunai.json` and `--audio` per start
+### `-no-audio` by default; `audio` in `.taxilane.json` and `--audio` per start
 
-Audio is off unless asked. The repository opts back in with a boolean `audio` option of the emulator provider, since an app that needs audio needs it for every developer and agent; a single start opts in with `shogun emulator start --audio` (like `--no-window`). No machine setting: nothing in the issue asks for one and the desktop app's start keeps using the repository's option. Setting `hw.audioInput`/`hw.audioOutput` in `config.ini` was discarded: it would have to be written into every AVD and would hide the choice inside SDK files.
+Audio is off unless asked. The repository opts back in with a boolean `audio` option of the emulator provider, since an app that needs audio needs it for every developer and agent; a single start opts in with `taxilane emulator start --audio` (like `--no-window`). No machine setting: nothing in the issue asks for one and the desktop app's start keeps using the repository's option. Setting `hw.audioInput`/`hw.audioOutput` in `config.ini` was discarded: it would have to be written into every AVD and would hide the choice inside SDK files.
 
 `audio` is parsed with the existing `optionalBoolean` (a string such as `"yes"` is rejected), added to the provider's owned option fields and written back by `emulatorOptions` only when `true`, so saving from the desktop app keeps it and an unset option stays absent.
 
@@ -31,11 +31,11 @@ An AVD is a `<name>.ini` file in the AVD folder (with `path=` to its data folder
 
 The emulator then runs `-avd <clone>` without `-read-only`.
 
-### Clone names: `<base>__shogun_<worktree key>`
+### Clone names: `<base>__taxilane_<worktree key>`
 
-The worktree key is the worktree folder's name with every character outside `[A-Za-z0-9._-]` replaced by `_`, cut to 40 characters, followed by `_` and the first 8 hexadecimal digits of the SHA-256 of the worktree's path. The folder name keeps clones recognisable in Android Studio's Device Manager; the hash keeps two projects' `TASK-123` worktrees apart. Including the base's name means a worktree started with another AVD (`--avd`, a changed setting) gets a clone of that one instead of running the wrong system image; removal deletes every clone ending in `__shogun_<key>`.
+The worktree key is the worktree folder's name with every character outside `[A-Za-z0-9._-]` replaced by `_`, cut to 40 characters, followed by `_` and the first 8 hexadecimal digits of the SHA-256 of the worktree's path. The folder name keeps clones recognisable in Android Studio's Device Manager; the hash keeps two projects' `TASK-123` worktrees apart. Including the base's name means a worktree started with another AVD (`--avd`, a changed setting) gets a clone of that one instead of running the wrong system image; removal deletes every clone ending in `__taxilane_<key>`.
 
-`__shogun_` is the marker that hides clones from the AVD choices: `LocalAndroidSdk.listAvds` filters out names containing it, so the start's choice, the project's AVD setting (`AppContainer`) and `CheckProviderToolsUseCase`'s count only see the user's AVDs.
+`__taxilane_` is the marker that hides clones from the AVD choices: `LocalAndroidSdk.listAvds` filters out names containing it, so the start's choice, the project's AVD setting (`AppContainer`) and `CheckProviderToolsUseCase`'s count only see the user's AVDs.
 
 ### Errors in their own file
 
@@ -60,7 +60,7 @@ Stopping only after Git removed the folder means a removal Git refuses (local ch
 
 If Git can't remove the folder, the second step doesn't run and the clones stay, so a worktree that is still there keeps its device data. The result travels in `HolderClosing` (`deletedAvds`, `avdFailures`) into `CleanupReport` and the removal report; the CLI prints `deleted AVD <name>` and adds `avdsDeleted` to the `clean` and `remove` JSON, and the dry run of `clean` prints `would delete AVD <name>`. Deletion is unconditional (no `--delete-avds` flag, unlike `--delete-simulators`): the issue's criterion is that a cleaned worktree's AVD is deleted, and a clone has no use without its worktree. The desktop app's cleanup result counts deleted AVDs; showing the AVDs it couldn't delete is left as a roadmap follow-up, since the desktop's cleanup issues view would need a new section.
 
-Orphaned clones (of worktrees removed outside ShogunAi) are not looked for in this change; it is listed as a follow-up in the roadmap.
+Orphaned clones (of worktrees removed outside Taxilane) are not looked for in this change; it is listed as a follow-up in the roadmap.
 
 ## Risks
 

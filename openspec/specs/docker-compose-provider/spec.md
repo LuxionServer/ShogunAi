@@ -115,7 +115,7 @@ The system SHALL build a worktree's services on request by running `docker compo
 - **THEN** the result says it failed and why
 
 ### Requirement: Remember the project names given to worktrees
-The system SHALL record, per repository, the Compose project name of each worktree together with the worktree's path whenever it resolves that worktree's environment with reservation or starts or builds its services, in a file under the user's ShogunAi folder outside every repository. An entry SHALL be dropped only once no Docker resource of its project is left and its worktree no longer exists.
+The system SHALL record, per repository, the Compose project name of each worktree together with the worktree's path whenever it resolves that worktree's environment with reservation or starts or builds its services, in a file under the user's Taxilane folder outside every repository. An entry SHALL be dropped only once no Docker resource of its project is left and its worktree no longer exists.
 
 #### Scenario: Recorded on creation
 - **WHEN** a worktree `TASK-123` of `main-repo` is created in a repository that declares the provider

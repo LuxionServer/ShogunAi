@@ -1,12 +1,12 @@
 # installation-check Specification
 
 ## Purpose
-Lets a user, or someone helping them, check in one step that ShogunAi's installation and the tools it relies on are usable on this machine, and learn how to fix each problem, from the CLI and from the desktop app.
+Lets a user, or someone helping them, check in one step that Taxilane's installation and the tools it relies on are usable on this machine, and learn how to fix each problem, from the CLI and from the desktop app.
 
 ## Requirements
 
 ### Requirement: Run the installation check without changing anything
-The system SHALL offer an installation check, as `shogun doctor` in the CLI and as "Check Installation…" in the desktop app's Help menu, that runs every check in this specification in the order listed. It SHALL NOT write, create or delete any file, install anything, start a daemon, or start any program other than to read a version, to list what is installed (Android Virtual Devices, simulator runtimes, a repository's worktrees) or to ask whether a daemon is running (`docker info`).
+The system SHALL offer an installation check, as `taxilane doctor` in the CLI and as "Check Installation…" in the desktop app's Help menu, that runs every check in this specification in the order listed. It SHALL NOT write, create or delete any file, install anything, start a daemon, or start any program other than to read a version, to list what is installed (Android Virtual Devices, simulator runtimes, a repository's worktrees) or to ask whether a daemon is running (`docker info`).
 
 #### Scenario: Nothing changes
 - **WHEN** the installation check runs on a machine where the hooks are outdated and a project's local file is missing
@@ -14,14 +14,14 @@ The system SHALL offer an installation check, as `shogun doctor` in the CLI and 
 
 #### Scenario: Missing multirepo folder isn't forgotten
 - **WHEN** a known multirepo's folder no longer has its declaration
-- **THEN** the check reports it and the multirepo stays in ShogunAi's list of known multirepos
+- **THEN** the check reports it and the multirepo stays in Taxilane's list of known multirepos
 
 #### Scenario: Docker isn't started
 - **WHEN** a project declares `docker-compose` and Docker's daemon isn't running
 - **THEN** the check reports it and Docker's daemon is still not running afterwards
 
 ### Requirement: Every check has a state and a fix
-Each check SHALL report its state: passed, warning, failed, or not found for an optional tool. A check that didn't pass SHALL say what is wrong and the fix to apply. A failure SHALL be something that stops ShogunAi from working; a warning or a missing optional tool SHALL NOT.
+Each check SHALL report its state: passed, warning, failed, or not found for an optional tool. A check that didn't pass SHALL say what is wrong and the fix to apply. A failure SHALL be something that stops Taxilane from working; a warning or a missing optional tool SHALL NOT.
 
 #### Scenario: Passed check
 - **WHEN** Git 2.45 is found
@@ -32,7 +32,7 @@ Each check SHALL report its state: passed, warning, failed, or not found for an 
 - **THEN** its result says what is wrong and how to fix it
 
 ### Requirement: Check Git
-The check SHALL find Git on the host's `PATH` and read its version. It SHALL fail when Git isn't found, when its version can't be read, or when it is older than 2.29, the oldest version with every Git command ShogunAi runs; the fix SHALL be to install or update Git.
+The check SHALL find Git on the host's `PATH` and read its version. It SHALL fail when Git isn't found, when its version can't be read, or when it is older than 2.29, the oldest version with every Git command Taxilane runs; the fix SHALL be to install or update Git.
 
 #### Scenario: Git too old
 - **WHEN** `git --version` prints `git version 2.25.1`
@@ -47,44 +47,44 @@ The check SHALL find Git on the host's `PATH` and read its version. It SHALL fai
 - **THEN** the Git check passes with version 2.39.5 or 2.45.1
 
 ### Requirement: Check where the PATH comes from
-The check SHALL say where the `PATH` used to find tools comes from: the login shell (passes), the process that started ShogunAi (passes), or a fallback because the login shell couldn't be read (warning, naming the shell, with the fix to make the shell start without errors or prompts within 5 seconds).
+The check SHALL say where the `PATH` used to find tools comes from: the login shell (passes), the process that started Taxilane (passes), or a fallback because the login shell couldn't be read (warning, naming the shell, with the fix to make the shell start without errors or prompts within 5 seconds).
 
 #### Scenario: Login shell unreadable
 - **WHEN** the desktop app couldn't read the login shell's `PATH`
 - **THEN** the check warns that the usual install folders were used instead, naming the shell
 
 #### Scenario: Command line
-- **WHEN** `shogun doctor` runs from a terminal
+- **WHEN** `taxilane doctor` runs from a terminal
 - **THEN** the check passes, saying the `PATH` is the one of the process that started it
 
-### Requirement: Check the shogun command
-The check SHALL look for the `shogun` command. It SHALL pass when it is found in a folder of the `PATH`, fail when it isn't found (fix: install it from the desktop app's Settings or the installation guide), fail when it is a launcher installed by the app whose target no longer exists (fix: install it again from Settings), and warn when it was found outside the `PATH` (fix: add its folder to the `PATH`, or restart the terminal on Windows when the folder was just added).
+### Requirement: Check the taxilane command
+The check SHALL look for the `taxilane` command. It SHALL pass when it is found in a folder of the `PATH`, fail when it isn't found (fix: install it from the desktop app's Settings or the installation guide), fail when it is a launcher installed by the app whose target no longer exists (fix: install it again from Settings), and warn when it was found outside the `PATH` (fix: add its folder to the `PATH`, or restart the terminal on Windows when the folder was just added).
 
 #### Scenario: Not on the PATH
-- **WHEN** `shogun` exists in `~/.local/bin` and that folder isn't on the `PATH`
+- **WHEN** `taxilane` exists in `~/.local/bin` and that folder isn't on the `PATH`
 - **THEN** the check warns, naming the folder, with the fix to add it to the `PATH`
 
 #### Scenario: Broken launcher
-- **WHEN** the app's launcher link for `shogun` points to an app that was deleted
+- **WHEN** the app's launcher link for `taxilane` points to an app that was deleted
 - **THEN** the check fails with the fix to install the command again from Settings
 
 ### Requirement: Check Claude Code's hooks
-The check SHALL read ShogunAi's hooks in Claude Code's user settings (`CLAUDE_CONFIG_DIR` or `~/.claude`). It SHALL pass when they are installed and the `shogun` they call is usable, fail when they are installed but `shogun` is missing or a broken launcher (fix: the `shogun` command's fix), warn when they are outdated or missing (fix: `shogun hooks install`), and fail when the settings file can't be parsed (fix: correct the file).
+The check SHALL read Taxilane's hooks in Claude Code's user settings (`CLAUDE_CONFIG_DIR` or `~/.claude`). It SHALL pass when they are installed and the `taxilane` they call is usable, fail when they are installed but `taxilane` is missing or a broken launcher (fix: the `taxilane` command's fix), warn when they are outdated or missing (fix: `taxilane hooks install`), and fail when the settings file can't be parsed (fix: correct the file).
 
 #### Scenario: Hooks call a missing launcher
-- **WHEN** the hooks are installed and `shogun` isn't found
-- **THEN** the hooks check fails, saying the hooks call a `shogun` that doesn't exist
+- **WHEN** the hooks are installed and `taxilane` isn't found
+- **THEN** the hooks check fails, saying the hooks call a `taxilane` that doesn't exist
 
 #### Scenario: Hooks not installed
-- **WHEN** the user settings have no ShogunAi hooks
-- **THEN** the hooks check warns with the fix `shogun hooks install`
+- **WHEN** the user settings have no Taxilane hooks
+- **THEN** the hooks check warns with the fix `taxilane hooks install`
 
 #### Scenario: Invalid settings
 - **WHEN** the user settings file isn't valid JSON
 - **THEN** the hooks check fails, naming the file and the parse error
 
 ### Requirement: Check the agent tools
-The check SHALL look for Claude Code, Herdr and Orca where ShogunAi looks for them when it uses them. A tool that is found SHALL pass, naming where; a tool that isn't found SHALL be reported as not found, with the fix to install it, and SHALL NOT fail the check.
+The check SHALL look for Claude Code, Herdr and Orca where Taxilane looks for them when it uses them. A tool that is found SHALL pass, naming where; a tool that isn't found SHALL be reported as not found, with the fix to install it, and SHALL NOT fail the check.
 
 #### Scenario: Orca not installed
 - **WHEN** Orca isn't installed
@@ -94,26 +94,26 @@ The check SHALL look for Claude Code, Herdr and Orca where ShogunAi looks for th
 For each registered project, the check SHALL fail when its base folder doesn't exist (fix: restore it or remove the project), and otherwise SHALL check the local files that creating a worktree would copy or link, with the same reasons and fixes as the check before creating a worktree. A project whose files are all available SHALL pass, naming how many files were checked.
 
 #### Scenario: Broken link in a project
-- **WHEN** a project's `.shogunai.json` copies `*.properties` and its `keys.properties` is a link to a file that doesn't exist
+- **WHEN** a project's `.taxilane.json` copies `*.properties` and its `keys.properties` is a link to a file that doesn't exist
 - **THEN** that project's check fails, naming `keys.properties`, the link's missing target, and the fix to restore it, replace the link or stop matching it
 
 #### Scenario: No projects
 - **WHEN** no project is registered
 - **THEN** no project check is reported
 
-### Requirement: shogun doctor output
-`shogun doctor` SHALL print one line per check with its state and summary and, under a check that didn't pass, its fix. With `--json` it SHALL print every check with its id, state, summary and fix. It SHALL exit with 1 when any check failed and with 0 otherwise.
+### Requirement: taxilane doctor output
+`taxilane doctor` SHALL print one line per check with its state and summary and, under a check that didn't pass, its fix. With `--json` it SHALL print every check with its id, state, summary and fix. It SHALL exit with 1 when any check failed and with 0 otherwise.
 
 #### Scenario: Warnings only
 - **WHEN** the only problem is that the hooks aren't installed
-- **THEN** `shogun doctor` prints the warning with its fix and exits with 0
+- **THEN** `taxilane doctor` prints the warning with its fix and exits with 0
 
 #### Scenario: A failure
 - **WHEN** Git isn't found
-- **THEN** `shogun doctor` exits with 1
+- **THEN** `taxilane doctor` exits with 1
 
 #### Scenario: JSON
-- **WHEN** `shogun doctor --json` runs
+- **WHEN** `taxilane doctor --json` runs
 - **THEN** it prints an object with a `checks` array, each with `id`, `state`, `summary` and `fix`, and `failed` true when any check failed
 
 ### Requirement: Check Installation in the desktop app
@@ -135,7 +135,7 @@ For each registered project whose base folder exists, the check SHALL read the p
 - **THEN** a check for that project's Docker Compose passes, naming where `docker` was found and its version, followed by a check for Docker's daemon that passes
 
 #### Scenario: No providers
-- **WHEN** a project's `.shogunai.json` declares no providers, or the repository has none
+- **WHEN** a project's `.taxilane.json` declares no providers, or the repository has none
 - **THEN** no provider tool check is reported for it
 
 #### Scenario: Wrapper in the repository
@@ -155,11 +155,11 @@ For each registered project whose base folder exists, the check SHALL read the p
 - **THEN** only the Gradle check and the Java check for Gradle are reported for it
 
 ### Requirement: A missing provider tool is a warning with its fix
-A provider tool that is missing or unusable SHALL be a warning, not a failure, naming the project, the tool and what is wrong, with a fix to install or set it up. The check of a project whose providers can't be read SHALL warn with the reason and the fix to correct its `.shogunai.json`.
+A provider tool that is missing or unusable SHALL be a warning, not a failure, naming the project, the tool and what is wrong, with a fix to install or set it up. The check of a project whose providers can't be read SHALL warn with the reason and the fix to correct its `.taxilane.json`.
 
 #### Scenario: Android SDK not found
 - **WHEN** a project declares `emulator` and no Android SDK is found
-- **THEN** the check warns, naming the places searched, with the fix to install the SDK with Android Studio or set `ANDROID_HOME`, and `shogun doctor` still exits with 0 if nothing else failed
+- **THEN** the check warns, naming the places searched, with the fix to install the SDK with Android Studio or set `ANDROID_HOME`, and `taxilane doctor` still exits with 0 if nothing else failed
 
 #### Scenario: No Android Virtual Device
 - **WHEN** the Android SDK is found and it has no AVD
@@ -182,7 +182,7 @@ A provider tool that is missing or unusable SHALL be a warning, not a failure, n
 - **THEN** the check warns, with the fix to install Docker with its Compose plugin
 
 ### Requirement: Check each multirepo
-For each multirepo ShogunAi knows, the check SHALL report one check that passes, naming its repositories and how many groups it has, or that fails when its declaration is missing or invalid or a declared repository isn't a Git repository, and warns when it isn't trusted on this machine. Each problem SHALL be listed with its fix.
+For each multirepo Taxilane knows, the check SHALL report one check that passes, naming its repositories and how many groups it has, or that fails when its declaration is missing or invalid or a declared repository isn't a Git repository, and warns when it isn't trusted on this machine. Each problem SHALL be listed with its fix.
 
 #### Scenario: Healthy multirepo
 - **WHEN** a trusted multirepo declares `api` and `app`, both Git repositories, with one group
@@ -190,22 +190,22 @@ For each multirepo ShogunAi knows, the check SHALL report one check that passes,
 
 #### Scenario: Repository moved
 - **WHEN** a multirepo declares `api` at a folder that doesn't exist
-- **THEN** its check fails, naming `api` and the folder, with the fix to restore it or point the alias at its new folder with `shogun multirepo add-repo`
+- **THEN** its check fails, naming `api` and the folder, with the fix to restore it or point the alias at its new folder with `taxilane multirepo add-repo`
 
 #### Scenario: Invalid declaration
-- **WHEN** a multirepo's `.shogunai-multirepo.json` isn't valid
-- **THEN** its check fails, naming the file and the problem, with the fix to correct it or, in `shogun doctor`, to forget the multirepo with `shogun multirepo trust <folder> --revoke`
+- **WHEN** a multirepo's `.taxilane-multirepo.json` isn't valid
+- **THEN** its check fails, naming the file and the problem, with the fix to correct it or, in `taxilane doctor`, to forget the multirepo with `taxilane multirepo trust <folder> --revoke`
 
 #### Scenario: Declaration gone
-- **WHEN** a known multirepo's folder no longer has `.shogunai-multirepo.json`
-- **THEN** its check warns that the declaration is gone, with the fix to restore the folder or, in `shogun doctor`, to forget the multirepo with `shogun multirepo trust <folder> --revoke`
+- **WHEN** a known multirepo's folder no longer has `.taxilane-multirepo.json`
+- **THEN** its check warns that the declaration is gone, with the fix to restore the folder or, in `taxilane doctor`, to forget the multirepo with `taxilane multirepo trust <folder> --revoke`
 
 #### Scenario: Not trusted
 - **WHEN** a multirepo's declaration changed since it was trusted on this machine
-- **THEN** its check warns, with the fix `shogun multirepo trust <folder>`
+- **THEN** its check warns, with the fix `taxilane multirepo trust <folder>`
 
 #### Scenario: No multirepos
-- **WHEN** ShogunAi knows no multirepo
+- **WHEN** Taxilane knows no multirepo
 - **THEN** no multirepo check is reported
 
 ### Requirement: Check each multirepo's groups
@@ -288,7 +288,7 @@ The Java runtime check for Gradle SHALL warn when Gradle's version is older than
 - **THEN** the Java check for Gradle passes
 
 ### Requirement: Check Docker Compose's version
-The Docker Compose check SHALL read Compose's version from `docker compose version`, name it, and warn when it is older than 2.0, the first version with the `docker compose ls` ShogunAi uses to list Compose projects, with the fix to update Docker or its Compose plugin. A version it can't read SHALL NOT change its state.
+The Docker Compose check SHALL read Compose's version from `docker compose version`, name it, and warn when it is older than 2.0, the first version with the `docker compose ls` Taxilane uses to list Compose projects, with the fix to update Docker or its Compose plugin. A version it can't read SHALL NOT change its state.
 
 #### Scenario: Compose version passes
 - **WHEN** `docker compose version` prints `Docker Compose version v2.29.1`
@@ -303,7 +303,7 @@ The Docker daemon check SHALL run `docker info` and pass, naming the daemon's ve
 
 #### Scenario: Daemon stopped on macOS
 - **WHEN** on macOS `docker info` fails with `Cannot connect to the Docker daemon at unix:///var/run/docker.sock`
-- **THEN** the Docker daemon check warns with that output and the fix to start Docker Desktop or the Docker engine in use, and `shogun doctor` still exits with 0 if nothing else failed
+- **THEN** the Docker daemon check warns with that output and the fix to start Docker Desktop or the Docker engine in use, and `taxilane doctor` still exits with 0 if nothing else failed
 
 #### Scenario: Daemon stopped on Linux
 - **WHEN** on Linux `docker info` fails

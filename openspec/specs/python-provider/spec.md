@@ -7,7 +7,7 @@ Defines the Python provider: an opt-in provider that gives every new or provisio
 ## Requirements
 
 ### Requirement: Opt-in Python provider
-Everything the Python provider does SHALL apply only to repositories whose `.shogunai.json` declares `"providers": { "python": { … } }`. For any other repository the system SHALL NOT create a virtual environment, run a Python tool, report anything about Python environments, nor add Python rules to the agent context.
+Everything the Python provider does SHALL apply only to repositories whose `.taxilane.json` declares `"providers": { "python": { … } }`. For any other repository the system SHALL NOT create a virtual environment, run a Python tool, report anything about Python environments, nor add Python rules to the agent context.
 
 #### Scenario: Repository without the provider
 - **WHEN** a repository with `pyproject.toml` and `uv.lock` doesn't declare the provider and a worktree is created
@@ -69,7 +69,7 @@ The system SHALL create the environment in the worktree's main folder without re
 The system SHALL create the environment only when the repository is approved; otherwise it SHALL run nothing and report the environment as needed because the repository isn't approved, naming the commands to run.
 
 #### Scenario: Repository not approved
-- **WHEN** the repository isn't approved and the worktree is created by `shogun hook worktree-create`
+- **WHEN** the repository isn't approved and the worktree is created by `taxilane hook worktree-create`
 - **THEN** no Python tool runs, and the result says the environment is needed because the repository isn't approved and names the commands
 
 ### Requirement: The environment is ignored by Git
@@ -99,14 +99,14 @@ When a command can't be found, exits with an error or fails in any other way, th
 - **THEN** the command is stopped like a post-creation command
 
 ### Requirement: Environment in the command results
-`shogun new`, `shogun provision` and the worktree creation hook SHALL report the outcome when the provider is declared: in text as one line, and in JSON as `python.environment` with `status` `created`, `present` or `needed`, the `tool` when one was found, and, when needed, the `reason` and the commands.
+`taxilane new`, `taxilane provision` and the worktree creation hook SHALL report the outcome when the provider is declared: in text as one line, and in JSON as `python.environment` with `status` `created`, `present` or `needed`, the `tool` when one was found, and, when needed, the `reason` and the commands.
 
 #### Scenario: JSON output
-- **WHEN** `shogun provision --json` runs in a worktree without `.venv` of an approved uv repository and `uv sync --locked` succeeds
+- **WHEN** `taxilane provision --json` runs in a worktree without `.venv` of an approved uv repository and `uv sync --locked` succeeds
 - **THEN** the JSON has `python.environment.status` `created` and `tool` `uv`
 
 #### Scenario: Needed in text
-- **WHEN** `shogun new TASK-123` creates a worktree of an unapproved repository with `poetry.lock`
+- **WHEN** `taxilane new TASK-123` creates a worktree of an unapproved repository with `poetry.lock`
 - **THEN** the output has a line saying the Python environment is needed, why, and the command to run, such as `poetry install --no-interaction`
 
 #### Scenario: Provider not declared
@@ -114,14 +114,14 @@ When a command can't be found, exits with an error or fails in any other way, th
 - **THEN** the JSON has no `python` field and the text has no line about it
 
 ### Requirement: Tell the agent how to keep the environment current
-The `SessionStart` context and `shogun guide resources` for a repository that declares the provider SHALL say that the worktree has its own `.venv`, to sync it with the repository's tool after the dependency files change, naming the tool and its files, never to link or copy `.venv` from another worktree, and to take dev server ports from variables declared with `${port}`.
+The `SessionStart` context and `taxilane guide resources` for a repository that declares the provider SHALL say that the worktree has its own `.venv`, to sync it with the repository's tool after the dependency files change, naming the tool and its files, never to link or copy `.venv` from another worktree, and to take dev server ports from variables declared with `${port}`.
 
 #### Scenario: uv repository
 - **WHEN** a session starts in a worktree of a repository that declares `python` and has `uv.lock`
 - **THEN** the context says to run `uv sync` after `pyproject.toml` or `uv.lock` change
 
 #### Scenario: Guide
-- **WHEN** the user runs `shogun guide resources` in a worktree of a repository that declares the provider
+- **WHEN** the user runs `taxilane guide resources` in a worktree of a repository that declares the provider
 - **THEN** the output includes the same Python rule
 
 ### Requirement: Python tools in the installation check
@@ -129,7 +129,7 @@ For each registered project whose repository declares `python`, the installation
 
 #### Scenario: uv project
 - **WHEN** a project declares `python`, has `uv.lock`, and `uv` is on the `PATH`
-- **THEN** `shogun doctor` reports one passing check for `uv`, naming where it was found
+- **THEN** `taxilane doctor` reports one passing check for `uv`, naming where it was found
 
 #### Scenario: Poetry missing
 - **WHEN** a project declares `python`, has `poetry.lock` and `poetry` isn't found

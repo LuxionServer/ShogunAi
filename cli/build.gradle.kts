@@ -23,15 +23,26 @@ dependencies {
 }
 
 application {
-    mainClass = "app.luxion.shogunai.cli.MainKt"
-    applicationName = "shogun"
+    mainClass = "dev.taxilane.cli.MainKt"
+    applicationName = "taxilane"
+}
+
+distributions {
+    main {
+        contents {
+            from("src/launchers") {
+                into("bin")
+                filePermissions { unix("rwxr-xr-x") }
+            }
+        }
+    }
 }
 
 kover {
     reports {
         filters {
             excludes {
-                classes("app.luxion.shogunai.cli.MainKt")
+                classes("dev.taxilane.cli.MainKt")
             }
         }
         verify {
@@ -66,7 +77,7 @@ val fakeRunnerLauncherTask = tasks.register<Exec>("fakeRunnerLauncher") {
 }
 
 val e2eTestTask = tasks.register<Test>("e2eTest") {
-    description = "Runs the end-to-end tests against the installed shogun distribution."
+    description = "Runs the end-to-end tests against the installed taxilane distribution."
     group = "verification"
     testClassesDirs = e2eTest.output.classesDirs
     classpath = e2eTest.runtimeClasspath
@@ -75,15 +86,15 @@ val e2eTestTask = tasks.register<Test>("e2eTest") {
     dependsOn(fakeRunnerLauncherTask)
     inputs.files(fakeRunnerLauncherTask).withPropertyName("runnerLauncher")
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
-    val installation = layout.buildDirectory.dir("install/shogun")
+    val installation = layout.buildDirectory.dir("install/taxilane")
     val runtimeClasspath = e2eTest.runtimeClasspath
     val runnerLauncher = layout.buildDirectory.file("fake-runner-launcher/FakeRunnerLauncher.exe")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
-                "-Dshogun.e2e.installation=${installation.get().asFile.absolutePath}",
-                "-Dshogun.e2e.classpath=${runtimeClasspath.asPath}",
-                "-Dshogun.e2e.runnerLauncher=${runnerLauncher.get().asFile.absolutePath}",
+                "-Dtaxilane.e2e.installation=${installation.get().asFile.absolutePath}",
+                "-Dtaxilane.e2e.classpath=${runtimeClasspath.asPath}",
+                "-Dtaxilane.e2e.runnerLauncher=${runnerLauncher.get().asFile.absolutePath}",
             )
         },
     )

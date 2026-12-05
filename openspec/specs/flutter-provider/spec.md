@@ -6,7 +6,7 @@ Defines the Flutter provider: an opt-in provider that resolves a Flutter reposit
 ## Requirements
 
 ### Requirement: Opt-in Flutter provider
-Everything the Flutter provider does SHALL apply only to repositories whose `.shogunai.json` declares `"providers": { "flutter": { … } }`. For any other repository the system SHALL NOT run `flutter` or `fvm`, report anything about Flutter packages, nor add Flutter rules to the agent context.
+Everything the Flutter provider does SHALL apply only to repositories whose `.taxilane.json` declares `"providers": { "flutter": { … } }`. For any other repository the system SHALL NOT run `flutter` or `fvm`, report anything about Flutter packages, nor add Flutter rules to the agent context.
 
 #### Scenario: Repository without the provider
 - **WHEN** a repository with a Flutter `pubspec.yaml` doesn't declare the provider and a worktree is created
@@ -24,7 +24,7 @@ For a repository that declares the provider, creating a worktree in every creati
 - **THEN** it runs after `flutter pub get` has finished
 
 #### Scenario: Repository not approved
-- **WHEN** the repository isn't approved and the worktree is created by `shogun hook worktree-create`
+- **WHEN** the repository isn't approved and the worktree is created by `taxilane hook worktree-create`
 - **THEN** `flutter pub get` still runs, while the post-creation commands and declared variables are skipped
 
 #### Scenario: Existing worktree provisioned
@@ -58,14 +58,14 @@ When the command can't be found, exits with an error or fails in any other way, 
 - **THEN** the command is stopped like a post-creation command
 
 ### Requirement: Packages in the command results
-`shogun new`, `shogun provision` and the worktree creation hook SHALL report the outcome of `flutter pub get` when the provider is declared: in text as one line, and in JSON as `flutter.pubGet` with `status` `resolved` or `needed` and, when needed, the `reason`.
+`taxilane new`, `taxilane provision` and the worktree creation hook SHALL report the outcome of `flutter pub get` when the provider is declared: in text as one line, and in JSON as `flutter.pubGet` with `status` `resolved` or `needed` and, when needed, the `reason`.
 
 #### Scenario: JSON output
-- **WHEN** `shogun provision --json` runs in a worktree of a Flutter repository and `flutter pub get` succeeds
+- **WHEN** `taxilane provision --json` runs in a worktree of a Flutter repository and `flutter pub get` succeeds
 - **THEN** the JSON has `flutter.pubGet.status` `resolved`
 
 #### Scenario: Needed in text
-- **WHEN** `shogun new TASK-123` creates a worktree and `flutter` wasn't found
+- **WHEN** `taxilane new TASK-123` creates a worktree and `flutter` wasn't found
 - **THEN** the output has a line saying `flutter pub get` is needed in the worktree and why
 
 #### Scenario: Provider not declared
@@ -73,11 +73,11 @@ When the command can't be found, exits with an error or fails in any other way, 
 - **THEN** the JSON has no `flutter` field and the text has no line about it
 
 ### Requirement: Tell the agent how to run Flutter on the worktree's devices
-The `SessionStart` context for a repository that declares the provider SHALL say to run `flutter pub get` after `pubspec.yaml` or `pubspec.lock` change, naming `fvm flutter` when the repository has `.fvmrc`. It SHALL say to never launch emulators with `flutter emulators --launch`. It SHALL say to start the device with ShogunAi and pass it with `-d` to `flutter run`, `flutter test` and `flutter drive`, naming only the device providers the repository declares.
+The `SessionStart` context for a repository that declares the provider SHALL say to run `flutter pub get` after `pubspec.yaml` or `pubspec.lock` change, naming `fvm flutter` when the repository has `.fvmrc`. It SHALL say to never launch emulators with `flutter emulators --launch`. It SHALL say to start the device with Taxilane and pass it with `-d` to `flutter run`, `flutter test` and `flutter drive`, naming only the device providers the repository declares.
 
 #### Scenario: Android and iOS
 - **WHEN** a session starts in a worktree of a repository that declares the `flutter`, `emulator` and `ios-simulator` providers
-- **THEN** the context says to run `shogun emulator start` and then `flutter run -d "$ANDROID_SERIAL"`, and `shogun simulator start` and then `flutter run -d "$IOS_SIMULATOR_UDID"`
+- **THEN** the context says to run `taxilane emulator start` and then `flutter run -d "$ANDROID_SERIAL"`, and `taxilane simulator start` and then `flutter run -d "$IOS_SIMULATOR_UDID"`
 
 #### Scenario: Only Android
 - **WHEN** the repository declares `flutter` and `emulator` but not `ios-simulator`
@@ -88,5 +88,5 @@ The `SessionStart` context for a repository that declares the provider SHALL say
 - **THEN** the context says to use `fvm flutter` for Flutter commands
 
 #### Scenario: Guide
-- **WHEN** the user runs `shogun guide resources` in a worktree of a repository that declares the provider
+- **WHEN** the user runs `taxilane guide resources` in a worktree of a repository that declares the provider
 - **THEN** the output includes the same Flutter rule

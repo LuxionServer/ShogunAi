@@ -50,10 +50,10 @@ The picker SHALL mark each listed file that stack detection recognizes as a mobi
 - **THEN** `app/google-services.json` is listed first, marked as suggested Firebase configuration, followed by `.env`
 
 ### Requirement: Files the repository already provides
-An entry that the repository's `.shogunai.json` or `.worktreeinclude` already copies or links into every worktree SHALL be listed as provided by the repository and SHALL NOT be selectable.
+An entry that the repository's `.taxilane.json` or `.worktreeinclude` already copies or links into every worktree SHALL be listed as provided by the repository and SHALL NOT be selectable.
 
-#### Scenario: Provided by `.shogunai.json`
-- **WHEN** `.shogunai.json` links `/local.properties` and the picker lists `local.properties`
+#### Scenario: Provided by `.taxilane.json`
+- **WHEN** `.taxilane.json` links `/local.properties` and the picker lists `local.properties`
 - **THEN** its checkbox is disabled and the row says the repository already provides it
 
 ### Requirement: Filter the entries

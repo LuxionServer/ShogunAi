@@ -5,7 +5,7 @@ Lets the desktop app keep a local record of its errors and freezes, and lets the
 ## Requirements
 
 ### Requirement: Local diagnostics log
-The desktop app SHALL record in a diagnostics log inside the user's ShogunAi folder every unexpected error that reaches the app without being handled, every error shown to the user, and every freeze of the user interface. Each entry SHALL have a timestamp, a kind and a message, and SHALL include the stack trace when there is one.
+The desktop app SHALL record in a diagnostics log inside the user's Taxilane folder every unexpected error that reaches the app without being handled, every error shown to the user, and every freeze of the user interface. Each entry SHALL have a timestamp, a kind and a message, and SHALL include the stack trace when there is one.
 
 #### Scenario: Unhandled error
 - **WHEN** an error is thrown in the app and nothing handles it
@@ -37,7 +37,7 @@ The diagnostics log SHALL rotate when its current file reaches 1 MB, keeping at 
 Before an entry is written, the app SHALL replace every absolute file path with a placeholder, the user's name and home folder with a placeholder, and the name of every saved project and of every branch of their worktrees with a placeholder. Class and method names in stack traces SHALL be kept.
 
 #### Scenario: Path and project in an error
-- **WHEN** an error says `Couldn't read /Users/jane/projects/main-repo/.shogunai.json` and `main-repo` is a saved project
+- **WHEN** an error says `Couldn't read /Users/jane/projects/main-repo/.taxilane.json` and `main-repo` is a saved project
 - **THEN** the entry contains neither `/Users/jane`, `jane` nor `main-repo`: the path is replaced by a placeholder and the rest of the message is kept
 
 #### Scenario: Branch name
@@ -56,7 +56,7 @@ The Help menu SHALL offer "Copy Diagnostic Report", which copies to the clipboar
 - **THEN** the report holds the version, system information and installation check results, and says that no errors were recorded
 
 #### Scenario: Installation problem in the report
-- **WHEN** the hooks call a `shogun` that doesn't exist and the user copies the diagnostic report
+- **WHEN** the hooks call a `taxilane` that doesn't exist and the user copies the diagnostic report
 - **THEN** the report's "Installation" section has the failed hooks check with its fix, in English
 
 #### Scenario: Paths in the installation results

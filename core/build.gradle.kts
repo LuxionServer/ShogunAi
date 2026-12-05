@@ -24,11 +24,11 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
     inputs.property("appVersion", appVersion)
     outputs.dir(outputDir)
     doLast {
-        val packageDir = outputDir.get().asFile.resolve("app/luxion/shogunai")
+        val packageDir = outputDir.get().asFile.resolve("dev/taxilane")
         packageDir.mkdirs()
         packageDir.resolve("BuildInfo.kt").writeText(
             """
-            package app.luxion.shogunai
+            package dev.taxilane
 
             object BuildInfo {
                 const val VERSION = "$appVersion"

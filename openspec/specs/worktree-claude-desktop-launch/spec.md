@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets the user start a Claude Code session in Claude Desktop for a worktree directly from ShogunAi, without finding its folder by hand.
+Lets the user start a Claude Code session in Claude Desktop for a worktree directly from Taxilane, without finding its folder by hand.
 
 ## Requirements
 

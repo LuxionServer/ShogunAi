@@ -27,7 +27,7 @@ body:
     id: proposal
     attributes:
       label: Proposed change
-      description: What ShogunAi should do instead.
+      description: What Taxilane should do instead.
     validations:
       required: true
   - type: textarea
@@ -36,7 +36,7 @@ body:
       label: Acceptance criteria
       description: How to tell the change is done, one observable result per line.
       placeholder: |
-        - Running `shogun ...` in a worktree ...
+        - Running `taxilane ...` in a worktree ...
         - ...
     validations:
       required: true

@@ -24,7 +24,7 @@ The sidebar SHALL list every saved project by name, alphabetically unless the us
 - **THEN** the sidebar lists `main-repo` and the folder `product` with `api` and `mobile` inside
 
 ### Requirement: First launch without projects
-When no project is saved, the content area SHALL show an empty state that explains what a project is and offers to add one, and SHALL offer to take the ShogunAi tour next to it.
+When no project is saved, the content area SHALL show an empty state that explains what a project is and offers to add one, and SHALL offer to take the Taxilane tour next to it.
 
 #### Scenario: No projects
 - **WHEN** the app starts with no saved projects
@@ -64,7 +64,7 @@ The sidebar SHALL collapse to a compact rail of icons when the window is narrowe
 - **THEN** the sidebar collapses to the rail, and stays collapsed after a restart
 
 ### Requirement: Application menu
-The app SHALL provide an application menu with File (Add project, and on Windows and Linux Preferences and Quit), View (Reload, Toggle sidebar) and Help (ShogunAi Tour, Check for updates, Copy diagnostic report, and on Windows and Linux About) entries, each with its keyboard shortcut when it has one. On macOS, Preferences and About SHALL be in the application menu named after the app.
+The app SHALL provide an application menu with File (Add project, and on Windows and Linux Preferences and Quit), View (Reload, Toggle sidebar) and Help (Taxilane Tour, Check for updates, Copy diagnostic report, and on Windows and Linux About) entries, each with its keyboard shortcut when it has one. On macOS, Preferences and About SHALL be in the application menu named after the app.
 
 #### Scenario: Reload from the menu
 - **WHEN** the user chooses View > Reload or presses Cmd/Ctrl+R
@@ -72,10 +72,10 @@ The app SHALL provide an application menu with File (Add project, and on Windows
 
 #### Scenario: macOS conventions
 - **WHEN** the app runs on macOS
-- **THEN** "About ShogunAi" and "Settings…" (Cmd+,) are in the ShogunAi menu
+- **THEN** "About Taxilane" and "Settings…" (Cmd+,) are in the Taxilane menu
 
 #### Scenario: Tour from the Help menu
-- **WHEN** the user has projects and chooses Help > "ShogunAi Tour"
+- **WHEN** the user has projects and chooses Help > "Taxilane Tour"
 - **THEN** the tour starts
 
 ### Requirement: Preferences window
@@ -97,7 +97,7 @@ The app SHALL provide a Preferences window, opened from the menu or with Cmd/Ctr
 The app SHALL provide an About window with the app's name, icon, version and a link to the project's repository.
 
 #### Scenario: Open About
-- **WHEN** the user chooses Help > About (or About ShogunAi on macOS)
+- **WHEN** the user chooses Help > About (or About Taxilane on macOS)
 - **THEN** a window shows the app's icon, name and version
 
 ### Requirement: Sidebar views section
@@ -160,7 +160,7 @@ When a dialog or secondary window (Preferences, a confirmation, "New worktree") 
 - **THEN** the main window is focused and the menu bar shows its menus
 
 ### Requirement: Choose the capacity profile in Preferences
-The "Resources" section SHALL offer the profiles Automatic, Light, Balanced, One per worktree and Custom, and show the limits each one gives on this machine for emulators, iOS simulators (on macOS only) and Gradle daemons. Custom SHALL let the user set each limit to a positive number or to no limit. The choice SHALL be saved with the app's settings and used by the app and the `shogun` command.
+The "Resources" section SHALL offer the profiles Automatic, Light, Balanced, One per worktree and Custom, and show the limits each one gives on this machine for emulators, iOS simulators (on macOS only) and Gradle daemons. Custom SHALL let the user set each limit to a positive number or to no limit. The choice SHALL be saved with the app's settings and used by the app and the `taxilane` command.
 
 #### Scenario: Automatic shows its limits
 - **WHEN** the user opens the "Resources" section on a 16 GB machine with 8 cores
@@ -168,7 +168,7 @@ The "Resources" section SHALL offer the profiles Automatic, Light, Balanced, One
 
 #### Scenario: Custom limits
 - **WHEN** the user chooses Custom and sets emulators to 3
-- **THEN** the next emulator start from the app or from `shogun emulator start` uses a limit of 3
+- **THEN** the next emulator start from the app or from `taxilane emulator start` uses a limit of 3
 
 #### Scenario: Invalid number
 - **WHEN** the user types 0 or a non-number as a Custom limit

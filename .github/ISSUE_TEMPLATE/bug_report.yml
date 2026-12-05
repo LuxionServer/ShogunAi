@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in the desktop app or the shogun command doesn't work as documented.
+description: Something in the desktop app or the taxilane command doesn't work as documented.
 labels: ["bug"]
 body:
   - type: markdown
@@ -19,8 +19,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: ShogunAi version
-      description: The output of `shogun --version`, or the version in the desktop app's About window.
+      label: Taxilane version
+      description: The output of `taxilane --version`, or the version in the desktop app's About window.
       placeholder: "0.14.0"
     validations:
       required: true
@@ -38,7 +38,7 @@ body:
       label: Where it happens
       options:
         - Desktop app
-        - shogun command
+        - taxilane command
         - Both
     validations:
       required: true
@@ -47,7 +47,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Run `shogun new TASK-123` in `~/projects/main-repo`
+        1. Run `taxilane new TASK-123` in `~/projects/main-repo`
         2. ...
     validations:
       required: true
@@ -67,6 +67,6 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Output of shogun doctor
-      description: Run `shogun doctor` and paste its output. It names your projects and their paths, so replace them with placeholders first.
+      label: Output of taxilane doctor
+      description: Run `taxilane doctor` and paste its output. It names your projects and their paths, so replace them with placeholders first.
       render: text

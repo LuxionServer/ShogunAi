@@ -122,9 +122,9 @@ jobs:
           BODY_FILE="${RUNNER_TEMP}/release-notes.md"
           if [ -f "$ENGLISH_NOTES" ]; then
             {
-              printf '<!-- shogunai:notes:en -->\n\n%s\n\n<!-- /shogunai:notes:en -->\n' "$(cat "$ENGLISH_NOTES")"
+              printf '<!-- taxilane:notes:en -->\n<!-- shogunai:notes:en -->\n\n%s\n\n<!-- /shogunai:notes:en -->\n<!-- /taxilane:notes:en -->\n' "$(cat "$ENGLISH_NOTES")"
               if [ -f "$SPANISH_NOTES" ]; then
-                printf '\n<details>\n<summary>Español</summary>\n\n<!-- shogunai:notes:es -->\n\n%s\n\n<!-- /shogunai:notes:es -->\n\n</details>\n' "$(cat "$SPANISH_NOTES")"
+                printf '\n<details>\n<summary>Español</summary>\n\n<!-- taxilane:notes:es -->\n<!-- shogunai:notes:es -->\n\n%s\n\n<!-- /shogunai:notes:es -->\n<!-- /taxilane:notes:es -->\n\n</details>\n' "$(cat "$SPANISH_NOTES")"
               fi
             } > "$BODY_FILE"
             if [ ! -f "$SPANISH_NOTES" ]; then
@@ -217,8 +217,8 @@ jobs:
         run: |
           BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}"
           curl -sL -f -o SHA256SUMS "${BASE_URL}/SHA256SUMS"
-          echo "arm=$(grep -F " ShogunAi-${VERSION}-arm64.dmg" SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "intel=$(grep -F " ShogunAi-${VERSION}-x64.dmg" SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "arm=$(grep -F " Taxilane-${VERSION}-arm64.dmg" SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "intel=$(grep -F " Taxilane-${VERSION}-x64.dmg" SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Update Homebrew tap
         env:
@@ -227,22 +227,24 @@ jobs:
           SHA256_ARM: ${{ steps.sha.outputs.arm }}
           SHA256_INTEL: ${{ steps.sha.outputs.intel }}
         run: |
-          source/.github/homebrew/render-cask.sh "$VERSION" "$SHA256_ARM" "$SHA256_INTEL" > "$RUNNER_TEMP/shogunai.rb"
+          source/.github/homebrew/render-cask.sh "$VERSION" "$SHA256_ARM" "$SHA256_INTEL" > "$RUNNER_TEMP/taxilane.rb"
 
-          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/CiroFeliu/homebrew-shogunai.git" tap
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/CiroFeliu/homebrew-taxilane.git" tap
 
-          cp "$RUNNER_TEMP/shogunai.rb" tap/Casks/shogunai.rb
-          cat tap/Casks/shogunai.rb
+          cp "$RUNNER_TEMP/taxilane.rb" tap/Casks/taxilane.rb
+          cat tap/Casks/taxilane.rb
+          jq -n '{"shogunai": "taxilane"}' > tap/cask_renames.json
 
           cd tap
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Casks/shogunai.rb
+          git rm --quiet --ignore-unmatch Casks/shogunai.rb
+          git add Casks/taxilane.rb cask_renames.json
 
           if git diff --cached --quiet; then
             echo "Cask already up to date, nothing to commit."
           else
-            git commit -m "Update shogunai cask to v${VERSION}"
+            git commit -m "Update taxilane cask to v${VERSION}"
             git push
           fi
 
@@ -265,7 +267,7 @@ jobs:
         run: |
           BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}"
           curl -sL -f -o SHA256SUMS "${BASE_URL}/SHA256SUMS"
-          echo "msi=$(grep -F " ShogunAi-${VERSION}.msi" SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "msi=$(grep -F " Taxilane-${VERSION}.msi" SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Update Scoop bucket
         env:
@@ -273,23 +275,25 @@ jobs:
           VERSION: ${{ needs.resolve-version.outputs.version }}
           SHA256_MSI: ${{ steps.sha.outputs.msi }}
         run: |
-          source/.github/scoop/render-manifest.sh "$VERSION" "$SHA256_MSI" > "$RUNNER_TEMP/shogunai.json"
+          source/.github/scoop/render-manifest.sh "$VERSION" "$SHA256_MSI" > "$RUNNER_TEMP/taxilane.json"
 
-          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/CiroFeliu/scoop-shogunai.git" bucket
+          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/CiroFeliu/scoop-taxilane.git" bucket
           mkdir -p bucket/bucket
 
-          cp "$RUNNER_TEMP/shogunai.json" bucket/bucket/shogunai.json
-          cat bucket/bucket/shogunai.json
+          cp "$RUNNER_TEMP/taxilane.json" bucket/bucket/taxilane.json
+          jq --arg note "ShogunAi is now Taxilane. Move to the new manifest with: scoop uninstall shogunai; scoop install taxilane" \
+            '. + {notes: $note}' "$RUNNER_TEMP/taxilane.json" > bucket/bucket/shogunai.json
+          cat bucket/bucket/taxilane.json bucket/bucket/shogunai.json
 
           cd bucket
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add bucket/shogunai.json
+          git add bucket/taxilane.json bucket/shogunai.json
 
           if git diff --cached --quiet; then
             echo "Manifest already up to date, nothing to commit."
           else
-            git commit -m "Update shogunai to v${VERSION}"
+            git commit -m "Update taxilane to v${VERSION}"
             git push
           fi
 
@@ -301,7 +305,7 @@ jobs:
     steps:
       - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54
         with:
-          identifier: CiroFeliu.ShogunAi
+          identifier: CiroFeliu.Taxilane
           version: ${{ needs.resolve-version.outputs.version }}
           release-tag: v${{ needs.resolve-version.outputs.version }}
           installers-regex: '\.msi$'

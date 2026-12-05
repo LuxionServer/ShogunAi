@@ -9,7 +9,7 @@ fi
 VERSION="$1"
 SHA256_ARM="$2"
 SHA256_INTEL="$3"
-TEMPLATE="$(cd "$(dirname "$0")" && pwd)/shogunai.rb"
+TEMPLATE="$(cd "$(dirname "$0")" && pwd)/taxilane.rb"
 
 if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "The version must match X.Y.Z, got: '$VERSION'." >&2

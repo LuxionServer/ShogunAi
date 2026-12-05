@@ -26,7 +26,7 @@ Starting SHALL first acquire the worktree's emulator from the pool when the work
 - **THEN** the emulator is started with no window
 
 #### Scenario: Without audio by default
-- **WHEN** the user runs `shogun emulator start` in a worktree of a repository that doesn't declare `"audio": true`
+- **WHEN** the user runs `taxilane emulator start` in a worktree of a repository that doesn't declare `"audio": true`
 - **THEN** the emulator's command line contains `-no-audio`
 
 #### Scenario: Boot timeout
@@ -40,14 +40,14 @@ Starting SHALL first acquire the worktree's emulator from the pool when the work
 ## ADDED Requirements
 
 ### Requirement: Keep the emulator's audio when asked
-The emulator provider's declaration in `.shogunai.json` SHALL accept a boolean `audio` option, `false` by default, and `shogun emulator start` SHALL accept `--audio`. Either one SHALL start the emulator without `-no-audio`. A non-boolean `audio` SHALL make the repository configuration invalid, and saving the repository settings SHALL keep the option.
+The emulator provider's declaration in `.taxilane.json` SHALL accept a boolean `audio` option, `false` by default, and `taxilane emulator start` SHALL accept `--audio`. Either one SHALL start the emulator without `-no-audio`. A non-boolean `audio` SHALL make the repository configuration invalid, and saving the repository settings SHALL keep the option.
 
 #### Scenario: Repository keeps audio
 - **WHEN** the repository declares `"providers": { "emulator": { "audio": true } }` and the user starts the emulator
 - **THEN** the emulator's command line has no `-no-audio`
 
 #### Scenario: One start with audio
-- **WHEN** the repository doesn't declare `audio` and the user runs `shogun emulator start --audio`
+- **WHEN** the repository doesn't declare `audio` and the user runs `taxilane emulator start --audio`
 - **THEN** that emulator's command line has no `-no-audio`
 
 #### Scenario: Invalid audio option
@@ -56,7 +56,7 @@ The emulator provider's declaration in `.shogunai.json` SHALL accept a boolean `
 
 #### Scenario: Option kept on save
 - **WHEN** the repository declares `"emulator": { "audio": true }` and the user saves the repository settings in the desktop app
-- **THEN** `.shogunai.json` still declares `"audio": true`
+- **THEN** `.taxilane.json` still declares `"audio": true`
 
 ### Requirement: One AVD per worktree
 The first time a worktree's emulator starts with a chosen AVD, the system SHALL clone that AVD into one owned by the worktree, named after the chosen AVD and the worktree, by copying its folder and its `.ini` file with their paths and the AVD's name changed to the clone's, and start the clone from then on. The clone's data SHALL survive the emulator's restarts and SHALL NOT be shared with other worktrees.
@@ -108,10 +108,10 @@ The AVDs cloned for worktrees SHALL NOT be offered or counted as AVDs to choose 
 - **THEN** only `Pixel_8_API_35` is offered
 
 ### Requirement: Delete a worktree's AVDs with the worktree
-Removing a worktree, by `shogun clean`, `shogun remove` or the desktop app, SHALL stop the worktree's emulator when it is running and delete every AVD cloned for that worktree once its folder is removed, and report each deleted AVD. A worktree whose folder couldn't be removed SHALL keep its AVDs. An AVD that can't be deleted SHALL be reported without failing the removal.
+Removing a worktree, by `taxilane clean`, `taxilane remove` or the desktop app, SHALL stop the worktree's emulator when it is running and delete every AVD cloned for that worktree once its folder is removed, and report each deleted AVD. A worktree whose folder couldn't be removed SHALL keep its AVDs. An AVD that can't be deleted SHALL be reported without failing the removal.
 
 #### Scenario: Cleaned worktree loses its AVD
-- **WHEN** `shogun clean --yes` removes a worktree that has a clone of `Pixel_8_API_35`
+- **WHEN** `taxilane clean --yes` removes a worktree that has a clone of `Pixel_8_API_35`
 - **THEN** the clone's folder and `.ini` are deleted and the output says `deleted AVD <clone name>`
 
 #### Scenario: Running emulator stopped first
@@ -127,11 +127,11 @@ Removing a worktree, by `shogun clean`, `shogun remove` or the desktop app, SHAL
 - **THEN** the worktree's clones are kept and its emulator keeps running
 
 #### Scenario: Worktree folder already missing
-- **WHEN** `shogun clean --yes` prunes a worktree whose folder was deleted and which has a clone
+- **WHEN** `taxilane clean --yes` prunes a worktree whose folder was deleted and which has a clone
 - **THEN** the clone is deleted
 
 #### Scenario: Dry run
-- **WHEN** `shogun clean` without `--yes` lists a worktree that has a clone
+- **WHEN** `taxilane clean` without `--yes` lists a worktree that has a clone
 - **THEN** it prints `would delete AVD <clone name>` and deletes nothing
 
 #### Scenario: Other worktrees keep theirs

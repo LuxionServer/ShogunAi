@@ -6,19 +6,19 @@ Defines the per-worktree environment: the variables a repository declares for ea
 ## Requirements
 
 ### Requirement: Declare the worktree environment
-The system SHALL read the optional `env` field of `.shogunai.json` as an object whose keys are environment variable names and whose values are string templates. A repository without the field declares an empty environment. A non-object `env`, a non-string value, a key that isn't a valid variable name (letters, digits and `_`, not starting with a digit), or a template containing a line break, another control character or an invisible Unicode format character SHALL make the file invalid.
+The system SHALL read the optional `env` field of `.taxilane.json` as an object whose keys are environment variable names and whose values are string templates. A repository without the field declares an empty environment. A non-object `env`, a non-string value, a key that isn't a valid variable name (letters, digits and `_`, not starting with a digit), or a template containing a line break, another control character or an invisible Unicode format character SHALL make the file invalid.
 
 #### Scenario: Variables declared
-- **WHEN** `.shogunai.json` contains `{ "env": { "PORT": "${port}", "APP_SUFFIX": "-${worktree}" } }`
+- **WHEN** `.taxilane.json` contains `{ "env": { "PORT": "${port}", "APP_SUFFIX": "-${worktree}" } }`
 - **THEN** the repository's environment declares `PORT` and `APP_SUFFIX` with those templates
 
 #### Scenario: No environment
-- **WHEN** `.shogunai.json` has no `env` field, or the repository has no `.shogunai.json`
+- **WHEN** `.taxilane.json` has no `env` field, or the repository has no `.taxilane.json`
 - **THEN** every worktree's environment is empty and nothing is reserved or written
 
 #### Scenario: Invalid declaration
 - **WHEN** `env` is `{ "PORT": 3000 }` or `{ "1PORT": "x" }`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json`
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json`
 
 #### Scenario: Reserved name
 - **WHEN** `env` declares `PATH`, `BASH_ENV`, `NODE_OPTIONS`, `LD_PRELOAD`, `DYLD_INSERT_LIBRARIES` or `GIT_SSH_COMMAND`
@@ -65,10 +65,10 @@ The system SHALL resolve each template for a given worktree, replacing `${worktr
 
 #### Scenario: Unknown placeholder
 - **WHEN** a template contains `${branch}`
-- **THEN** the file is reported as invalid with an error that names `.shogunai.json` and the placeholder
+- **THEN** the file is reported as invalid with an error that names `.taxilane.json` and the placeholder
 
 ### Requirement: Reserve ports per worktree
-The system SHALL reserve each port the first time a worktree needs it, choosing the lowest port in the requested range that no worktree on the machine has reserved, in any repository whose reservations ShogunAi has stored, and that is free on the machine at that moment. Variable ports use the range 20000 to 29999. Once reserved, a port SHALL stay the worktree's own, even if it is in use when read again. Running out of ports SHALL fail with an error.
+The system SHALL reserve each port the first time a worktree needs it, choosing the lowest port in the requested range that no worktree on the machine has reserved, in any repository whose reservations Taxilane has stored, and that is free on the machine at that moment. Variable ports use the range 20000 to 29999. Once reserved, a port SHALL stay the worktree's own, even if it is in use when read again. Running out of ports SHALL fail with an error.
 
 #### Scenario: First reservation
 - **WHEN** a worktree needs a port and no worktree has reserved one
@@ -114,14 +114,14 @@ The system SHALL store a worktree's reservations in Git's administrative directo
 - **THEN** no file is created or changed in the worktree's folder
 
 ### Requirement: Write the environment file
-When `.shogunai.json` declares `envFile` as a path relative to the worktree root and the repository is approved (see `repository-trust`), the system SHALL write the worktree's resolved variables to that path in dotenv format, replacing its previous contents, with every value written so that sourcing the file from a shell never expands or runs anything in it.
+When `.taxilane.json` declares `envFile` as a path relative to the worktree root and the repository is approved (see `repository-trust`), the system SHALL write the worktree's resolved variables to that path in dotenv format, replacing its previous contents, with every value written so that sourcing the file from a shell never expands or runs anything in it.
 
 #### Scenario: File written
-- **WHEN** `envFile` is `.env.shogunai`, the repository is approved and the worktree's `PORT` resolves to 20001
-- **THEN** `.env.shogunai` in the worktree contains `PORT=20001`
+- **WHEN** `envFile` is `.env.taxilane`, the repository is approved and the worktree's `PORT` resolves to 20001
+- **THEN** `.env.taxilane` in the worktree contains `PORT=20001`
 
 #### Scenario: Not approved
-- **WHEN** `envFile` is `.env.shogunai` and the repository isn't approved
+- **WHEN** `envFile` is `.env.taxilane` and the repository isn't approved
 - **THEN** no environment file is written
 
 #### Scenario: Tracked file
@@ -194,7 +194,7 @@ The variables a repository declares in `env` SHALL be part of a worktree's resol
 - **THEN** the worktree's environment has the provider's `ANDROID_SERIAL`, not `emulator-5600`
 
 ### Requirement: Reserved variable names
-A key of `env` that is a reserved name SHALL make `.shogunai.json` invalid. Reserved names are those that change how shells, language runtimes, the dynamic loader, Git, package managers, compilers, build tools, network clients or coding agents behave, compared without regard to case.
+A key of `env` that is a reserved name SHALL make `.taxilane.json` invalid. Reserved names are those that change how shells, language runtimes, the dynamic loader, Git, package managers, compilers, build tools, network clients or coding agents behave, compared without regard to case.
 
 #### Scenario: Shell and loader variables
 - **WHEN** `env` declares `PATH`, `BASH_ENV`, `NODE_OPTIONS`, `LD_PRELOAD`, `DYLD_INSERT_LIBRARIES` or `GIT_SSH_COMMAND`
@@ -209,10 +209,10 @@ A key of `env` that is a reserved name SHALL make `.shogunai.json` invalid. Rese
 - **THEN** the file is reported as invalid with an error that names the variable as reserved
 
 ### Requirement: Where the environment file is never written
-The system SHALL NOT write the environment file while the repository isn't approved, over a file tracked by Git, nor to a path whose real location, following symbolic links, is outside the worktree. A non-string or absolute `envFile`, or one containing a control or invisible format character, SHALL make `.shogunai.json` invalid.
+The system SHALL NOT write the environment file while the repository isn't approved, over a file tracked by Git, nor to a path whose real location, following symbolic links, is outside the worktree. A non-string or absolute `envFile`, or one containing a control or invisible format character, SHALL make `.taxilane.json` invalid.
 
 #### Scenario: Unapproved repository
-- **WHEN** `envFile` is `.env.shogunai` and the repository isn't approved
+- **WHEN** `envFile` is `.env.taxilane` and the repository isn't approved
 - **THEN** no environment file is written
 
 #### Scenario: File tracked by Git
