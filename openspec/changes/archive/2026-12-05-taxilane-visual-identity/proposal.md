@@ -26,6 +26,7 @@ None.
 - `app-icon`: the app's icon is Taxilane's mark, the same in the installers, the window, the dock and the About window.
 - `tray-menu`: the menu bar or tray icon is Taxilane's mark, a monochrome template on macOS and colored elsewhere.
 - `visual-theme`: the brand color is taxiway yellow instead of red, and it stays distinct from the warning colors.
+- `ui-consistency`: the focus indicator rule names the brand yellow instead of the brand red.
 
 ## Impact
 

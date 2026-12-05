@@ -1,13 +1,18 @@
 package dev.taxilane.ui.tray
 
+import dev.taxilane.ui.brand.MarkStyle
+import dev.taxilane.ui.brand.TaxilaneMark
+import dev.taxilane.ui.brand.markTransform
 import dev.taxilane.ui.isMacOs
-import java.awt.Color
+import java.awt.geom.Point2D
 import java.awt.image.BufferedImage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TrayIconsTest {
+
+    private val trunkMiddle = Point2D.Double(TaxilaneMark.TrunkX, 0.3)
 
     private fun BufferedImage.opaqueColors(): Set<Int> = buildSet {
         for (x in 0 until width) for (y in 0 until height) {
@@ -16,20 +21,22 @@ class TrayIconsTest {
         }
     }
 
-    private fun BufferedImage.alphaAt(x: Double, y: Double): Int = getRGB((x * width).toInt(), (y * height).toInt()) ushr 24
-
-    @Test
-    fun `a dark macOS menu bar gets a white template helmet with the crest cut out`() {
-        val image = trayIconImage(darkMenuBar = true, mac = true)
-
-        assertEquals(44, image.width)
-        assertEquals(setOf(Color.WHITE.rgb and 0xFFFFFF), image.opaqueColors())
-        assertEquals(0xFF, image.alphaAt(0.4, 0.45))
-        assertTrue(image.alphaAt(0.49, 0.45) < 0xFF)
+    private fun BufferedImage.trunkArgb(style: MarkStyle): Int {
+        val mapped = markTransform(style).transform(trunkMiddle, null)
+        return getRGB((mapped.x * width).toInt(), (mapped.y * height).toInt())
     }
 
     @Test
-    fun `a light macOS menu bar gets a black template helmet`() {
+    fun `a dark macOS menu bar gets a white template mark`() {
+        val image = trayIconImage(darkMenuBar = true, mac = true)
+
+        assertEquals(44, image.width)
+        assertEquals(setOf(0xFFFFFF), image.opaqueColors())
+        assertEquals(0, image.getRGB(0, 0) ushr 24)
+    }
+
+    @Test
+    fun `a light macOS menu bar gets a black template mark`() {
         val image = trayIconImage(darkMenuBar = false, mac = true)
 
         assertEquals(setOf(0), image.opaqueColors())
@@ -41,13 +48,12 @@ class TrayIconsTest {
     }
 
     @Test
-    fun `other systems get a larger colored helmet with a red crest`() {
+    fun `other systems get the colored mark with a yellow trunk on asphalt`() {
         val image = trayIconImage(darkMenuBar = true, mac = false)
 
         assertEquals(64, image.width)
         val colors = image.opaqueColors()
-        assertTrue(0x3F4E5F in colors)
-        assertTrue(0xC0392B in colors)
-        assertEquals(0xC0392B, image.getRGB(32, 16) and 0xFFFFFF)
+        assertTrue(TaxilaneMark.asphalt.rgb and 0xFFFFFF in colors)
+        assertEquals(TaxilaneMark.yellow.rgb, image.trunkArgb(MarkStyle.Tile))
     }
 }

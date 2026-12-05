@@ -39,9 +39,9 @@ Alternatives considered: edge lights (blue dots along the taxiway, as real taxiw
 - `BrandYellowLightScheme` `#A37800` (hue ≈ 44°): the brand token in the light scheme, for a mark drawn directly on a light surface.
 - Asphalt: the existing `Neutral11` `#1B1E24`, so the tile matches the app's dark surfaces.
 
-The warning colors are amber (`WarningDark` `#EDB352`, hue ≈ 37°; `WarningLight` `#9A5200`, hue ≈ 32°), so the brand is a purer, greener yellow than any of them. A new test in `ColorSchemeTest` asserts the brand differs from every warning color in both schemes, replacing the red-specific test, and the existing "no role uses the brand" test checks the yellow values. `BrandRed`, `BrandRedLightScheme` and `BrandRedDarkScheme` are removed.
+The warning colors are amber (`WarningDark` `#EDB352`, hue ≈ 37°; `WarningLight` `#9A5200`, hue ≈ 32°), so the brand is a purer, greener yellow than any of them. A new test in `ColorSchemeTest` asserts the brand's hue is at least 5° from every warning color in both schemes (the closest pair today is 7.7°), replacing the red-specific test, and the existing "no role uses the brand" test checks the yellow values. `BrandRed`, `BrandRedLightScheme` and `BrandRedDarkScheme` are removed.
 
-These values are noted for the owner so the website uses the same yellow and amber.
+The website (`taxilane.dev`) agreed to the same values: `#F5C518` and `#A37800` (graphics only, never text) as its brand colors and asphalt `#1B1E24` behind its logo and favicon, with the app's neutral scale mapped onto its gray steps. For text and links it uses accents of its own that keep WCAG AA (`#F5C518` in dark mode, `#856100` in light mode); the app needs no equivalent, because its brand never colors text or controls.
 
 ### Geometry in the UI layer, drawn by Java2D
 
@@ -54,6 +54,7 @@ Alternative considered: an SVG master file checked in and rasterized by a tool. 
 The exporter lives in the desktop app's test source set (`dev.taxilane.ui.brand.BrandAssetExport`), so it is never shipped and adds nothing to the app's coverage figures. It writes:
 
 - `desktopApp/icons/icon.png` and `desktopApp/src/main/resources/icons/icon.png` (512 px, `Tile`),
+- `desktopApp/src/main/resources/icons/dock.png` (1024 px, `MacTile`), which `setDockIcon` uses so the running app's Dock icon keeps Apple's grid like the `.icns` instead of the full-bleed tile,
 - `desktopApp/icons/icon.ico` (PNG-compressed entries at 16, 24, 32, 48, 64, 128 and 256 px, `Tile`), with a small ICO writer of its own (header, directory, PNG payloads),
 - an `.iconset` folder (`MacTile`, 16 to 1024 px with `@2x`), turned into `desktopApp/icons/icon.icns` by `iconutil`,
 - `docs/assets/logo.svg` (`Tile`, paths converted from the shapes' `PathIterator`, strokes outlined with `createStrokedShape`) and `docs/assets/logo.png` (256 px) and `docs/assets/favicon.png` (64 px).

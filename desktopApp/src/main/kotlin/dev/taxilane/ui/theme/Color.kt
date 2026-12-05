@@ -26,9 +26,8 @@ val Neutral96 = Color(0xFFF3F4F7)
 val Neutral98 = Color(0xFFF8F9FB)
 val Neutral100 = Color(0xFFFFFFFF)
 
-val BrandRed = Color(0xFFD6473C)
-val BrandRedLightScheme = Color(0xFFB8352B)
-val BrandRedDarkScheme = Color(0xFFC8372D)
+val BrandYellow = Color(0xFFF5C518)
+val BrandYellowLightScheme = Color(0xFFA37800)
 val ScrimAlpha = 0.4f
 
 val SlateBlueLight = Color(0xFF3F5A80)
