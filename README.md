@@ -50,6 +50,8 @@ brew install --cask taxilane
 
 ### Windows (winget or Scoop)
 
+The `CiroFeliu.Taxilane` package isn't in winget yet; until it is, download `Taxilane-<version>.msi` from the [latest release](https://github.com/CiroFeliu/Taxilane/releases/latest), or use Scoop.
+
 ```powershell
 winget install CiroFeliu.Taxilane
 ```
@@ -178,6 +180,8 @@ The repository is public, so replace real paths, private repository names, compa
 Want to build the project from source or contribute? Start with [`docs/getting-started.md`](./docs/getting-started.md).
 
 ## Documentation
+
+The documentation is published at [taxilane.dev/docs](https://taxilane.dev/docs/).
 
 The user guide, architecture and design decisions are in [`/docs`](./docs) (English and Spanish), served with MkDocs:
 

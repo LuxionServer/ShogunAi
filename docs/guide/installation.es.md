@@ -13,6 +13,8 @@ Homebrew elige automáticamente el instalador para la arquitectura de tu Mac (Ap
 
 ## Windows (winget)
 
+El paquete `CiroFeliu.Taxilane` aún no está en winget; mientras tanto, descarga `Taxilane-<versión>.msi` de la [última release](https://github.com/CiroFeliu/Taxilane/releases/latest).
+
 ```powershell
 winget install CiroFeliu.Taxilane
 ```
@@ -66,7 +68,7 @@ ShogunAi ahora se llama Taxilane. La primera vez que se ejecuta, Taxilane mueve 
 
 - Homebrew pasa solo del cask `shogunai` a `taxilane` con `brew update && brew upgrade --cask shogunai`.
 - Scoop necesita el manifiesto nuevo: `scoop uninstall shogunai; scoop install taxilane`.
-- winget: `winget install CiroFeliu.Taxilane`. El `.msi` sustituye a ShogunAi se instalara como se instalara.
+- winget: `winget install CiroFeliu.Taxilane`, cuando el paquete esté disponible. El `.msi` sustituye a ShogunAi se instalara como se instalara.
 - Durante la transición sigue funcionando un comando `shogun`: imprime un aviso en la salida de error y ejecuta `taxilane`.
 
 Mientras ShogunAi haya dejado algo (su carpeta, el `.shogunai.json` de un repositorio, hooks, el plugin de Herdr, scripts de init, su lanzador o `ShogunAi.app`), todos los comandos y la app de escritorio lo avisan. [`taxilane migrate`](cli.md#migrate), o «Migrar» en la app, lo limpia. En macOS, Taxilane es una app nueva para el sistema, así que vuelve a pedir permiso para controlar otras apps y para enviar notificaciones.
