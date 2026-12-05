@@ -67,7 +67,8 @@ object UpdateCommands {
     const val SCOOP = "scoop update taxilane"
     const val WINGET_ID = "CiroFeliu.Taxilane"
     const val WINGET = "winget upgrade $WINGET_ID"
-    const val LEGACY_HOMEBREW = "brew update && brew upgrade --cask ${LegacyNames.HOMEBREW_CASK}"
+    const val HOMEBREW_TRUSTED_CASK = "cirofeliu/taxilane/taxilane"
+    const val LEGACY_HOMEBREW = "brew update && brew trust --cask $HOMEBREW_TRUSTED_CASK && brew upgrade --cask ${LegacyNames.HOMEBREW_CASK}"
     const val LEGACY_SCOOP = "scoop uninstall ${LegacyNames.SCOOP_APP}; scoop install taxilane"
     const val LEGACY_WINGET = "winget install $WINGET_ID"
 

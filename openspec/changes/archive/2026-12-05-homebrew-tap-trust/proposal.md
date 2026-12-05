@@ -29,6 +29,6 @@ None.
 
 ## Impact
 
-- `core`: `UpdateCommands.LEGACY_HOMEBREW` and the tests that expect it in `core`, `cli` and `desktopApp`.
+- `core`: `UpdateCommands.LEGACY_HOMEBREW` and the tests that expect it in `core` and `cli`.
 - Docs: `docs/guide/installation.md` and `.es.md`, `README.md` and `README.es.md`.
 - Release: 1.0.1 notes in both languages. The published 1.0.0 notes were corrected on GitHub by hand.

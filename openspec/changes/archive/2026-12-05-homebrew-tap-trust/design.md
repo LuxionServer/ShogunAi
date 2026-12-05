@@ -18,6 +18,18 @@ Homebrew's own hint names the installed cask (`cirofeliu/taxilane/shogunai`), bu
 
 The smoke test must read the cask (`brew info`, `brew --cache`) before installing it to put the built `.dmg` in Homebrew's cache, and both refuse an untrusted cask, so it can't install by fully qualified name without trusting first. It keeps its conditional `brew trust --tap`; the fully qualified install is covered by the check on a real machine described in the proposal.
 
+### Old taps are renamed by `brew update`
+
+Homebrew keys trust by the local tap name. A user who tapped `LuxionServer/shogunai` or `CiroFeliu/shogunai` gets the tap renamed to `cirofeliu/taxilane` by `brew update`, which follows GitHub's redirect of the renamed repository (`Tap#apply_redirected_remote!`, Homebrew 6.0.2 and later, which also carries the tap's trust over). On the test machine the tap was cloned from `LuxionServer/homebrew-shogunai` and `brew update` moved it to `cirofeliu/taxilane`. `brew update` updates Homebrew itself first, so only a Homebrew pinned to 6.0.0 or 6.0.1 would keep the old name; the guide gives those users a fallback that doesn't depend on the tap's name: uninstall `shogunai` and install by the full name.
+
+### The plain Homebrew update command stays as it is
+
+`brew upgrade --cask taxilane` needs the cask to be trusted, and every way of getting it already trusts it: the fully qualified install, the documented whole-tap trust of the 1.0.0 README, or the move from ShogunAi with its trust step. Taxilane didn't exist before Homebrew required trust, so there is no older untrusted `taxilane` installation.
+
+### The 1.0.0 notes in the repository match the published release
+
+The docs changelog is built from `.github/release-notes/`, so the 1.0.0 files take the published text, which is the release branch's, with the corrected Homebrew sentence, as on GitHub.
+
 ## Risks / Trade-offs
 
 - [The empty `Caskroom/shogunai` folder] → After the upgrade Homebrew leaves an empty `shogunai` folder in its Caskroom, so `brew list --cask` lists it. Taxilane detects the `taxilane` cask first, so it reports no leftover. The guide doesn't mention it; `rmdir` removes it.

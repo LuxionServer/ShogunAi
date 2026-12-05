@@ -21,7 +21,7 @@ class LegacyTextTest {
             LegacyLeftover.Launcher("/usr/local/bin/shogun"),
             LegacyLeftover.HerdrPlugin,
             LegacyLeftover.MacApp("/Applications/ShogunAi.app"),
-            LegacyLeftover.Package(InstallChannel.LEGACY_HOMEBREW, "brew update && brew upgrade --cask shogunai"),
+            LegacyLeftover.Package(InstallChannel.LEGACY_HOMEBREW, "brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai"),
             LegacyLeftover.Package(InstallChannel.LEGACY_SCOOP, "scoop uninstall shogunai; scoop install taxilane"),
             LegacyLeftover.Package(InstallChannel.LEGACY_WINGET, "winget install CiroFeliu.Taxilane"),
         )
@@ -38,7 +38,7 @@ class LegacyTextTest {
                 "- the shogun command at /usr/local/bin/shogun: replaced by taxilane and the transition shogun command",
                 "- the shogunai.worktrees Herdr plugin: replaced by taxilane.worktrees",
                 "- /Applications/ShogunAi.app: moved to the Trash",
-                "- the installation from the shogunai Homebrew cask: run it yourself: brew update && brew upgrade --cask shogunai",
+                "- the installation from the shogunai Homebrew cask: run it yourself: brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai",
                 "- the installation from Scoop's shogunai manifest: run it yourself: scoop uninstall shogunai; scoop install taxilane",
                 "- the installation from winget's CiroFeliu.ShogunAi: run it yourself: winget install CiroFeliu.Taxilane",
             ),

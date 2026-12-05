@@ -37,13 +37,11 @@ It's built in two parts:
 ### macOS (Homebrew)
 
 ```bash
-brew tap CiroFeliu/taxilane
-brew trust --tap CiroFeliu/taxilane
-brew install --cask taxilane
+brew install --cask CiroFeliu/taxilane/taxilane
 ```
 
 > [!IMPORTANT]
-> Recent Homebrew versions only load casks from non-official taps you trust. Run `brew trust --tap CiroFeliu/taxilane` after `brew tap` and before `brew install`, or Homebrew refuses to load the cask.
+> Homebrew only loads casks from non-official taps you trust. Installing with the full name, `CiroFeliu/taxilane/taxilane`, taps the repository and trusts that cask, so `brew upgrade --cask taxilane` keeps it up to date afterwards.
 
 > [!NOTE]
 > Homebrew picks the installer for your Mac's architecture (Apple Silicon or Intel) automatically. The app is signed and notarized by Apple, so macOS opens it without warnings.
