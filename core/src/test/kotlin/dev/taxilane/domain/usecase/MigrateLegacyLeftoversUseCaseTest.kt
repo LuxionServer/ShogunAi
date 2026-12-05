@@ -58,7 +58,7 @@ class MigrateLegacyLeftoversUseCaseTest {
         val report = migrate(fixture.workingDirectory)
 
         assertEquals(emptyList(), report.failed)
-        assertEquals(listOf(LegacyLeftover.Package(InstallChannel.LEGACY_HOMEBREW, "brew update && brew upgrade --cask shogunai")), report.remaining)
+        assertEquals(listOf(LegacyLeftover.Package(InstallChannel.LEGACY_HOMEBREW, "brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai")), report.remaining)
         assertEquals(10, report.cleaned.size)
         assertEquals(
             listOf("${fixture.repository}/.shogunai.json", "/home/dev/projects/.shogunai-multirepo.json"),

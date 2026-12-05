@@ -40,7 +40,7 @@ The notice SHALL detect how the app was installed and remind the user of the mat
 
 #### Scenario: Homebrew installation from ShogunAi
 - **WHEN** Homebrew still holds the app as the `shogunai` cask
-- **THEN** the notice reminds the user to run `brew update && brew upgrade --cask shogunai`, which moves it to the `taxilane` cask
+- **THEN** the notice reminds the user to run `brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai`, which moves it to the `taxilane` cask
 
 #### Scenario: Scoop
 - **WHEN** the app was installed with Scoop's `taxilane` manifest
@@ -148,7 +148,7 @@ The update notice SHALL give an installation made under the ShogunAi names the c
 
 #### Scenario: Old cask
 - **WHEN** Homebrew still holds the app as the `shogunai` cask and a newer release is found
-- **THEN** the notice shows `brew update && brew upgrade --cask shogunai` instead of the `taxilane` command
+- **THEN** the notice shows `brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai` instead of the `taxilane` command
 
 ### Requirement: Releases come from the renamed repository
 The update check SHALL ask GitHub for the releases of `CiroFeliu/Taxilane`. Release notes SHALL be read from the Taxilane markers of the release body and, when a release has none, from the ShogunAi markers, without showing either marker.

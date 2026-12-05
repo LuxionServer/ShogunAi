@@ -5,11 +5,10 @@ Taxilane ships as a desktop app with the `taxilane` command built in. You don't 
 ## macOS (Homebrew)
 
 ```bash
-brew tap CiroFeliu/taxilane
-brew install --cask taxilane
+brew install --cask CiroFeliu/taxilane/taxilane
 ```
 
-Homebrew picks the installer for your Mac's architecture (Apple Silicon or Intel) automatically, and links the `taxilane` command. The app is signed and notarized by Apple, so macOS opens it without warnings.
+Homebrew taps the repository, picks the installer for your Mac's architecture (Apple Silicon or Intel) automatically, and links the `taxilane` command. Homebrew only loads casks from non-official taps you trust, and installing by the full name trusts this one, so `brew upgrade --cask taxilane` works afterwards. The app is signed and notarized by Apple, so macOS opens it without warnings.
 
 ## Windows (winget)
 
@@ -64,7 +63,8 @@ The Windows `.msi` launcher has no console, so with winget or the `.msi` use the
 
 ShogunAi is now Taxilane. The first time Taxilane runs, it moves `~/.shogunai` to `~/.taxilane`, and until January 10, 2027 it keeps reading the old names of every file it uses. After that date the old names stop working.
 
-- Homebrew moves the `shogunai` cask to `taxilane` on its own with `brew update && brew upgrade --cask shogunai`.
+- Homebrew moves the `shogunai` cask to `taxilane` once you trust the new cask: `brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai`. Without the trust step, `brew upgrade` leaves ShogunAi as it is.
+  If your Homebrew still lists the tap as `cirofeliu/shogunai` and the upgrade keeps skipping it, install Taxilane by its full name instead: `brew uninstall --cask shogunai && brew install --cask CiroFeliu/taxilane/taxilane`.
 - Scoop needs the new manifest: `scoop uninstall shogunai; scoop install taxilane`.
 - winget: `winget install CiroFeliu.Taxilane`. The `.msi` replaces ShogunAi whichever way it was installed.
 - A `shogun` command keeps working during the transition: it prints a notice on standard error and runs `taxilane`.

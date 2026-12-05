@@ -39,7 +39,7 @@ class DetectLegacyLeftoversUseCaseTest {
             listOf(
                 LegacyLeftover.HerdrPlugin,
                 LegacyLeftover.MacApp("/Applications/ShogunAi.app"),
-                LegacyLeftover.Package(InstallChannel.LEGACY_HOMEBREW, "brew update && brew upgrade --cask shogunai"),
+                LegacyLeftover.Package(InstallChannel.LEGACY_HOMEBREW, "brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai"),
             ),
             full.drop(8),
         )

@@ -68,7 +68,7 @@ class UpdateTest {
     @Test
     fun `installs made under the ShogunAi names get the command that moves them`() {
         assertEquals(
-            UpdateAction.RunCommand("brew update && brew upgrade --cask shogunai"),
+            UpdateAction.RunCommand("brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai"),
             InstallChannel.LEGACY_HOMEBREW.updateAction(release, HostArchitecture.ARM64),
         )
         assertEquals(

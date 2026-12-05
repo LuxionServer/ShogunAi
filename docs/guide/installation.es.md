@@ -5,11 +5,10 @@ Taxilane se distribuye como una app de escritorio con el comando `taxilane` incl
 ## macOS (Homebrew)
 
 ```bash
-brew tap CiroFeliu/taxilane
-brew install --cask taxilane
+brew install --cask CiroFeliu/taxilane/taxilane
 ```
 
-Homebrew elige automáticamente el instalador para la arquitectura de tu Mac (Apple Silicon o Intel) y enlaza el comando `taxilane`. La app está firmada y notarizada por Apple, así que macOS la abre sin avisos.
+Homebrew añade el tap, elige automáticamente el instalador para la arquitectura de tu Mac (Apple Silicon o Intel) y enlaza el comando `taxilane`. Homebrew solo carga casks de taps no oficiales en los que confías, e instalar con el nombre completo confía en este, así que después `brew upgrade --cask taxilane` funciona. La app está firmada y notarizada por Apple, así que macOS la abre sin avisos.
 
 ## Windows (winget)
 
@@ -64,7 +63,8 @@ El lanzador del `.msi` de Windows no tiene consola, así que con winget o el `.m
 
 ShogunAi ahora se llama Taxilane. La primera vez que se ejecuta, Taxilane mueve `~/.shogunai` a `~/.taxilane` y, hasta el 10 de enero de 2027, sigue leyendo los nombres antiguos de todos los ficheros que usa. Después de esa fecha los nombres antiguos dejan de funcionar.
 
-- Homebrew pasa solo del cask `shogunai` a `taxilane` con `brew update && brew upgrade --cask shogunai`.
+- Homebrew pasa del cask `shogunai` a `taxilane` cuando confías en el cask nuevo: `brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai`. Sin ese paso, `brew upgrade` deja ShogunAi como está.
+  Si tu Homebrew sigue mostrando el tap como `cirofeliu/shogunai` y la actualización lo sigue ignorando, instala Taxilane con su nombre completo: `brew uninstall --cask shogunai && brew install --cask CiroFeliu/taxilane/taxilane`.
 - Scoop necesita el manifiesto nuevo: `scoop uninstall shogunai; scoop install taxilane`.
 - winget: `winget install CiroFeliu.Taxilane`. El `.msi` sustituye a ShogunAi se instalara como se instalara.
 - Durante la transición sigue funcionando un comando `shogun`: imprime un aviso en la salida de error y ejecuta `taxilane`.

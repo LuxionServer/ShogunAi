@@ -73,7 +73,7 @@ Every time the desktop app starts while any leftover remains, it SHALL show a no
 
 #### Scenario: Old Homebrew package
 - **WHEN** Homebrew holds the app as the `shogunai` cask
-- **THEN** the migration shows `brew update && brew upgrade --cask shogunai` and runs nothing for it
+- **THEN** the migration shows `brew update && brew trust --cask cirofeliu/taxilane/taxilane && brew upgrade --cask shogunai` and runs nothing for it
 
 #### Scenario: Declined
 - **WHEN** the user answers no to the confirmation
