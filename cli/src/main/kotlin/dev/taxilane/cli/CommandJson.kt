@@ -220,6 +220,7 @@ data class CleanJson(
     val mavenDaemonsStopped: List<Long> = emptyList(),
     val emulatorsStopped: List<String> = emptyList(),
     val simulatorsDeleted: List<String> = emptyList(),
+    val avdsDeleted: List<String> = emptyList(),
     val derivedDataDeleted: List<String> = emptyList(),
     val composeProjectsDown: List<String>? = null,
     val composeResources: ComposeLeftoversReport? = null,
@@ -277,6 +278,7 @@ fun cleanJson(clean: CleanJson): JsonObject = buildJsonObject {
             put("mavenDaemonsStopped", numbers(clean.mavenDaemonsStopped))
             put("emulatorsStopped", strings(clean.emulatorsStopped))
             put("simulatorsDeleted", strings(clean.simulatorsDeleted))
+            put("avdsDeleted", strings(clean.avdsDeleted))
             put("derivedDataDeleted", strings(clean.derivedDataDeleted))
             clean.composeProjectsDown?.let { put("composeProjectsDown", strings(it)) }
             clean.composeResources?.let { put("composeResources", composeLeftoversJson(it)) }
@@ -751,6 +753,7 @@ fun removeJson(
     simulatorsStopped: List<String>,
     gradleDaemonsStopped: List<Long>,
     failures: List<String>,
+    avdsDeleted: List<String>,
 ): JsonObject = buildJsonObject {
     put("path", path)
     put("branch", branch)
@@ -762,6 +765,7 @@ fun removeJson(
             put("emulatorsStopped", strings(emulatorsStopped))
             put("simulatorsStopped", strings(simulatorsStopped))
             put("gradleDaemonsStopped", numbers(gradleDaemonsStopped))
+            put("avdsDeleted", strings(avdsDeleted))
         },
     )
     put("failures", strings(failures))

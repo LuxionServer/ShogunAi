@@ -45,6 +45,9 @@ class HungEmulatorCommandsTest {
     private val task1 = "/home/dev/projects/worktrees/TASK-1"
     private val task2 = "/home/dev/projects/worktrees/TASK-2"
     private val logs = Files.createTempDirectory("hung-emulator-commands")
+    private val avdHome = Files.createDirectories(logs.resolve("avd/Medium_Phone_API_35.avd")).parent.also {
+        Files.writeString(it.resolve("Medium_Phone_API_35.ini"), "path=${it.resolve("Medium_Phone_API_35.avd")}\n")
+    }
 
     @AfterTest
     fun cleanUp() {
@@ -105,7 +108,7 @@ class HungEmulatorCommandsTest {
     private fun androidSdkOfANewProcess() = LocalAndroidSdk(
         executor = executor,
         fileManager = FakeFileManager(existing = listOf("/sdk/emulator/emulator")),
-        environmentVariable = { if (it == "ANDROID_HOME") "/sdk" else null },
+        environmentVariable = mapOf("ANDROID_HOME" to "/sdk", "ANDROID_AVD_HOME" to avdHome.toString())::get,
         userHome = "/home/dev",
         osName = "Linux",
         logDirectory = logs,

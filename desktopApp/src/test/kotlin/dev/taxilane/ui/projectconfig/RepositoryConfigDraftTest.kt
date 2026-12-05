@@ -76,6 +76,16 @@ class RepositoryConfigDraftTest {
     }
 
     @Test
+    fun `the emulator's audio option survives a save`() {
+        val provisioning = RepositoryProvisioning(providers = RepositoryProviders(emulator = EmulatorProvider(audio = true)))
+
+        val draft = RepositoryConfigDraft.of(provisioning)
+
+        assertEquals(EmulatorDraft("", audio = true), draft.emulator)
+        assertEquals(EmulatorProvider(audio = true), draft.toEdit().providers.emulator)
+    }
+
+    @Test
     fun `providers declared without options load as blank fields`() {
         val provisioning = RepositoryProvisioning(
             providers = RepositoryProviders(emulator = EmulatorProvider(), iosSimulator = IosSimulatorProvider()),

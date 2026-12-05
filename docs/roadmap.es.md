@@ -166,7 +166,13 @@ Provisionado y recursos acotados para los stacks en los que un worktree recién 
 - Seguimientos del almacenamiento de simuladores:
   - Un aviso de `taxilane doctor` cuando runtimes de simulador sin usar desde hace tiempo ocupan mucho disco.
   - Un elemento de la barra de estado para el almacenamiento de simuladores, para ver su tamaño sin abrir la vista de simuladores de iOS.
-- Respaldar el pool de emuladores con `android emulator` si el CLI de Android de Google llega a aceptar un puerto de consola y un modo de solo lectura; hoy no ofrece ninguno de los dos, así que el pool sigue usando el `emulator` del SDK.
+- Seguimiento de las AVD por worktree:
+  - Encontrar y borrar las copias de AVD de worktrees eliminados fuera de Taxilane, como hace `taxilane clean --delete-simulators` con los simuladores huérfanos.
+  - Mostrar en la app de escritorio las copias de AVD que una limpieza o una eliminación no pudo borrar; hoy solo las indica `taxilane`.
+  - Renovar bajo demanda la copia de AVD de un worktree a partir de su AVD original.
+  - Incluir las copias de AVD que se borrarían en el plan que imprime `taxilane clean --json` sin `--yes`, como hace el plan en texto.
+  - Decir que una eliminación paró el emulador del worktree para borrar su copia de AVD, también cuando `taxilane clean` se ejecuta sin `--stop-emulators`.
+- Respaldar el pool de emuladores con `android emulator` si el CLI de Android de Google llega a aceptar un puerto de consola; hoy no lo ofrece, así que el pool sigue usando el `emulator` del SDK.
 
 ### Stacks web
 

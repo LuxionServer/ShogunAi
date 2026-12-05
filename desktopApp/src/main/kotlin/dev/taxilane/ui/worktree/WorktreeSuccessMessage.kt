@@ -37,6 +37,7 @@ internal fun Strings.successMessage(success: WorktreeSuccess): String = when (su
         },
         success.stoppedEmulators.takeIf { it > 0 }?.let(::emulatorsStopped),
         success.deletedSimulators.takeIf { it > 0 }?.let(::simulatorsDeleted),
+        success.deletedAvds.takeIf { it > 0 }?.let(::avdsDeleted),
         success.deletedDerivedDataFolders.takeIf { it > 0 }?.let {
             derivedDataDeleted(it, formatSize(success.derivedDataBytesFreed))
         },

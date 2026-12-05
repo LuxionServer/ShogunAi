@@ -178,12 +178,14 @@ internal fun parseEmulator(rest: List<String>): CliCommand.Emulator {
     var path: String? = null
     var avd: String? = null
     var noWindow = false
+    var audio = false
     val wait = DeviceWaitOptions()
     val remaining = ArrayDeque(rest.drop(1))
     while (remaining.isNotEmpty()) {
         when (val argument = remaining.removeFirst()) {
             "--avd" -> avd = remaining.valueOf(argument)
             "--no-window" -> noWindow = true
+            "--audio" -> audio = true
             "--wait" -> wait.requested = true
             "--wait-timeout" -> wait.timeout(remaining.valueOf(argument))
             else -> {
@@ -193,13 +195,13 @@ internal fun parseEmulator(rest: List<String>): CliCommand.Emulator {
             }
         }
     }
-    if (action != EmulatorAction.START && (avd != null || noWindow)) {
-        throw UsageException("--avd and --no-window only apply to 'emulator start'")
+    if (action != EmulatorAction.START && (avd != null || noWindow || audio)) {
+        throw UsageException("--avd, --no-window and --audio only apply to 'emulator start'")
     }
     if (action != EmulatorAction.START && wait.requested) {
         throw UsageException("--wait and --wait-timeout only apply to 'emulator start'")
     }
-    return CliCommand.Emulator(action, path, avd, noWindow, wait = wait.duration)
+    return CliCommand.Emulator(action, path, avd, noWindow, wait = wait.duration, audio = audio)
 }
 
 internal class DeviceWaitOptions {

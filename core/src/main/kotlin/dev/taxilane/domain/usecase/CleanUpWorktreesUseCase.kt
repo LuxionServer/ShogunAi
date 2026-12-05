@@ -26,6 +26,8 @@ data class CleanupReport(
     val orcaFailures: List<CleanupFailure> = emptyList(),
     val headlessAppFailures: List<CleanupFailure> = emptyList(),
     val poolReleaseFailures: List<CleanupFailure> = emptyList(),
+    val deletedAvds: List<String> = emptyList(),
+    val avdFailures: List<CleanupFailure> = emptyList(),
     val composeDown: ComposeDownReport? = null,
     val composeUnavailable: String? = null,
     val composeResources: ComposeLeftoversReport? = null,
@@ -72,9 +74,11 @@ class CleanUpWorktreesUseCase(
     private val closeOrcaTerminals: CloseOrcaTerminalsUseCase? = null,
     releasePhysicalDevices: ReleasePhysicalDeviceUseCase? = null,
     releaseCustomPools: ReleaseCustomPoolUseCase? = null,
+    private val removeAvds: WorktreeAvdRemoval? = null,
 ) {
     private val folderRemoval = WorktreeFolderRemoval(
         config, executor, fileManager, closeHerdrWorkspaces, stopHeadlessApp, releaseDesktopTurn, closeOrcaTerminals, releasePhysicalDevices, releaseCustomPools,
+        removeAvds,
     )
 
     suspend operator fun invoke(
@@ -96,6 +100,8 @@ class CleanUpWorktreesUseCase(
         val orcaFailures = mutableListOf<CleanupFailure>()
         val headlessAppFailures = mutableListOf<CleanupFailure>()
         val poolReleaseFailures = mutableListOf<CleanupFailure>()
+        val deletedAvds = mutableListOf<String>()
+        val avdFailures = mutableListOf<CleanupFailure>()
 
         candidates.filterNot { it.isPrunable }.forEach { worktree ->
             try {
@@ -106,6 +112,8 @@ class CleanUpWorktreesUseCase(
                 closing.failure?.let { herdrFailures += CleanupFailure(worktree.path, it) }
                 closing.headlessAppFailure?.let { headlessAppFailures += CleanupFailure(worktree.path, it) }
                 poolReleaseFailures += closing.poolReleaseFailures.map { CleanupFailure(worktree.path, it) }
+                deletedAvds += closing.avds.deleted
+                avdFailures += closing.avds.failures.map { CleanupFailure(worktree.path, it) }
                 removedWorktrees += worktree
             } catch (error: CancellationException) {
                 throw error
@@ -119,6 +127,13 @@ class CleanUpWorktreesUseCase(
             val prune = git("worktree", "prune")
             if (prune.isSuccess) {
                 removedWorktrees += missing
+                removeAvds?.let { avdRemoval ->
+                    missing.forEach { worktree ->
+                        val avds = avdRemoval.delete(config, avdRemoval.beforeRemoving(config, worktree.path))
+                        deletedAvds += avds.deleted
+                        avdFailures += avds.failures.map { CleanupFailure(worktree.path, it) }
+                    }
+                }
             } else {
                 failures += missing.map { CleanupFailure(it.path, prune.toError()) }
             }
@@ -143,6 +158,8 @@ class CleanUpWorktreesUseCase(
             orcaFailures = orcaFailures,
             headlessAppFailures = headlessAppFailures,
             poolReleaseFailures = poolReleaseFailures,
+            deletedAvds = deletedAvds,
+            avdFailures = avdFailures,
             composeDown = compose?.getOrNull()?.first,
             composeUnavailable = compose?.exceptionOrNull()?.let { (it as? WorktreeError.DockerUnavailable)?.reason ?: it.message.orEmpty() },
             composeResources = compose?.getOrNull()?.second,

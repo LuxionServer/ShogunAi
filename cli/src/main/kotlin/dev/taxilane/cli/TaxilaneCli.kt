@@ -74,6 +74,7 @@ import dev.taxilane.domain.model.WorktreeError
 import dev.taxilane.domain.model.WorktreeOrigin
 import dev.taxilane.domain.model.WorktreeSimulator
 import dev.taxilane.domain.model.XcodeProvider
+import dev.taxilane.domain.usecase.AvdDeletion
 import dev.taxilane.domain.usecase.BranchDeletion
 import dev.taxilane.domain.usecase.AgentInstructionsBlock
 import dev.taxilane.domain.usecase.ClaudeCodeHooks
@@ -1246,6 +1247,7 @@ class TaxilaneCli(
         removal.orcaFailure?.let { err.line(orcaCloseFailure(worktree.path, it)) }
         removal.headlessAppFailure?.let { err.line(headlessStopFailure(worktree.path, it)) }
         removal.poolReleaseFailures.forEach { err.line("taxilane: ${it.message}") }
+        reportAvds(removal.avds, say)
         val released = releaseResources.release(config, plan)
         released.stoppedEmulators.forEach { say("stopped emulator $it") }
         released.stoppedSimulators.forEach { say("stopped simulator $it") }
@@ -1268,6 +1270,7 @@ class TaxilaneCli(
                     released.stoppedSimulators,
                     released.stoppedDaemons,
                     released.failures,
+                    removal.avds.deleted,
                 ),
             )
         }
@@ -1443,6 +1446,8 @@ class TaxilaneCli(
             idleMavenDaemonsOfRemovedWorktrees(mavenDaemons, worktrees, candidates.map { it.path })
                 .forEach { out.line("would stop Maven daemon $it") }
             emulators.values.forEach { out.line("would stop emulator $it") }
+            candidates.flatMap { runCatching { engine.removeWorktreeAvds.avdsOf(config, it.path) }.getOrDefault(emptyList()) }
+                .forEach { out.line("would delete AVD $it") }
             simulators.byWorktree.values.forEach { out.line("would delete simulator ${it.name} (${it.udid})") }
             simulators.orphans.forEach { out.line("would delete orphaned simulator ${it.name} (${it.udid})") }
             derivedDataOrphans.forEach { out.line("would delete orphaned DerivedData ${it.path}") }
@@ -1464,6 +1469,8 @@ class TaxilaneCli(
         report.orcaFailures.forEach { err.line(orcaCloseFailure(it.path, it.error)) }
         report.headlessAppFailures.forEach { err.line(headlessStopFailure(it.path, it.error)) }
         report.poolReleaseFailures.forEach { err.line("taxilane: ${it.error.message}") }
+        report.deletedAvds.forEach { say("deleted AVD $it") }
+        report.avdFailures.forEach { err.line("taxilane: ${it.error.message}") }
         report.composeDown?.let { down ->
             down.takenDown.forEach { say("took down Compose project $it") }
             down.failures.forEach { err.line("taxilane: couldn't take down Compose project ${it.name}: ${it.detail}") }
@@ -1519,6 +1526,7 @@ class TaxilaneCli(
                         mavenDaemonsStopped = stoppedMavenDaemons,
                         emulatorsStopped = stoppedEmulators,
                         simulatorsDeleted = deletedSimulators,
+                        avdsDeleted = report.deletedAvds,
                         derivedDataDeleted = derivedDataDeleted,
                         composeProjectsDown = report.composeDown?.takenDown,
                         composeResources = report.composeResources,
@@ -1685,6 +1693,7 @@ class TaxilaneCli(
                     command.avd,
                     command.noWindow.takeIf { it },
                     command.wait?.let(::deviceWait),
+                    command.audio.takeIf { it },
                 ).getOrThrow()
                 acquisition = started.acquisition
                 orcaView = showEmulatorInOrca(worktree.path, started.device.serial) {
@@ -2701,8 +2710,14 @@ class TaxilaneCli(
         removal.orcaFailure?.let { err.line(orcaCloseFailure(worktree.path, it)) }
         removal.headlessAppFailure?.let { err.line(headlessStopFailure(worktree.path, it)) }
         removal.poolReleaseFailures.forEach { err.line("taxilane: ${it.message}") }
+        reportAvds(removal.avds) {}
         reportKeptBranch(worktree.branch, removal.branch)
         return EXIT_OK
+    }
+
+    private fun reportAvds(avds: AvdDeletion, say: (String) -> Unit) {
+        avds.deleted.forEach { say("deleted AVD $it") }
+        avds.failures.forEach { err.line("taxilane: ${it.message}") }
     }
 
     private fun headlessStopFailure(path: String, error: WorktreeError) =

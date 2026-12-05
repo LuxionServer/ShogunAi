@@ -80,6 +80,7 @@ import dev.taxilane.domain.usecase.StopGradleDaemonsUseCase
 import dev.taxilane.domain.usecase.StopHeadlessAppUseCase
 import dev.taxilane.domain.usecase.StopMavenDaemonsUseCase
 import dev.taxilane.domain.usecase.StopWorktreeEmulatorUseCase
+import dev.taxilane.domain.usecase.WorktreeAvdRemoval
 import dev.taxilane.domain.usecase.StopWorktreeSimulatorUseCase
 import dev.taxilane.domain.usecase.TakeDownComposeProjectsUseCase
 import dev.taxilane.domain.usecase.TrimDerivedDataUseCase
@@ -197,6 +198,7 @@ class TaxilaneEngine(
     val startEmulator = StartWorktreeEmulatorUseCase(provisioningSource, resolveEnvironment, acquireResource, ports.androidSdk)
     val stopEmulator = StopWorktreeEmulatorUseCase(provisioningSource, resolveEnvironment, ports.androidSdk)
     val readEmulatorStates = ReadEmulatorStatesUseCase(provisioningSource, resolveEnvironment, ports.androidSdk)
+    val removeWorktreeAvds = WorktreeAvdRemoval(provisioningSource, ports.androidSdk, resolveEnvironment, stopEmulator)
     val showEmulatorInOrca = ShowEmulatorInOrcaUseCase(ports.orca)
 
     val releaseResources = ReleaseWorktreeResourcesUseCase(

@@ -37,6 +37,9 @@ class HungEmulatorUseCasesTest {
     private val other = "/home/dev/projects/worktrees/TASK-456"
     private val config = ProjectConfig(baseRepositoryPath = repository, worktreesRoot = "/home/dev/projects/worktrees", secretFiles = emptyList())
     private val logs = Files.createTempDirectory("hung-emulators")
+    private val avdHome = Files.createDirectories(logs.resolve("avd/Medium_Phone_API_35.avd")).parent.also {
+        Files.writeString(it.resolve("Medium_Phone_API_35.ini"), "path=${it.resolve("Medium_Phone_API_35.avd")}\n")
+    }
 
     @AfterTest
     fun cleanUp() {
@@ -80,9 +83,9 @@ class HungEmulatorUseCasesTest {
     private val sdk = LocalAndroidSdk(
         executor = adb,
         fileManager = FakeFileManager(existing = listOf("/sdk/emulator/emulator")),
-        environmentVariable = { if (it == "ANDROID_HOME") "/sdk" else null },
+        environmentVariable = mapOf("ANDROID_HOME" to "/sdk", "ANDROID_AVD_HOME" to avdHome.toString())::get,
         userHome = "/home/dev",
-        osName = "Mac OS X",
+        osName = "Linux",
         logDirectory = logs,
         launch = { command, _ ->
             online += "emulator-" + command[command.indexOf("-port") + 1]

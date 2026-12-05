@@ -77,4 +77,5 @@ data class HolderClosing(
     val closedOrcaTerminals: Boolean = false,
     val orcaFailure: WorktreeError? = null,
     val poolReleaseFailures: List<WorktreeError> = emptyList(),
+    val avds: AvdDeletion = AvdDeletion(),
 )

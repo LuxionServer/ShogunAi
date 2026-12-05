@@ -1168,6 +1168,7 @@ class ProjectWorktrees(
                         keptDaemons = daemonReport?.kept.orEmpty().size + mavenDaemonReport?.kept.orEmpty().size,
                         stoppedEmulators = stoppedEmulators,
                         deletedSimulators = deletedSimulators,
+                        deletedAvds = report.deletedAvds.size,
                         deletedDerivedDataFolders = deletedDerivedData?.deleted.orEmpty().size,
                         derivedDataBytesFreed = deletedDerivedData?.bytesFreed ?: 0,
                         takenDownComposeProjects = report.composeDown?.takenDown.orEmpty().size,
@@ -1176,11 +1177,7 @@ class ProjectWorktrees(
                     herdrCloseFailures = report.herdrFailures
                     orcaCloseFailures = report.orcaFailures
                     headlessStopFailures = report.headlessAppFailures
-                    cleanupIssues = report.takeIf {
-                        it.failures.isNotEmpty() || it.keptBranches.isNotEmpty() ||
-                            it.composeUnavailable != null || it.composeDown?.failures.orEmpty().isNotEmpty() ||
-                            it.composeResources?.failures.orEmpty().isNotEmpty()
-                    }
+                    cleanupIssues = report.takeIf { it.hasIssues() }
                 }
                 .onFailure { fail(it) }
         } finally {

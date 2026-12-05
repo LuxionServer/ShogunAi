@@ -179,6 +179,7 @@ sealed interface CliCommand {
         val noWindow: Boolean = false,
         val json: Boolean = false,
         val wait: Duration? = null,
+        val audio: Boolean = false,
     ) : CliCommand, JsonOutput {
         override fun withJson() = copy(json = true)
     }

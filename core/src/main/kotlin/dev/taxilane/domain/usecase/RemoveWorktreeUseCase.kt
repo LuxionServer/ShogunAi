@@ -12,6 +12,7 @@ data class WorktreeRemoval(
     val headlessAppFailure: WorktreeError? = null,
     val orcaFailure: WorktreeError? = null,
     val poolReleaseFailures: List<WorktreeError> = emptyList(),
+    val avds: AvdDeletion = AvdDeletion(),
 )
 
 class RemoveWorktreeUseCase(
@@ -24,9 +25,11 @@ class RemoveWorktreeUseCase(
     private val closeOrcaTerminals: CloseOrcaTerminalsUseCase? = null,
     releasePhysicalDevices: ReleasePhysicalDeviceUseCase? = null,
     releaseCustomPools: ReleaseCustomPoolUseCase? = null,
+    removeAvds: WorktreeAvdRemoval? = null,
 ) {
     private val folderRemoval = WorktreeFolderRemoval(
         config, executor, fileManager, closeHerdrWorkspaces, stopHeadlessApp, releaseDesktopTurn, closeOrcaTerminals, releasePhysicalDevices, releaseCustomPools,
+        removeAvds,
     )
 
     suspend operator fun invoke(
@@ -45,7 +48,7 @@ class RemoveWorktreeUseCase(
             ?: if (closing.closedOrcaTerminals) null else closeOrcaTerminals?.close(orcaTerminals, listOf(worktreePath)).orEmpty().firstOrNull()?.error
 
         val branch = branchToDelete?.let { deleteBranch(it, forceBranchDeletion) }
-        WorktreeRemoval(herdrFailure, branch, closing.headlessAppFailure, orcaFailure, closing.poolReleaseFailures)
+        WorktreeRemoval(herdrFailure, branch, closing.headlessAppFailure, orcaFailure, closing.poolReleaseFailures, closing.avds)
     }
 
     private suspend fun deleteBranch(branch: String, forced: Boolean): BranchDeletion {

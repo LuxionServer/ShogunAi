@@ -459,6 +459,7 @@ object EnglishStrings : Strings, XcodeStrings by EnglishXcodeStrings, LegacyMigr
     override fun orphanedSimulators(names: List<String>) =
         "Simulators whose worktree is gone, also deleted: ${names.joinToString()}"
     override fun simulatorsDeleted(count: Int) = if (count == 1) "1 simulator deleted" else "$count simulators deleted"
+    override fun avdsDeleted(count: Int) = if (count == 1) "1 emulator AVD deleted" else "$count emulator AVDs deleted"
     override val emulatorSection = "Android emulator"
     override val emulatorSectionDescription =
         "This repository gives each worktree its own emulator (ANDROID_SERIAL). These settings apply to this machine only."
