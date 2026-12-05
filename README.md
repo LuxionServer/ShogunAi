@@ -170,7 +170,7 @@ How to set up each one is in [Providers](./docs/guide/providers.md). Repositorie
 
 ## Reporting a problem
 
-Found a bug or want to suggest a change? [Open an issue](https://github.com/CiroFeliu/ShogunAi/issues/new/choose) with the bug report or the feature request form.
+Found a bug or want to suggest a change? [Open an issue](https://github.com/CiroFeliu/Taxilane/issues/new/choose) with the bug report or the feature request form.
 The repository is public, so replace real paths, private repository names, company names and secrets with generic placeholders.
 
 ## Development

@@ -170,7 +170,7 @@ Cómo configurar cada uno está en [Providers](./docs/guide/providers.es.md). Lo
 
 ## Informar de un problema
 
-¿Has encontrado un fallo o quieres proponer un cambio? [Abre una issue](https://github.com/CiroFeliu/ShogunAi/issues/new/choose) con el formulario de fallo o el de mejora.
+¿Has encontrado un fallo o quieres proponer un cambio? [Abre una issue](https://github.com/CiroFeliu/Taxilane/issues/new/choose) con el formulario de fallo o el de mejora.
 El repositorio es público, así que sustituye las rutas reales, los nombres de repositorios privados y de empresas y los secretos por marcadores genéricos.
 
 ## Desarrollo
