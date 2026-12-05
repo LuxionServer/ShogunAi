@@ -80,6 +80,7 @@ import app.luxion.shogunai.domain.usecase.StopGradleDaemonsUseCase
 import app.luxion.shogunai.domain.usecase.StopHeadlessAppUseCase
 import app.luxion.shogunai.domain.usecase.StopMavenDaemonsUseCase
 import app.luxion.shogunai.domain.usecase.StopWorktreeEmulatorUseCase
+import app.luxion.shogunai.domain.usecase.WorktreeAvdRemoval
 import app.luxion.shogunai.domain.usecase.StopWorktreeSimulatorUseCase
 import app.luxion.shogunai.domain.usecase.TakeDownComposeProjectsUseCase
 import app.luxion.shogunai.domain.usecase.TrimDerivedDataUseCase
@@ -197,6 +198,7 @@ class ShogunEngine(
     val startEmulator = StartWorktreeEmulatorUseCase(provisioningSource, resolveEnvironment, acquireResource, ports.androidSdk)
     val stopEmulator = StopWorktreeEmulatorUseCase(provisioningSource, resolveEnvironment, ports.androidSdk)
     val readEmulatorStates = ReadEmulatorStatesUseCase(provisioningSource, resolveEnvironment, ports.androidSdk)
+    val removeWorktreeAvds = WorktreeAvdRemoval(provisioningSource, ports.androidSdk, resolveEnvironment, stopEmulator)
     val showEmulatorInOrca = ShowEmulatorInOrcaUseCase(ports.orca)
 
     val releaseResources = ReleaseWorktreeResourcesUseCase(

@@ -459,6 +459,7 @@ object SpanishStrings : Strings, XcodeStrings by SpanishXcodeStrings {
     override fun orphanedSimulators(names: List<String>) =
         "Simuladores cuyo worktree ya no existe, que también se borran: ${names.joinToString()}"
     override fun simulatorsDeleted(count: Int) = if (count == 1) "1 simulador borrado" else "$count simuladores borrados"
+    override fun avdsDeleted(count: Int) = if (count == 1) "1 AVD de emulador borrado" else "$count AVD de emulador borrados"
     override val emulatorSection = "Emulador de Android"
     override val emulatorSectionDescription =
         "Este repositorio da a cada worktree su propio emulador (ANDROID_SERIAL). Estos ajustes solo se aplican en esta máquina."

@@ -11,6 +11,7 @@ internal const val IDLE_TIMEOUT_MINUTES_FIELD = "idleTimeoutMinutes"
 internal const val KOTLIN_DAEMON_MAX_HEAP_FIELD = "kotlinDaemonMaxHeap"
 internal const val EMULATOR_PROVIDER = "emulator"
 internal const val AVD_FIELD = "avd"
+internal const val AUDIO_FIELD = "audio"
 internal const val IOS_SIMULATOR_PROVIDER = "ios-simulator"
 internal const val DEVICE_FIELD = "device"
 internal const val RUNTIME_FIELD = "runtime"
@@ -32,7 +33,7 @@ internal const val ENV_FILE_FIELD = "envFile"
 
 internal val PROVIDER_OPTION_FIELDS = mapOf(
     GRADLE_PROVIDER to listOf(DAEMON_MAX_HEAP_FIELD, IDLE_TIMEOUT_MINUTES_FIELD, KOTLIN_DAEMON_MAX_HEAP_FIELD),
-    EMULATOR_PROVIDER to listOf(AVD_FIELD),
+    EMULATOR_PROVIDER to listOf(AVD_FIELD, AUDIO_FIELD),
     IOS_SIMULATOR_PROVIDER to listOf(DEVICE_FIELD, RUNTIME_FIELD),
     XCODE_PROVIDER to listOf(COMPILATION_CACHE_FIELD, COCOA_PODS_FIELD),
     MAVEN_PROVIDER to listOf(MAVEN_MAX_HEAP_FIELD),

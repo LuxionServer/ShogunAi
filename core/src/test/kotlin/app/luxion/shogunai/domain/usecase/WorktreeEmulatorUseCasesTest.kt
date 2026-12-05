@@ -1,6 +1,9 @@
 package app.luxion.shogunai.domain.usecase
 
 import app.luxion.shogunai.domain.FakeAndroidSdk
+import app.luxion.shogunai.domain.cloneName
+import app.luxion.shogunai.domain.model.AvdFailure
+import app.luxion.shogunai.domain.model.AvdProblem
 import app.luxion.shogunai.domain.FakeEnvironmentStateStore
 import app.luxion.shogunai.domain.FakeFileManager
 import app.luxion.shogunai.domain.FakeRepositoryProvisioningSource
@@ -75,14 +78,46 @@ class WorktreeEmulatorUseCasesTest {
     }
 
     @Test
-    fun `starts the chosen AVD read-only on the worktree's port and waits for the boot`() = runTest {
+    fun `starts the worktree's clone of the chosen AVD without audio on its port and waits for the boot`() = runTest {
         val sdk = FakeAndroidSdk(bootAfterPolls = 2)
 
         val emulator = start(sdk)(config, task).getOrThrow().device
 
         assertEquals(WorktreeEmulator("emulator-5554", EmulatorState.RUNNING), emulator)
-        assertEquals(listOf(FakeAndroidSdk.Started("Medium_Phone_API_35", 5554, noWindow = false)), sdk.started)
+        assertEquals(listOf(FakeAndroidSdk.Started(cloneName("Medium_Phone_API_35", task), 5554, noWindow = false, audio = false)), sdk.started)
+        assertEquals(mapOf(task to mutableSetOf(cloneName("Medium_Phone_API_35", task))), sdk.clones)
         assertTrue(pauses.isNotEmpty())
+    }
+
+    @Test
+    fun `the repository or a single start can keep the audio`() = runTest {
+        val sdk = FakeAndroidSdk()
+
+        start(sdk, provisioning(EmulatorProvider(audio = true)))(config, task).getOrThrow()
+        start(sdk)(config, other, audio = true).getOrThrow()
+
+        assertEquals(listOf(true, true), sdk.started.map { it.audio })
+    }
+
+    @Test
+    fun `two worktrees run different clones of the same AVD`() = runTest {
+        val sdk = FakeAndroidSdk()
+
+        start(sdk)(config, task).getOrThrow()
+        start(sdk)(config, other).getOrThrow()
+
+        assertEquals(listOf(cloneName("Medium_Phone_API_35", task), cloneName("Medium_Phone_API_35", other)), sdk.started.map { it.avd })
+    }
+
+    @Test
+    fun `a clone that fails launches nothing`() = runTest {
+        val sdk = FakeAndroidSdk()
+        sdk.cloneFailure = AvdFailure(AvdProblem.CloneFailed("Medium_Phone_API_35", "No space left on device"))
+
+        val error = start(sdk)(config, task).exceptionOrNull()
+
+        assertIs<AvdFailure>(error)
+        assertTrue(sdk.started.isEmpty())
     }
 
     @Test
@@ -137,8 +172,8 @@ class WorktreeEmulatorUseCasesTest {
 
         assertEquals(
             listOf(
-                FakeAndroidSdk.Started("Pixel_8_API_35", 5554, noWindow = true),
-                FakeAndroidSdk.Started("Medium_Phone_API_35", 5556, noWindow = false),
+                FakeAndroidSdk.Started(cloneName("Pixel_8_API_35", task), 5554, noWindow = true),
+                FakeAndroidSdk.Started(cloneName("Medium_Phone_API_35", other), 5556, noWindow = false),
             ),
             sdk.started,
         )

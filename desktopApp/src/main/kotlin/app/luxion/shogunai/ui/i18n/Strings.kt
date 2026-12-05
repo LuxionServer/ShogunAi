@@ -383,6 +383,7 @@ interface Strings : XcodeStrings {
     val alsoDeleteSimulators: String
     fun orphanedSimulators(names: List<String>): String
     fun simulatorsDeleted(count: Int): String
+    fun avdsDeleted(count: Int): String
     val emulatorSection: String
     val emulatorSectionDescription: String
     val emulatorAvdLabel: String

@@ -51,6 +51,7 @@ class ProjectEngine(
         engine.closeOrcaTerminals,
         engine.releasePhysicalDevice,
         engine.releaseCustomPool,
+        engine.removeWorktreeAvds,
     )
 
     val cleanUp = CleanUpWorktreesUseCase(
@@ -65,6 +66,7 @@ class ProjectEngine(
         engine.closeOrcaTerminals,
         engine.releasePhysicalDevice,
         engine.releaseCustomPool,
+        engine.removeWorktreeAvds,
     )
 
     fun create(approval: RepositoryApproval): CreateWorktreeUseCase = CreateWorktreeUseCase(

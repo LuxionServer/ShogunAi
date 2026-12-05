@@ -342,6 +342,25 @@ class RepositoryProvisioningFilesTest {
     }
 
     @Test
+    fun `reads the emulator's audio option and rejects one that isn't a boolean`() {
+        configFile.writeText("""{ "providers": { "emulator": { "audio": true } } }""")
+        assertEquals(EmulatorProvider(audio = true), files.read(repository.toString()).providers.emulator)
+
+        configFile.writeText("""{ "providers": { "emulator": { "audio": "yes" } } }""")
+        val error = assertFailsWith<WorktreeError.InvalidRepositoryConfig> { files.read(repository.toString()) }
+        assertTrue("providers.emulator.audio" in error.detail.orEmpty())
+    }
+
+    @Test
+    fun `the emulator's audio option is written only when on`() {
+        write(edit(providers = RepositoryProviders(emulator = EmulatorProvider(audio = true))))
+        assertEquals(EmulatorProvider(audio = true), files.read(repository.toString()).providers.emulator)
+
+        write(edit(providers = RepositoryProviders(emulator = EmulatorProvider())))
+        assertEquals(emptySet(), written().getValue("providers").jsonObject.getValue("emulator").jsonObject.keys)
+    }
+
+    @Test
     fun `reads the iOS simulator provider with and without preferences`() {
         configFile.writeText("""{ "providers": { "ios-simulator": { "device": "iPhone 16", "runtime": "iOS 18.5" } } }""")
         assertEquals(IosSimulatorProvider("iPhone 16", "iOS 18.5"), files.read(repository.toString()).providers.iosSimulator)

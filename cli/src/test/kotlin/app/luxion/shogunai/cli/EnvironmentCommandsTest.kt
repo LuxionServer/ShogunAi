@@ -1,5 +1,6 @@
 package app.luxion.shogunai.cli
 
+import app.luxion.shogunai.domain.cloneName
 import app.luxion.shogunai.engine.EngineOptions
 import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
@@ -267,11 +268,20 @@ class EnvironmentCommandsTest {
         val start = cli(withEmulator()).run(listOf("emulator", "start", "--no-window"))
 
         assertEquals(0, start, err.toString())
-        assertEquals(listOf(FakeAndroidSdk.Started("Medium_Phone_API_35", 5554, noWindow = true)), androidSdk.started)
+        assertEquals(listOf(FakeAndroidSdk.Started(cloneName("Medium_Phone_API_35", linked), 5554, noWindow = true)), androidSdk.started)
 
         assertEquals(0, cli(withEmulator()).run(listOf("emulator", "stop")))
         assertEquals(0, cli(withEmulator()).run(listOf("emulator", "status", linked)))
         assertEquals("emulator-5554 running\nexport ANDROID_SERIAL=emulator-5554\nemulator-5554 stopped\nemulator-5554 stopped\n", out.toString())
+    }
+
+    @Test
+    fun `emulator start keeps the audio only when asked`() {
+        assertEquals(0, cli(withEmulator()).run(listOf("emulator", "start", "--audio")), err.toString())
+
+        assertEquals(listOf(true), androidSdk.started.map { it.audio })
+        assertEquals(2, cli(withEmulator()).run(listOf("emulator", "stop", "--audio")))
+        assertTrue(err.contains("--audio only apply to 'emulator start'"), err.toString())
     }
 
     @Test

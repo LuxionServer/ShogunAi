@@ -41,7 +41,7 @@ data class GradleProvider(
     val hasSettings: Boolean get() = daemonMaxHeap != null || idleTimeoutMinutes != null || kotlinDaemonMaxHeap != null
 }
 
-data class EmulatorProvider(val preferredAvd: String? = null)
+data class EmulatorProvider(val preferredAvd: String? = null, val audio: Boolean = false)
 
 data class IosSimulatorProvider(val device: String? = null, val runtime: String? = null)
 

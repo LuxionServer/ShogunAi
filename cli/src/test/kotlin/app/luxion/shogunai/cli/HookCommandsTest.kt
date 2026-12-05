@@ -1,5 +1,8 @@
 package app.luxion.shogunai.cli
 
+import app.luxion.shogunai.domain.model.EmulatorProvider
+import app.luxion.shogunai.domain.model.AvdProblem
+import app.luxion.shogunai.domain.model.AvdFailure
 import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.model.FlutterProvider
@@ -332,6 +335,29 @@ class HookCommandsTest {
         assertTrue(executor.ran("git", "worktree", "remove", "--force", path))
         assertTrue(executor.ran("git", "branch", "-D", "--", "feature/TASK-123"))
         assertEquals("", err.toString())
+    }
+
+    @Test
+    fun `worktree-remove deletes the worktree's AVDs and reports what it couldn't delete`() {
+        val path = "$worktreesRoot/TASK-123"
+        val executor = Executor(porcelain(path to "feature/TASK-123"), responder = { command ->
+            CommandResult(command, 0, "$base/.git/worktrees/TASK-123\n$base/.git\n", "").takeIf { "--git-dir" in command }
+        })
+        val emulator = RepositoryProvisioning(providers = RepositoryProviders(emulator = EmulatorProvider()))
+        androidSdk.clones[path] = mutableSetOf("Pixel__shogun_TASK-123", "Tablet__shogun_TASK-123")
+        androidSdk.deleteFailure = null
+
+        val exitCode = cli(executor, """{"worktree_path":"$path"}""", existing = listOf(base, path), provisioning = emulator)
+            .run(listOf("hook", "worktree-remove"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertEquals(listOf("Pixel__shogun_TASK-123", "Tablet__shogun_TASK-123"), androidSdk.deletedAvds)
+        assertEquals("", err.toString())
+
+        androidSdk.clones[path] = mutableSetOf("Pixel__shogun_TASK-123")
+        androidSdk.deleteFailure = AvdFailure(AvdProblem.DeleteFailed("Pixel__shogun_TASK-123", "busy"))
+        assertEquals(0, cli(executor, """{"worktree_path":"$path"}""", existing = listOf(base, path), provisioning = emulator).run(listOf("hook", "worktree-remove")))
+        assertTrue(err.contains("Couldn't delete the worktree's AVD Pixel__shogun_TASK-123: busy"), err.toString())
     }
 
     @Test

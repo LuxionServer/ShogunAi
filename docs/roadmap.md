@@ -157,7 +157,13 @@ Provisioning and bounded resources for the stacks where a fresh worktree is furt
 - Simulator storage follow-ups:
   - A `shogun doctor` warning when simulator runtimes unused for a long time take a lot of disk.
   - A status bar item for the simulator storage, so its size is seen without opening the iOS simulators view.
-- Backing the emulator pool with `android emulator` if Google's Android CLI gains a console port and a read-only mode; today it offers neither, so the pool keeps the SDK's `emulator`.
+- Worktree AVD follow-ups:
+  - Finding and deleting the AVD copies of worktrees removed outside ShogunAi, as `shogun clean --delete-simulators` does with orphaned simulators.
+  - Showing in the desktop app the AVD copies a cleanup or a removal couldn't delete; today only `shogun` reports them.
+  - Refreshing a worktree's AVD copy from its original AVD on demand.
+  - Listing the AVD copies it would delete in the plan `shogun clean --json` prints without `--yes`, as the text plan does.
+  - Saying that a removal stopped the worktree's emulator to delete its AVD copy, also when `shogun clean` runs without `--stop-emulators`.
+- Backing the emulator pool with `android emulator` if Google's Android CLI gains a console port; today it doesn't offer one, so the pool keeps the SDK's `emulator`.
 
 ### Web stacks
 

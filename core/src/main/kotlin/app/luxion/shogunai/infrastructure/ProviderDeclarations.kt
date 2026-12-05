@@ -39,7 +39,10 @@ internal fun providersOf(config: JsonObject, path: Path): RepositoryProviders {
         },
         emulator = providers[EMULATOR_PROVIDER]?.let { value ->
             val options = providerOptions(value, EMULATOR_PROVIDER, path)
-            EmulatorProvider(preferredAvd = optionalName(options, EMULATOR_PROVIDER, AVD_FIELD, path))
+            EmulatorProvider(
+                preferredAvd = optionalName(options, EMULATOR_PROVIDER, AVD_FIELD, path),
+                audio = optionalBoolean(options, EMULATOR_PROVIDER, AUDIO_FIELD, path) ?: false,
+            )
         },
         iosSimulator = providers[IOS_SIMULATOR_PROVIDER]?.let { value ->
             val options = providerOptions(value, IOS_SIMULATOR_PROVIDER, path)

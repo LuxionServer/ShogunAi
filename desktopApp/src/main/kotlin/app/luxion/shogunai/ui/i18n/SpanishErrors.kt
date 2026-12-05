@@ -1,5 +1,7 @@
 package app.luxion.shogunai.ui.i18n
 
+import app.luxion.shogunai.domain.model.AvdFailure
+import app.luxion.shogunai.domain.model.AvdProblem
 import app.luxion.shogunai.domain.model.CustomPoolFailure
 import app.luxion.shogunai.domain.model.SimulatorRuntimeFailure
 import app.luxion.shogunai.domain.model.SimulatorRuntimeProblem
@@ -238,6 +240,13 @@ private fun spanishWorktreeTexts(error: WorktreeError, gitCause: GitFailureCause
         is SimulatorRuntimeProblem.Ambiguous -> ErrorTexts("Coinciden varios runtimes de simulador.", "Elimínalo por su identificador.")
     }
     is CustomPoolFailure -> spanishCustomPoolTexts(error.problem)
+    is AvdFailure -> when (val problem = error.problem) {
+        is AvdProblem.CloneFailed -> ErrorTexts("No se pudo copiar el AVD del emulador para este worktree.", "Libera espacio en disco y vuelve a arrancarlo.")
+        is AvdProblem.FolderMissing -> ErrorTexts("El AVD ${problem.avd} no tiene archivos.", "Revísalo en el Device Manager de Android Studio.")
+        is AvdProblem.DeleteFailed -> ErrorTexts("No se pudo borrar el AVD ${problem.avd} del worktree.", "Bórralo en el Device Manager de Android Studio.")
+        is AvdProblem.ListFailed -> ErrorTexts("No se pudieron buscar los AVD del worktree, así que se conservaron.", "Bórralos en el Device Manager de Android Studio.")
+        is AvdProblem.EmulatorNotStopped -> ErrorTexts("${problem.serial} no se paró, así que se conservaron los AVD de su worktree.", "Cierra ese emulador y bórralos en el Device Manager de Android Studio.")
+    }
     is WorktreeError.PhysicalDeviceWaitTimedOut -> ErrorTexts(
         "Ningún dispositivo quedó libre en ${error.waited.toMinutes()} min.",
         "Libera uno desde la vista Dispositivos, o inténtalo más tarde.",

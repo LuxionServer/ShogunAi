@@ -1,5 +1,7 @@
 package app.luxion.shogunai.cli
 
+import app.luxion.shogunai.domain.model.AvdProblem
+import app.luxion.shogunai.domain.model.AvdFailure
 import app.luxion.shogunai.engine.ShogunEngine
 import app.luxion.shogunai.domain.ScriptedShellCommandExecutor
 import app.luxion.shogunai.domain.executor.CommandExecutionException
@@ -2467,6 +2469,45 @@ class ShogunCliTest {
     }
 
     @Test
+    fun `clean deletes the AVDs of removed worktrees and reports the ones it couldn't`() {
+        val provisioning = FakeRepositoryProvisioningSource(
+            byRepository = mapOf(base to RepositoryProvisioning(providers = RepositoryProviders(emulator = EmulatorProvider()))),
+        )
+        androidSdk.clones[merged] = mutableSetOf("Medium_Phone_API_35__shogun_TASK-1")
+        androidSdk.clones[dirty] = mutableSetOf("Medium_Phone_API_35__shogun_spike")
+
+        cli(executorWithAdminDirectories(), provisioning = provisioning).run(listOf("clean"))
+        assertTrue(out.contains("would delete AVD Medium_Phone_API_35__shogun_TASK-1\n"), out.toString())
+        assertFalse(out.contains("spike"), out.toString())
+        assertTrue(androidSdk.deletedAvds.isEmpty())
+        out.clear()
+
+        assertEquals(0, cli(executorWithAdminDirectories(), provisioning = provisioning).run(listOf("clean", "--yes")), err.toString())
+        assertTrue(out.contains("deleted AVD Medium_Phone_API_35__shogun_TASK-1\n"), out.toString())
+        assertEquals(listOf("Medium_Phone_API_35__shogun_TASK-1"), androidSdk.deletedAvds)
+        out.clear()
+
+        androidSdk.clones[merged] = mutableSetOf("Medium_Phone_API_35__shogun_TASK-1")
+        cli(executorWithAdminDirectories(), provisioning = provisioning).run(listOf("clean", "--yes", "--json"))
+        val providers = Json.parseToJsonElement(out.toString()).jsonObject.getValue("providers").jsonObject
+        assertEquals(listOf("Medium_Phone_API_35__shogun_TASK-1"), providers.getValue("avdsDeleted").jsonArray.map { it.jsonPrimitive.content })
+
+        androidSdk.clones[merged] = mutableSetOf("Medium_Phone_API_35__shogun_TASK-1")
+        androidSdk.deleteFailure = AvdFailure(AvdProblem.DeleteFailed("Medium_Phone_API_35__shogun_TASK-1", "busy"))
+        assertEquals(0, cli(executorWithAdminDirectories(), provisioning = provisioning).run(listOf("clean", "--yes")))
+        assertTrue(err.contains("Couldn't delete the worktree's AVD Medium_Phone_API_35__shogun_TASK-1: busy"), err.toString())
+    }
+
+    @Test
+    fun `clean's listing skips AVDs it can't read`() {
+        val unreadable = FakeRepositoryProvisioningSource(unreadable = setOf(base))
+
+        cli(repositoryExecutor(), provisioning = unreadable).run(listOf("clean"))
+
+        assertFalse(out.contains("would delete AVD"), out.toString())
+    }
+
+    @Test
     fun `clean deletes the simulators of removed worktrees and orphans`() {
         environmentStore.resourcesByAdminDirectory["$base/.git/worktrees/TASK-1"] = mapOf("ios-simulator" to "SIM-MERGED")
         environmentStore.resourcesByAdminDirectory["$base/.git/worktrees/spike"] = mapOf("ios-simulator" to "SIM-SPIKE")
@@ -3802,6 +3843,23 @@ class ShogunCliTest {
     }
 
     @Test
+    fun `remove deletes the worktree's AVDs and lists them in its JSON`() {
+        androidSdk.clones[merged] = mutableSetOf("Medium_Phone_API_35__shogun_TASK-1")
+
+        val exitCode = cli(executorWithAdminDirectories(), provisioning = emulatorProvisioning).run(listOf("remove", "TASK-1"))
+
+        assertEquals(0, exitCode, err.toString())
+        assertEquals("removed $merged\ndeleted AVD Medium_Phone_API_35__shogun_TASK-1\n", out.toString())
+        out.clear()
+
+        androidSdk.clones[merged] = mutableSetOf("Medium_Phone_API_35__shogun_TASK-1")
+        cli(executorWithAdminDirectories(), provisioning = emulatorProvisioning).run(listOf("remove", "TASK-1", "--json"))
+
+        val providers = Json.parseToJsonElement(out.toString()).jsonObject.getValue("providers").jsonObject
+        assertEquals(listOf("Medium_Phone_API_35__shogun_TASK-1"), providers.getValue("avdsDeleted").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test
     fun `hook orca archive stops the worktree's emulator and leaves the worktree and branch to Orca`() {
         environmentStore.portsByAdminDirectory["$base/.git/worktrees/TASK-1"] = mapOf("emulator" to 5556)
         androidSdk.states["emulator-5556"] = EmulatorState.RUNNING
@@ -4432,7 +4490,7 @@ class ShogunCliTest {
         assertEquals("merged", (candidate.getValue("reason") as JsonPrimitive).content)
         assertEquals(emptyList(), json.strings("removed"))
         assertEquals(
-            setOf("gradleDaemonsStopped", "mavenDaemonsStopped", "emulatorsStopped", "simulatorsDeleted", "derivedDataDeleted"),
+            setOf("gradleDaemonsStopped", "mavenDaemonsStopped", "emulatorsStopped", "simulatorsDeleted", "avdsDeleted", "derivedDataDeleted"),
             json.getValue("providers").jsonObject.keys,
         )
         assertFalse(executor.calls.any { it.first.take(3) == listOf("git", "worktree", "remove") })
@@ -4697,7 +4755,7 @@ class ShogunCliTest {
         assertEquals(merged, (json.getValue("path") as JsonPrimitive).content)
         assertEquals("feature/TASK-1", (json.getValue("branchDeleted") as JsonPrimitive).content)
         assertEquals(
-            setOf("emulatorsStopped", "simulatorsStopped", "gradleDaemonsStopped"),
+            setOf("emulatorsStopped", "simulatorsStopped", "gradleDaemonsStopped", "avdsDeleted"),
             json.getValue("providers").jsonObject.keys,
         )
         assertEquals(listOf("emulator-5556"), json.getValue("providers").jsonObject.strings("emulatorsStopped"))

@@ -15,7 +15,12 @@ class FakeAndroidSdk(
     private val bootAfterPolls: Int = 1,
 ) : AndroidSdk {
 
-    data class Started(val avd: String, val consolePort: Int, val noWindow: Boolean)
+    data class Started(val avd: String, val consolePort: Int, val noWindow: Boolean, val audio: Boolean = false)
+
+    val clones: MutableMap<String, MutableSet<String>> = mutableMapOf()
+    val deletedAvds = mutableListOf<String>()
+    var cloneFailure: Throwable? = null
+    var deleteFailure: Throwable? = null
 
     val started = mutableListOf<Started>()
     val stopped = mutableListOf<String>()
@@ -89,8 +94,21 @@ class FakeAndroidSdk(
         return deviceStates(sdk).filterKeys { it in serials }
     }
 
-    override fun startEmulator(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean): EmulatorProcess {
-        started += Started(avd, consolePort, noWindow)
+    override suspend fun cloneAvd(base: String, worktreePath: String): String {
+        cloneFailure?.let { throw it }
+        return cloneName(base, worktreePath).also { clones.getOrPut(worktreePath) { mutableSetOf() } += it }
+    }
+
+    override fun worktreeAvds(worktreePath: String): List<String> = clones[worktreePath].orEmpty().sorted()
+
+    override fun deleteAvd(name: String) {
+        deleteFailure?.let { throw it }
+        deletedAvds += name
+        clones.values.forEach { it.remove(name) }
+    }
+
+    override fun startEmulator(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean, audio: Boolean): EmulatorProcess {
+        started += Started(avd, consolePort, noWindow, audio)
         states[emulatorSerial(consolePort)] = EmulatorState.BOOTING
         pollsSinceStart = 0
         return process
@@ -104,3 +122,5 @@ class FakeAndroidSdk(
         states.remove(serial)
     }
 }
+
+fun cloneName(base: String, worktreePath: String): String = "${base}__shogun_${worktreePath.trimEnd('/').substringAfterLast('/')}"

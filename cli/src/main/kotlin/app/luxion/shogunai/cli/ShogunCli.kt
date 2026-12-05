@@ -74,6 +74,7 @@ import app.luxion.shogunai.domain.model.WorktreeError
 import app.luxion.shogunai.domain.model.WorktreeOrigin
 import app.luxion.shogunai.domain.model.WorktreeSimulator
 import app.luxion.shogunai.domain.model.XcodeProvider
+import app.luxion.shogunai.domain.usecase.AvdDeletion
 import app.luxion.shogunai.domain.usecase.BranchDeletion
 import app.luxion.shogunai.domain.usecase.AgentInstructionsBlock
 import app.luxion.shogunai.domain.usecase.ClaudeCodeHooks
@@ -1243,6 +1244,7 @@ class ShogunCli(
         removal.orcaFailure?.let { err.line(orcaCloseFailure(worktree.path, it)) }
         removal.headlessAppFailure?.let { err.line(headlessStopFailure(worktree.path, it)) }
         removal.poolReleaseFailures.forEach { err.line("shogun: ${it.message}") }
+        reportAvds(removal.avds, say)
         val released = releaseResources.release(config, plan)
         released.stoppedEmulators.forEach { say("stopped emulator $it") }
         released.stoppedSimulators.forEach { say("stopped simulator $it") }
@@ -1265,6 +1267,7 @@ class ShogunCli(
                     released.stoppedSimulators,
                     released.stoppedDaemons,
                     released.failures,
+                    removal.avds.deleted,
                 ),
             )
         }
@@ -1440,6 +1443,8 @@ class ShogunCli(
             idleMavenDaemonsOfRemovedWorktrees(mavenDaemons, worktrees, candidates.map { it.path })
                 .forEach { out.line("would stop Maven daemon $it") }
             emulators.values.forEach { out.line("would stop emulator $it") }
+            candidates.flatMap { runCatching { engine.removeWorktreeAvds.avdsOf(config, it.path) }.getOrDefault(emptyList()) }
+                .forEach { out.line("would delete AVD $it") }
             simulators.byWorktree.values.forEach { out.line("would delete simulator ${it.name} (${it.udid})") }
             simulators.orphans.forEach { out.line("would delete orphaned simulator ${it.name} (${it.udid})") }
             derivedDataOrphans.forEach { out.line("would delete orphaned DerivedData ${it.path}") }
@@ -1461,6 +1466,8 @@ class ShogunCli(
         report.orcaFailures.forEach { err.line(orcaCloseFailure(it.path, it.error)) }
         report.headlessAppFailures.forEach { err.line(headlessStopFailure(it.path, it.error)) }
         report.poolReleaseFailures.forEach { err.line("shogun: ${it.error.message}") }
+        report.deletedAvds.forEach { say("deleted AVD $it") }
+        report.avdFailures.forEach { err.line("shogun: ${it.error.message}") }
         report.composeDown?.let { down ->
             down.takenDown.forEach { say("took down Compose project $it") }
             down.failures.forEach { err.line("shogun: couldn't take down Compose project ${it.name}: ${it.detail}") }
@@ -1516,6 +1523,7 @@ class ShogunCli(
                         mavenDaemonsStopped = stoppedMavenDaemons,
                         emulatorsStopped = stoppedEmulators,
                         simulatorsDeleted = deletedSimulators,
+                        avdsDeleted = report.deletedAvds,
                         derivedDataDeleted = derivedDataDeleted,
                         composeProjectsDown = report.composeDown?.takenDown,
                         composeResources = report.composeResources,
@@ -1682,6 +1690,7 @@ class ShogunCli(
                     command.avd,
                     command.noWindow.takeIf { it },
                     command.wait?.let(::deviceWait),
+                    command.audio.takeIf { it },
                 ).getOrThrow()
                 acquisition = started.acquisition
                 orcaView = showEmulatorInOrca(worktree.path, started.device.serial) {
@@ -2698,8 +2707,14 @@ class ShogunCli(
         removal.orcaFailure?.let { err.line(orcaCloseFailure(worktree.path, it)) }
         removal.headlessAppFailure?.let { err.line(headlessStopFailure(worktree.path, it)) }
         removal.poolReleaseFailures.forEach { err.line("shogun: ${it.message}") }
+        reportAvds(removal.avds) {}
         reportKeptBranch(worktree.branch, removal.branch)
         return EXIT_OK
+    }
+
+    private fun reportAvds(avds: AvdDeletion, say: (String) -> Unit) {
+        avds.deleted.forEach { say("deleted AVD $it") }
+        avds.failures.forEach { err.line("shogun: ${it.message}") }
     }
 
     private fun headlessStopFailure(path: String, error: WorktreeError) =

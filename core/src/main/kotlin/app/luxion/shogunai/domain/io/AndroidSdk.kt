@@ -20,7 +20,13 @@ interface AndroidSdk {
 
     suspend fun deviceProperties(sdk: SdkLocation, serial: String): Map<String, String>?
 
-    fun startEmulator(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean): EmulatorProcess
+    fun startEmulator(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean, audio: Boolean): EmulatorProcess
+
+    suspend fun cloneAvd(base: String, worktreePath: String): String
+
+    fun worktreeAvds(worktreePath: String): List<String>
+
+    fun deleteAvd(name: String)
 
     suspend fun stopEmulator(sdk: SdkLocation, serial: String)
 }

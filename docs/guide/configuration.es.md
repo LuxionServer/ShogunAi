@@ -86,7 +86,7 @@ Opciones de los providers:
 | Provider | Opciones |
 |---|---|
 | `gradle` | `daemonMaxHeap`, `kotlinDaemonMaxHeap`: un tamaño como `512m` o `2g` (un número seguido de `k`, `m` o `g`). `idleTimeoutMinutes`: un número entero positivo, no una cadena. |
-| `emulator` | `avd`: el nombre de la AVD preferida. |
+| `emulator` | `avd`: el nombre de la AVD preferida. `audio`: `true` para arrancar los emuladores con audio (desactivado por defecto). |
 | `ios-simulator` | `device`, `runtime`: los nombres del tipo de dispositivo y del runtime preferidos. |
 | `xcode` | `compilationCache`: `true` o `false`; `cocoaPods`: `true` o `false`. |
 | `maven` | `mavenMaxHeap`: un tamaño como `512m` o `1g`. |

@@ -116,11 +116,19 @@ Removing a worktree, by `shogun clean`, `shogun remove` or the desktop app, SHAL
 
 #### Scenario: Running emulator stopped first
 - **WHEN** a worktree with a clone is removed while its emulator is running
-- **THEN** its emulator is asked to exit before the clone is deleted
+- **THEN** once the folder is removed, its emulator is asked to exit, and the clone is deleted after the emulator has left `adb`'s device list
+
+#### Scenario: Emulator doesn't exit
+- **WHEN** the removed worktree's emulator is still listed by `adb` 30 seconds after being asked to exit
+- **THEN** its clones are kept and the removal reports that the emulator didn't exit
 
 #### Scenario: Removal fails
 - **WHEN** Git can't remove the worktree's folder
-- **THEN** the worktree's clones are kept
+- **THEN** the worktree's clones are kept and its emulator keeps running
+
+#### Scenario: Worktree folder already missing
+- **WHEN** `shogun clean --yes` prunes a worktree whose folder was deleted and which has a clone
+- **THEN** the clone is deleted
 
 #### Scenario: Dry run
 - **WHEN** `shogun clean` without `--yes` lists a worktree that has a clone

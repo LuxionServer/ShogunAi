@@ -23,7 +23,7 @@ data class GradleDraft(
     val kotlinDaemonMaxHeap: String = "",
 )
 
-data class EmulatorDraft(val preferredAvd: String = "")
+data class EmulatorDraft(val preferredAvd: String = "", val audio: Boolean = false)
 
 data class IosSimulatorDraft(val device: String = "", val runtime: String = "")
 
@@ -109,7 +109,7 @@ data class RepositoryConfigDraft(
         RepositoryConfigEdit(
             providers = RepositoryProviders(
                 gradle = gradle?.toProvider(),
-                emulator = emulator?.let { EmulatorProvider(preferredAvd = it.preferredAvd.trimmedOrNull()) },
+                emulator = emulator?.let { EmulatorProvider(preferredAvd = it.preferredAvd.trimmedOrNull(), audio = it.audio) },
                 iosSimulator = iosSimulator?.let { IosSimulatorProvider(device = it.device.trimmedOrNull(), runtime = it.runtime.trimmedOrNull()) },
                 xcode = xcode?.let { XcodeProvider(compilationCache = it.compilationCache, cocoaPods = it.cocoaPods) },
                 maven = maven?.let { MavenProvider(mavenMaxHeap = it.mavenMaxHeap.trimmedOrNull()) },
@@ -136,7 +136,7 @@ data class RepositoryConfigDraft(
                         kotlinDaemonMaxHeap = it.kotlinDaemonMaxHeap.orEmpty(),
                     )
                 },
-                emulator = providers.emulator?.let { EmulatorDraft(it.preferredAvd.orEmpty()) },
+                emulator = providers.emulator?.let { EmulatorDraft(it.preferredAvd.orEmpty(), it.audio) },
                 iosSimulator = providers.iosSimulator?.let { IosSimulatorDraft(it.device.orEmpty(), it.runtime.orEmpty()) },
                 xcode = providers.xcode?.let { XcodeDraft(it.compilationCache, it.cocoaPods) },
                 maven = providers.maven?.let { MavenDraft(it.mavenMaxHeap.orEmpty()) },

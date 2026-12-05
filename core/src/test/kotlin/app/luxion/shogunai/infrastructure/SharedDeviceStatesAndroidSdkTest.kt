@@ -45,8 +45,16 @@ class SharedDeviceStatesAndroidSdkTest {
 
         override suspend fun deviceProperties(sdk: SdkLocation, serial: String): Map<String, String>? = mapOf("ro.serialno" to serial)
 
-        override fun startEmulator(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean) =
+        override fun startEmulator(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean, audio: Boolean) =
             app.luxion.shogunai.domain.FakeAndroidSdk.FakeEmulatorProcess()
+
+        override suspend fun cloneAvd(base: String, worktreePath: String) = "${base}__shogun_task"
+
+        override fun worktreeAvds(worktreePath: String) = listOf("Pixel__shogun_task")
+
+        override fun deleteAvd(name: String) {
+            stopped += name
+        }
 
         override suspend fun stopEmulator(sdk: SdkLocation, serial: String) {
             stopped += serial
@@ -121,6 +129,10 @@ class SharedDeviceStatesAndroidSdkTest {
         assertEquals(mapOf("ro.serialno" to "R5CT10ABCDE"), shared.deviceProperties(location, "R5CT10ABCDE"))
         assertEquals(listOf("Pixel"), shared.listAvds(location))
         assertEquals("/sdk", shared.locate("/repo").root)
+        assertEquals("Pixel__shogun_task", shared.cloneAvd("Pixel", "/repo/task"))
+        assertEquals(listOf("Pixel__shogun_task"), shared.worktreeAvds("/repo/task"))
+        shared.deleteAvd("Pixel__shogun_task")
+        assertEquals(listOf("Pixel__shogun_task"), delegate.stopped)
     }
 
     @Test

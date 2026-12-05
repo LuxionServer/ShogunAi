@@ -4,6 +4,8 @@ import app.luxion.shogunai.domain.model.AGENT_START_SECONDS
 import app.luxion.shogunai.domain.model.ORCA_START_SECONDS
 import app.luxion.shogunai.domain.model.ShellQuoting
 import app.luxion.shogunai.domain.executor.CommandExecutionException
+import app.luxion.shogunai.domain.model.AvdFailure
+import app.luxion.shogunai.domain.model.AvdProblem
 import app.luxion.shogunai.domain.model.CustomPoolFailure
 import app.luxion.shogunai.domain.model.SimulatorRuntimeFailure
 import app.luxion.shogunai.domain.model.SimulatorRuntimeProblem
@@ -237,6 +239,13 @@ private fun englishWorktreeTexts(error: WorktreeError, gitCause: GitFailureCause
         is SimulatorRuntimeProblem.Ambiguous -> ErrorTexts("Several simulator runtimes match.", "Delete it by its identifier.")
     }
     is CustomPoolFailure -> englishCustomPoolTexts(error.problem)
+    is AvdFailure -> when (val problem = error.problem) {
+        is AvdProblem.CloneFailed -> ErrorTexts("The emulator's AVD couldn't be copied for this worktree.", "Free some disk space and start it again.")
+        is AvdProblem.FolderMissing -> ErrorTexts("The AVD ${problem.avd} has no files.", "Check it in Android Studio's Device Manager.")
+        is AvdProblem.DeleteFailed -> ErrorTexts("The worktree's AVD ${problem.avd} couldn't be deleted.", "Delete it in Android Studio's Device Manager.")
+        is AvdProblem.ListFailed -> ErrorTexts("The worktree's AVDs couldn't be looked up, so they were kept.", "Delete them in Android Studio's Device Manager.")
+        is AvdProblem.EmulatorNotStopped -> ErrorTexts("${problem.serial} didn't stop, so its worktree's AVDs were kept.", "Close that emulator and delete them in Android Studio's Device Manager.")
+    }
     is WorktreeError.PhysicalDeviceWaitTimedOut -> ErrorTexts(
         "No device was free within ${error.waited.toMinutes()} min.",
         "Release one from the Devices view, or try again later.",

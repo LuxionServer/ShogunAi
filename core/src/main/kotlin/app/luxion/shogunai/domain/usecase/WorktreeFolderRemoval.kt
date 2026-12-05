@@ -20,13 +20,17 @@ internal class WorktreeFolderRemoval(
     private val closeOrcaTerminals: CloseOrcaTerminalsUseCase? = null,
     private val releasePhysicalDevices: ReleasePhysicalDeviceUseCase? = null,
     private val releaseCustomPools: ReleaseCustomPoolUseCase? = null,
+    private val removeAvds: WorktreeAvdRemoval? = null,
 ) {
     suspend fun remove(path: String, force: Boolean, workspaceId: String?, hasOrcaTerminals: Boolean): HolderClosing {
         val headlessAppFailure = stopHeadlessApp?.beforeRemoving(path)
         releaseDesktopTurn?.onWorktreeRemoved(path)
         releasePhysicalDevices?.onWorktreeRemoved(path)
         val poolReleaseFailures = releaseCustomPools?.let { runSuspendCatching { it.onWorktreeRemoved(path) }.getOrDefault(emptyList()) }.orEmpty()
-        return removeFolder(path, force, workspaceId, hasOrcaTerminals).copy(headlessAppFailure = headlessAppFailure, poolReleaseFailures = poolReleaseFailures)
+        val pendingAvds = if (removeAvds == null) PendingAvdDeletion() else removeAvds.beforeRemoving(config, path)
+        val closing = removeFolder(path, force, workspaceId, hasOrcaTerminals)
+        val avds = if (removeAvds == null) AvdDeletion() else removeAvds.delete(config, pendingAvds)
+        return closing.copy(headlessAppFailure = headlessAppFailure, poolReleaseFailures = poolReleaseFailures, avds = avds)
     }
 
     private suspend fun removeFolder(path: String, force: Boolean, workspaceId: String?, hasOrcaTerminals: Boolean): HolderClosing {

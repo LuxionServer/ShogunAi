@@ -57,6 +57,7 @@ private fun gradleOptions(gradle: GradleProvider): Map<String, JsonElement> = bu
 
 private fun emulatorOptions(emulator: EmulatorProvider): Map<String, JsonElement> = buildMap {
     emulator.preferredAvd?.let { put(AVD_FIELD, JsonPrimitive(it)) }
+    if (emulator.audio) put(AUDIO_FIELD, JsonPrimitive(true))
 }
 
 private fun simulatorOptions(simulator: IosSimulatorProvider): Map<String, JsonElement> = buildMap {

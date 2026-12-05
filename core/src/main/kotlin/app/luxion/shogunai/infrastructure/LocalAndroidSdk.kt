@@ -29,6 +29,8 @@ class LocalAndroidSdk(
     private val launch: (command: List<String>, log: File) -> EmulatorProcess = ::launchDetached,
 ) : AndroidSdk {
 
+    private val avdFolders = AvdFolders(executor, environmentVariable, userHome, osName)
+
     private val bootedSerials: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private val isWindows: Boolean get() = osName.startsWith("Windows", ignoreCase = true)
@@ -43,7 +45,7 @@ class LocalAndroidSdk(
     override suspend fun listAvds(sdk: SdkLocation): List<String> =
         run(listOf(sdk.emulator, "-list-avds")).lines()
             .map { it.trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("INFO") && !it.contains("|") }
+            .filter { it.isNotEmpty() && !it.startsWith("INFO") && !it.contains("|") && !AvdFolders.isWorktreeAvd(it) }
 
     override suspend fun attachedDevices(sdk: SdkLocation): Map<String, String> =
         parseAdbDevices(run(listOf(sdk.adb, "devices", "-l")))
@@ -69,10 +71,17 @@ class LocalAndroidSdk(
         }
     }
 
-    override fun startEmulator(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean): EmulatorProcess {
+    override fun startEmulator(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean, audio: Boolean): EmulatorProcess {
         Files.createDirectories(logDirectory)
-        return launch(emulatorCommand(sdk, avd, consolePort, noWindow), logDirectory.resolve("${emulatorSerial(consolePort)}.log").toFile())
+        val log = logDirectory.resolve("${emulatorSerial(consolePort)}.log").toFile()
+        return launch(emulatorCommand(sdk, avd, consolePort, noWindow, audio), log)
     }
+
+    override suspend fun cloneAvd(base: String, worktreePath: String): String = avdFolders.clone(base, worktreePath)
+
+    override fun worktreeAvds(worktreePath: String): List<String> = avdFolders.worktreeAvds(worktreePath)
+
+    override fun deleteAvd(name: String) = avdFolders.delete(name)
 
     override suspend fun stopEmulator(sdk: SdkLocation, serial: String) {
         bootedSerials.remove(serial)
@@ -132,8 +141,9 @@ class LocalAndroidSdk(
     }
 }
 
-fun emulatorCommand(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean): List<String> =
-    listOf(sdk.emulator, "-avd", avd, "-port", consolePort.toString(), "-read-only", "-no-boot-anim") +
+fun emulatorCommand(sdk: SdkLocation, avd: String, consolePort: Int, noWindow: Boolean, audio: Boolean): List<String> =
+    listOf(sdk.emulator, "-avd", avd, "-port", consolePort.toString(), "-no-boot-anim") +
+        (if (audio) emptyList() else listOf("-no-audio")) +
         if (noWindow) listOf("-no-window") else emptyList()
 
 internal fun parseAdbDevices(output: String): Map<String, String> =

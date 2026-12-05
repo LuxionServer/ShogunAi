@@ -197,14 +197,35 @@ class LocalAndroidSdkTest {
     }
 
     @Test
-    fun `starts detached with the documented flags and a log per serial`() {
+    fun `clones, lists and deletes a worktree's AVD in the AVD folder`() = runTest {
+        val avdHome = logs.resolve("avd")
+        Files.createDirectories(avdHome.resolve("Pixel.avd"))
+        Files.writeString(avdHome.resolve("Pixel.ini"), "path=${avdHome.resolve("Pixel.avd")}\n")
+        val android = sdk(osName = "Linux", environment = mapOf("ANDROID_AVD_HOME" to avdHome.toString()))
+
+        val clone = android.cloneAvd("Pixel", "$repository-worktrees/TASK-123")
+
+        assertEquals(listOf(clone), android.worktreeAvds("$repository-worktrees/TASK-123"))
+        android.deleteAvd(clone)
+        assertEquals(emptyList(), android.worktreeAvds("$repository-worktrees/TASK-123"))
+    }
+
+    @Test
+    fun `lists AVDs without the ones cloned for worktrees`() = runTest {
+        val executor = FakeShellCommandExecutor { FakeShellCommandExecutor.success(it, "Pixel_8_API_35\nWARNING | adb is outdated\nPixel_8_API_35__shogun_TASK-123_0a1b2c3d\n") }
+
+        assertEquals(listOf("Pixel_8_API_35"), sdk(executor = executor).listAvds(location))
+    }
+
+    @Test
+    fun `starts detached without audio, not read-only, and with a log per serial`() {
         val launches = mutableListOf<Pair<List<String>, File>>()
 
-        sdk(launches = launches).startEmulator(location, "Medium_Phone_API_35", 5556, noWindow = true)
+        sdk(launches = launches).startEmulator(location, "Medium_Phone_API_35", 5556, noWindow = true, audio = false)
 
         val (command, log) = launches.single()
         assertEquals(
-            listOf("/sdk/emulator/emulator", "-avd", "Medium_Phone_API_35", "-port", "5556", "-read-only", "-no-boot-anim", "-no-window"),
+            listOf("/sdk/emulator/emulator", "-avd", "Medium_Phone_API_35", "-port", "5556", "-no-boot-anim", "-no-audio", "-no-window"),
             command,
         )
         assertEquals(logs.resolve("emulator-5556.log").toFile(), log)
@@ -300,7 +321,10 @@ class LocalAndroidSdkTest {
         assertEquals(emptyMap(), parseAdbDevices("emulator-5554\n"))
         assertEquals(File("NUL"), nullDevice('\\'))
         assertEquals(File("/dev/null"), nullDevice('/'))
-        assertEquals(listOf("/e", "-avd", "Pixel", "-port", "5554", "-read-only", "-no-boot-anim", "-no-window"), emulatorCommand(SdkLocation("/s", "/e", "/a"), "Pixel", 5554, noWindow = true))
+        assertEquals(
+            listOf("/e", "-avd", "Pixel", "-port", "5554", "-no-boot-anim", "-no-window"),
+            emulatorCommand(SdkLocation("/s", "/e", "/a"), "Pixel", 5554, noWindow = true, audio = true),
+        )
     }
 
     @Test
@@ -321,6 +345,6 @@ class LocalAndroidSdkTest {
         )
 
         assertEquals(mapOf("emulator-5554" to EmulatorState.BOOTING), android.deviceStates(location))
-        assertFalse("-no-window" in emulatorCommand(location, "Pixel", 5554, noWindow = false))
+        assertFalse("-no-window" in emulatorCommand(location, "Pixel", 5554, noWindow = false, audio = false))
     }
 }
