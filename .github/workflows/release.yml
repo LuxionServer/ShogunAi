@@ -303,7 +303,22 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54
+      - name: Check that the package exists in winget-pkgs
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api repos/microsoft/winget-pkgs/contents/manifests/c/CiroFeliu/Taxilane --silent 2> "$RUNNER_TEMP/winget-check.err"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif ! grep -q 'HTTP 404' "$RUNNER_TEMP/winget-check.err"; then
+            cat "$RUNNER_TEMP/winget-check.err"
+            exit 1
+          else
+            echo "::warning::CiroFeliu.Taxilane isn't in microsoft/winget-pkgs yet, so this release isn't sent to winget. Submit the first version by hand (docs/process/release.md, Windows package managers)."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.package.outputs.exists == 'true'
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54
         with:
           identifier: CiroFeliu.Taxilane
           version: ${{ needs.resolve-version.outputs.version }}

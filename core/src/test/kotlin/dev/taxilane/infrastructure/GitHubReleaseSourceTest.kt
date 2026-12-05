@@ -31,6 +31,11 @@ class GitHubReleaseSourceTest {
             if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
             exchange.close()
         }
+        server.createContext("/moved") { exchange ->
+            exchange.responseHeaders.add("Location", "http://127.0.0.1:${server.address.port}/releases?per_page=30")
+            exchange.sendResponseHeaders(301, -1)
+            exchange.close()
+        }
         server.start()
     }
 
@@ -39,11 +44,22 @@ class GitHubReleaseSourceTest {
         server.stop(0)
     }
 
-    private fun source(timeout: Duration = Duration.ofSeconds(5)) = GitHubReleaseSource(
+    private fun source(timeout: Duration = Duration.ofSeconds(5), path: String = "releases") = GitHubReleaseSource(
         appVersion = "1.2.0",
-        endpoint = "http://127.0.0.1:${server.address.port}/releases?per_page=30",
+        endpoint = "http://127.0.0.1:${server.address.port}/$path?per_page=30",
         timeout = timeout,
     )
+
+    @Test
+    fun `follows the redirect GitHub answers after the repository is moved or renamed`() = runTest {
+        body = """[{ "tag_name": "v1.3.0", "html_url": "https://example.test/releases/v1.3.0" }]"""
+
+        val releases = source(path = "moved").published().getOrThrow()
+
+        assertEquals(listOf(AppVersion(1, 3, 0)), releases.map { it.version })
+        assertEquals("application/vnd.github+json", receivedHeaders["Accept"])
+        assertEquals("Taxilane/1.2.0", receivedHeaders["User-Agent"])
+    }
 
     @Test
     fun `reads the version, the page, the assets and the notes of every release`() = runTest {
