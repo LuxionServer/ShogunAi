@@ -8,7 +8,7 @@ cask "taxilane" do
   url "https://github.com/CiroFeliu/Taxilane/releases/download/v#{version}/Taxilane-#{version}-#{arch}.dmg"
   name "Taxilane"
   desc "Worktree layer for AI agents: provision, inspect and clean Git worktrees"
-  homepage "https://github.com/CiroFeliu/Taxilane"
+  homepage "https://taxilane.dev/"
 
   auto_updates false
 
