@@ -26,9 +26,9 @@ graph LR
       5. crea y pushea el tag `vX.X.X` sobre el commit de merge (la versión sale del nombre de la rama, no hay que escribirla dos veces) y crea el GitHub Release en modo **draft** con las notas de la release como cuerpo (ver [Notas de la release](#notas-de-la-release)) y el título `vX.X.X — <feature>` (la feature se lee de `.github/release-title`, ver [Título de la release](#titulo-de-la-release)); una sola vez,
       6. un job que solo tiene los permisos para firmar atestaciones (no hace checkout del repositorio ni ejecuta la build) genera una atestación de procedencia de build firmada para cada instalador y el zip (`actions/attest`). La release no se publica hasta que existen todas,
       7. con todas las atestaciones creadas, el único job con permiso de escritura en el repositorio genera `SHA256SUMS` con el checksum de cada asset, lo sube todo al draft y publica la release (saca el draft),
-      8. regenera el Cask de Homebrew a partir de `.github/homebrew/shogunai.rb` con `.github/homebrew/render-cask.sh`, el mismo renderizado que instaló el smoke test, con la nueva versión y los checksums de los `.dmg` leídos de `SHA256SUMS`, y lo pushea al tap `LuxionServer/homebrew-shogunai`. El Cask instala la app y enlaza su lanzador como el comando `shogun`,
-      9. regenera `bucket/shogunai.json` en el bucket `LuxionServer/scoop-shogunai` a partir de `.github/scoop/shogunai.json` con `.github/scoop/render-manifest.sh`, el mismo renderizado que instaló el smoke test, con la nueva versión y el checksum del `.msi` leído de `SHA256SUMS`, y lo pushea,
-      10. abre un pull request a `microsoft/winget-pkgs` que actualiza `LuxionServer.ShogunAi` al nuevo `.msi` (acción `winget-releaser`).
+      8. regenera el Cask de Homebrew a partir de `.github/homebrew/shogunai.rb` con `.github/homebrew/render-cask.sh`, el mismo renderizado que instaló el smoke test, con la nueva versión y los checksums de los `.dmg` leídos de `SHA256SUMS`, y lo pushea al tap `CiroFeliu/homebrew-shogunai`. El Cask instala la app y enlaza su lanzador como el comando `shogun`,
+      9. regenera `bucket/shogunai.json` en el bucket `CiroFeliu/scoop-shogunai` a partir de `.github/scoop/shogunai.json` con `.github/scoop/render-manifest.sh`, el mismo renderizado que instaló el smoke test, con la nueva versión y el checksum del `.msi` leído de `SHA256SUMS`, y lo pushea,
+      10. abre un pull request a `microsoft/winget-pkgs` que actualiza `CiroFeliu.ShogunAi` al nuevo `.msi` (acción `winget-releaser`).
 
 Los pasos 8, 9 y 10 se ejecutan en paralelo y son independientes: si uno falla, la release sigue publicada y los demás se ejecutan igualmente.
 
@@ -128,14 +128,14 @@ La build solo firma cuando recibe una identidad (`-PmacSigningIdentity=<nombre s
 
 El workflow lee cinco secretos de Actions:
 
-- `MACOS_CERTIFICATE_P12`: el certificado con su clave privada, exportado desde Acceso a Llaveros como `.p12` y codificado en base64 (`base64 -i <fichero>.p12 | gh secret set MACOS_CERTIFICATE_P12 -R LuxionServer/ShogunAi`).
+- `MACOS_CERTIFICATE_P12`: el certificado con su clave privada, exportado desde Acceso a Llaveros como `.p12` y codificado en base64 (`base64 -i <fichero>.p12 | gh secret set MACOS_CERTIFICATE_P12 -R CiroFeliu/ShogunAi`).
 - `MACOS_CERTIFICATE_PASSWORD`: la contraseña elegida al exportar el `.p12`.
-- `MACOS_NOTARY_KEY`: el contenido del fichero `.p8` de la clave de API de equipo de App Store Connect, creada con el rol Developer (`gh secret set MACOS_NOTARY_KEY -R LuxionServer/ShogunAi < AuthKey_<id>.p8`).
+- `MACOS_NOTARY_KEY`: el contenido del fichero `.p8` de la clave de API de equipo de App Store Connect, creada con el rol Developer (`gh secret set MACOS_NOTARY_KEY -R CiroFeliu/ShogunAi < AuthKey_<id>.p8`).
 - `MACOS_NOTARY_KEY_ID` y `MACOS_NOTARY_ISSUER_ID`: el ID de la clave y el ID del emisor que muestra la página de claves de API de App Store Connect.
 
 La identidad de firma se lee del certificado, así que el repositorio no guarda ningún nombre ni Team ID. Borra el `.p12` y el `.p8` locales en cuanto estén puestos los secretos.
 
-Para comprobar la configuración sin publicar, lanza a mano el workflow `macOS installer` (`gh workflow run macos-installer.yml -R LuxionServer/ShogunAi -f version=X.Y.Z`): sube los dos `.dmg` firmados y notarizados como artefactos del workflow y no toca ninguna release, tag ni gestor de paquetes.
+Para comprobar la configuración sin publicar, lanza a mano el workflow `macOS installer` (`gh workflow run macos-installer.yml -R CiroFeliu/ShogunAi -f version=X.Y.Z`): sube los dos `.dmg` firmados y notarizados como artefactos del workflow y no toca ninguna release, tag ni gestor de paquetes.
 
 - **Renovar el certificado**: los certificados Developer ID duran cinco años. Antes de que caduque, crea uno nuevo en developer.apple.com a partir de un CSR de Acceso a Llaveros, expórtalo como `.p12` y sustituye `MACOS_CERTIFICATE_P12` y `MACOS_CERTIFICATE_PASSWORD`. Los instaladores ya publicados siguen abriéndose, porque sus firmas llevan sello de tiempo.
 - **Rotar la clave de API**: crea una clave de equipo nueva en App Store Connect, sustituye `MACOS_NOTARY_KEY` y `MACOS_NOTARY_KEY_ID`, compruébalo con un run manual y después revoca la clave antigua.
@@ -144,10 +144,10 @@ Para comprobar la configuración sin publicar, lanza a mano el workflow `macOS i
 
 Preparación única por parte del mantenedor, antes de la primera release que ejecute los pasos 8 y 9 (hasta entonces esos jobs fallan sin afectar a la release):
 
-1. Crear el repositorio público `LuxionServer/scoop-shogunai` con una carpeta `bucket/` y un README con los comandos de instalación.
+1. Crear el repositorio público `CiroFeliu/scoop-shogunai` con una carpeta `bucket/` y un README con los comandos de instalación.
 2. Crear un token fine-grained con `Contents: read and write` solo sobre ese repositorio y guardarlo como secreto `SCOOP_BUCKET_TOKEN`.
-3. Enviar a mano la primera versión a winget con `wingetcreate new https://github.com/LuxionServer/ShogunAi/releases/download/v<versión>/ShogunAi-<versión>.msi`, con el identificador `LuxionServer.ShogunAi`, y esperar a que se fusione (la acción solo puede actualizar un paquete existente).
-4. Crear un token clásico con `public_repo` y guardarlo como secreto `WINGET_TOKEN`.
+3. Enviar a mano la primera versión a winget con `wingetcreate new https://github.com/CiroFeliu/ShogunAi/releases/download/v<versión>/ShogunAi-<versión>.msi`, con el identificador `CiroFeliu.ShogunAi`, y esperar a que se fusione (la acción solo puede actualizar un paquete existente).
+4. Crear un token clásico con `public_repo` en la cuenta `CiroFeliu`, dueña del fork de `winget-pkgs` al que sube la acción, y guardarlo como secreto `WINGET_TOKEN`.
 
 El `.msi` declara un código de actualización fijo (`upgradeUuid` en `desktopApp/build.gradle.kts`), así que un `.msi` más nuevo reemplaza la versión instalada; no lo cambies. jpackage elimina `java.exe` del runtime incluido, así que `desktopApp/build.gradle.kts` lo copia de vuelta desde el JDK de la compilación tras `createRuntimeImage`: el comando `shogun` de Scoop lo ejecuta.
 
@@ -163,7 +163,7 @@ Cada release incluye un archivo `SHA256SUMS`. Para verificar una descarga: `shas
 
 ## Procedencia de la build
 
-Cada instalador y el zip del CLI tienen una atestación de procedencia de build firmada que los vincula al run del workflow de release y al commit desde el que se compilaron. Para verificar una descarga: `gh attestation verify ShogunAi-X.X.X-arm64.dmg --repo LuxionServer/ShogunAi`. Las releases publicadas antes del cambio `release-provenance-strict-warnings` no tienen atestación.
+Cada instalador y el zip del CLI tienen una atestación de procedencia de build firmada que los vincula al run del workflow de release y al commit desde el que se compilaron. Para verificar una descarga: `gh attestation verify ShogunAi-X.X.X-arm64.dmg --repo CiroFeliu/ShogunAi`. Las releases publicadas antes del cambio `release-provenance-strict-warnings` no tienen atestación.
 
 ## Acciones fijadas
 

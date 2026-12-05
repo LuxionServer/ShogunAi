@@ -14,15 +14,15 @@ The CI smoke test of the packaged app checks the same path automatically on a cl
 - Before a release, take it from the release branch's latest `Release candidate` run, which every push to the branch starts: it signs and notarizes it like the published one, and has already passed the [packaged smoke test](release.md#packaged-smoke-test) when the run is green. It touches no release, tag or package manager:
 
     ```bash
-    gh run list -R LuxionServer/ShogunAi --workflow release-candidate.yml --branch release/X.X.X --limit 1
-    gh run download <run-id> -R LuxionServer/ShogunAi -n installer-macos-latest
+    gh run list -R CiroFeliu/ShogunAi --workflow release-candidate.yml --branch release/X.X.X --limit 1
+    gh run download <run-id> -R CiroFeliu/ShogunAi -n installer-macos-latest
     ```
 
-    To build only the `.dmg` from another branch, run the manual `macOS installer` workflow instead (`gh workflow run macos-installer.yml -R LuxionServer/ShogunAi --ref <branch> -f version=X.X.X`, see [macOS signing and notarization](release.md#macos-signing-and-notarization)).
+    To build only the `.dmg` from another branch, run the manual `macOS installer` workflow instead (`gh workflow run macos-installer.yml -R CiroFeliu/ShogunAi --ref <branch> -f version=X.X.X`, see [macOS signing and notarization](release.md#macos-signing-and-notarization)).
 
     `installer-macos-latest` is the Apple Silicon `.dmg` (`-arm64`) and `installer-macos-26-intel` the Intel one (`-x64`); take the one for the Mac you rehearse on.
 
-- Before a demo, download the `.dmg` for the Mac's architecture from the [latest release](https://github.com/LuxionServer/ShogunAi/releases/latest).
+- Before a demo, download the `.dmg` for the Mac's architecture from the [latest release](https://github.com/CiroFeliu/ShogunAi/releases/latest).
 
 Copy it to `/Users/Shared` so the new account can reach it.
 

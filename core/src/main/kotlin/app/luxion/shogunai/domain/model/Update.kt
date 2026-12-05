@@ -62,7 +62,7 @@ sealed interface UpdateAction {
 object UpdateCommands {
     const val HOMEBREW = "brew upgrade --cask shogunai"
     const val SCOOP = "scoop update shogunai"
-    const val WINGET_ID = "LuxionServer.ShogunAi"
+    const val WINGET_ID = "CiroFeliu.ShogunAi"
     const val WINGET = "winget upgrade $WINGET_ID"
 
     fun installDeb(assetName: String) = "sudo apt install ./$assetName"

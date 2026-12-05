@@ -26,7 +26,7 @@ class HerdrPluginHealthTest {
         warnings = listOf("manifest unavailable: No such file or directory (os error 2)"),
     )
     private val gitHubInstall = HerdrPlugin(HerdrPlugin.SHOGUN_PLUGIN_ID, enabled = true, sourceKind = "github", root = "/home/dev/plugins/checkout")
-    private val install = HerdrPluginStep.Install("LuxionServer/ShogunAi/integrations/herdr")
+    private val install = HerdrPluginStep.Install("CiroFeliu/ShogunAi/integrations/herdr")
 
     @Test
     fun `a plugin linked to a deleted folder is broken`() = runTest {

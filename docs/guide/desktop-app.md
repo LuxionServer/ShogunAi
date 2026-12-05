@@ -183,7 +183,7 @@ Every time it starts, and then once a day while it stays open, the app asks GitH
 |---|---|
 | Homebrew | `brew upgrade --cask shogunai`, with a **Copy** button |
 | Scoop | `scoop update shogunai`, with a **Copy** button |
-| winget | `winget upgrade LuxionServer.ShogunAi`, with a **Copy** button |
+| winget | `winget upgrade CiroFeliu.ShogunAi`, with a **Copy** button |
 | The `.dmg`, `.msi` or `.deb` | A **Download** button for the new installer (for the `.deb`, also the `sudo apt install ./<file>` command to run afterwards) |
 | Anything else | A link to the release page |
 
@@ -191,7 +191,7 @@ The app never downloads, installs or runs anything by itself. **Skip this versio
 
 **Check for Updates…** in the Help menu checks right away, ignoring the schedule and skipped versions, and tells you whether ShogunAi is up to date, which version is available (with the same **What's new**) or why the check failed. Development builds don't check on their own.
 
-The only request the app makes on its own is an anonymous `GET` to `https://api.github.com/repos/LuxionServer/ShogunAi/releases?per_page=30`, which brings the notes along and carries the app version in its `User-Agent` header and nothing else. Turn **Check for updates automatically** off in Preferences and the app contacts GitHub only when you choose **Check for Updates…**.
+The only request the app makes on its own is an anonymous `GET` to `https://api.github.com/repos/CiroFeliu/ShogunAi/releases?per_page=30`, which brings the notes along and carries the app version in its `User-Agent` header and nothing else. Turn **Check for updates automatically** off in Preferences and the app contacts GitHub only when you choose **Check for Updates…**.
 
 ## Diagnostics
 

@@ -33,7 +33,7 @@ class HerdrPluginUiTest {
         root = "/home/dev/projects/worktrees/TASK-7/integrations/herdr",
         warnings = listOf("manifest unavailable: No such file or directory (os error 2)"),
     )
-    private val install = HerdrPluginStep.Install("LuxionServer/ShogunAi/integrations/herdr")
+    private val install = HerdrPluginStep.Install("CiroFeliu/ShogunAi/integrations/herdr")
 
     private fun settings(herdr: HerdrClient) = HerdrPluginSettings(HerdrPluginHealth(herdr)).also { runBlocking { it.refresh() } }
 
@@ -53,7 +53,7 @@ class HerdrPluginUiTest {
         onNodeWithText("Herdr says: manifest unavailable: No such file or directory (os error 2)").assertIsDisplayed()
         onNodeWithText("Reinstall").performClick()
         onNodeWithText("herdr plugin unlink shogunai.worktrees").assertIsDisplayed()
-        onNodeWithText("herdr plugin install LuxionServer/ShogunAi/integrations/herdr --yes").assertIsDisplayed()
+        onNodeWithText("herdr plugin install CiroFeliu/ShogunAi/integrations/herdr --yes").assertIsDisplayed()
         assertTrue(herdr.pluginSteps.isEmpty())
         onNodeWithText("Run").performClick()
         waitForIdle()

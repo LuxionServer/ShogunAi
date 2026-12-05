@@ -8,7 +8,7 @@ A Git worktree isolates an agent's code, but an agent needs more than code to wo
 
 ![ShogunAi's Active view: two worktrees whose agent is waiting for you, two with an agent working and two with unfinished work, across two projects](docs/assets/control-tower.png)
 
-Watch the 2-minute video and read the write-up in [Parallel agents without collisions](https://cirofeliu.es/blog/parallel-agents-without-collisions/), or reproduce it yourself with the [demo repository](https://github.com/LuxionServer/shogunai-demo).
+Watch the 2-minute video and read the write-up in [Parallel agents without collisions](https://cirofeliu.es/blog/parallel-agents-without-collisions/), or reproduce it yourself with the [demo repository](https://github.com/CiroFeliu/shogunai-demo).
 
 It's built in two parts:
 
@@ -35,13 +35,13 @@ It's built in two parts:
 ### macOS (Homebrew)
 
 ```bash
-brew tap LuxionServer/shogunai
-brew trust --tap LuxionServer/shogunai
+brew tap CiroFeliu/shogunai
+brew trust --tap CiroFeliu/shogunai
 brew install --cask shogunai
 ```
 
 > [!IMPORTANT]
-> Recent Homebrew versions only load casks from non-official taps you trust. Run `brew trust --tap LuxionServer/shogunai` after `brew tap` and before `brew install`, or Homebrew refuses to load the cask.
+> Recent Homebrew versions only load casks from non-official taps you trust. Run `brew trust --tap CiroFeliu/shogunai` after `brew tap` and before `brew install`, or Homebrew refuses to load the cask.
 
 > [!NOTE]
 > Homebrew picks the installer for your Mac's architecture (Apple Silicon or Intel) automatically. The app is signed and notarized by Apple, so macOS opens it without warnings.
@@ -49,11 +49,11 @@ brew install --cask shogunai
 ### Windows (winget or Scoop)
 
 ```powershell
-winget install LuxionServer.ShogunAi
+winget install CiroFeliu.ShogunAi
 ```
 
 ```powershell
-scoop bucket add shogunai https://github.com/LuxionServer/scoop-shogunai
+scoop bucket add shogunai https://github.com/CiroFeliu/scoop-shogunai
 scoop install shogunai
 ```
 
@@ -62,7 +62,7 @@ scoop install shogunai
 
 ### Manual download
 
-Download the installer for your operating system from the [latest release](https://github.com/LuxionServer/ShogunAi/releases/latest):
+Download the installer for your operating system from the [latest release](https://github.com/CiroFeliu/ShogunAi/releases/latest):
 
 | Operating system | Installer |
 |---|---|

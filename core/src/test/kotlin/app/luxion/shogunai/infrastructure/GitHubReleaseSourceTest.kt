@@ -162,7 +162,7 @@ class GitHubReleaseSourceTest {
         val release = source().published().getOrThrow().single()
 
         assertEquals(AppVersion(1, 2, 0), release.version)
-        assertEquals("https://github.com/LuxionServer/ShogunAi/releases/latest", release.pageUrl)
+        assertEquals("https://github.com/CiroFeliu/ShogunAi/releases/latest", release.pageUrl)
         assertEquals(listOf("b"), release.assets.map { it.name })
     }
 }

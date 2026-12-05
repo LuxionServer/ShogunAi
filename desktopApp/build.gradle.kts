@@ -151,7 +151,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "ShogunAi"
-            vendor = "LuxionServer"
+            vendor = "CiroFeliu"
             val appVersion = (findProperty("appVersion") as String?) ?: "0.0.0"
             packageVersion = appVersion
 

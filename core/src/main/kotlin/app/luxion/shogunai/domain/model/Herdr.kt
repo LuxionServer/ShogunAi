@@ -73,7 +73,7 @@ data class HerdrPlugin(
     companion object {
         const val LOCAL_SOURCE = "local"
         const val SHOGUN_PLUGIN_ID = "shogunai.worktrees"
-        const val SHOGUN_PLUGIN_SOURCE = "LuxionServer/ShogunAi/integrations/herdr"
+        const val SHOGUN_PLUGIN_SOURCE = "CiroFeliu/ShogunAi/integrations/herdr"
     }
 }
 

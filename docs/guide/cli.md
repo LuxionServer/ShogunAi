@@ -215,7 +215,7 @@ Manages ShogunAi's [Claude Code hooks](../agents.md#claude-code) in Claude Code'
 - With Herdr installed, `status` adds a `herdr plugin:` line for ShogunAi's [Herdr plugin](../agents.md#herdr): `installed`, `disabled`, `broken`, `missing`, or `unknown` with Herdr's message when `herdr plugin list` fails, followed by its source and folder.
   The plugin is `broken` when Herdr reports warnings for it, such as `manifest unavailable` when it is linked to a folder that no longer exists; Herdr then stops running its hooks without any error.
   The warnings follow on their own lines, and a broken or missing plugin ends with the command that fixes it.
-- `install --herdr` reinstalls the plugin from the repository when it is broken or missing: it removes the current install (`herdr plugin unlink` for a linked plugin, `herdr plugin uninstall` for a GitHub one) and runs `herdr plugin install LuxionServer/ShogunAi/integrations/herdr --yes`.
+- `install --herdr` reinstalls the plugin from the repository when it is broken or missing: it removes the current install (`herdr plugin unlink` for a linked plugin, `herdr plugin uninstall` for a GitHub one) and runs `herdr plugin install CiroFeliu/ShogunAi/integrations/herdr --yes`.
   It prints the Herdr commands and asks `[y/N]` unless `--yes` is given.
   When the plugin is installed or disabled it runs nothing; it exits with `1` when Herdr isn't installed, can't be checked or a command fails, stopping at that command.
   It can't be combined with `--project`, `uninstall` or `status`.

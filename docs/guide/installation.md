@@ -5,7 +5,7 @@ ShogunAi ships as a desktop app with the `shogun` command built in. You don't ne
 ## macOS (Homebrew)
 
 ```bash
-brew tap LuxionServer/shogunai
+brew tap CiroFeliu/shogunai
 brew install --cask shogunai
 ```
 
@@ -14,15 +14,15 @@ Homebrew picks the installer for your Mac's architecture (Apple Silicon or Intel
 ## Windows (winget)
 
 ```powershell
-winget install LuxionServer.ShogunAi
+winget install CiroFeliu.ShogunAi
 ```
 
-`winget upgrade LuxionServer.ShogunAi` updates it to each new release. This installs the app only; for the `shogun` command see below.
+`winget upgrade CiroFeliu.ShogunAi` updates it to each new release. This installs the app only; for the `shogun` command see below.
 
 ## Windows (Scoop)
 
 ```powershell
-scoop bucket add shogunai https://github.com/LuxionServer/scoop-shogunai
+scoop bucket add shogunai https://github.com/CiroFeliu/scoop-shogunai
 scoop install shogunai
 ```
 
@@ -30,7 +30,7 @@ Scoop installs the app without administrator rights, adds a Start menu shortcut 
 
 ## Manual download
 
-Download the installer for your operating system from the [latest release](https://github.com/LuxionServer/ShogunAi/releases/latest):
+Download the installer for your operating system from the [latest release](https://github.com/CiroFeliu/ShogunAi/releases/latest):
 
 | Operating system | Installer |
 |---|---|
@@ -43,7 +43,7 @@ Install it like any other desktop app and open it.
 
 ## Updates
 
-The desktop app tells you when a newer release is out and reminds you how to update it for the way you installed it; see [Updates](desktop-app.md#updates) for what it checks and how to turn it off. With Homebrew, Scoop and winget you can also update whenever you like: `brew upgrade --cask shogunai`, `scoop update shogunai` or `winget upgrade LuxionServer.ShogunAi`. A new release can reach those package managers a few minutes after it is published.
+The desktop app tells you when a newer release is out and reminds you how to update it for the way you installed it; see [Updates](desktop-app.md#updates) for what it checks and how to turn it off. With Homebrew, Scoop and winget you can also update whenever you like: `brew upgrade --cask shogunai`, `scoop update shogunai` or `winget upgrade CiroFeliu.ShogunAi`. A new release can reach those package managers a few minutes after it is published.
 
 ## The `shogun` command
 

@@ -229,7 +229,7 @@ jobs:
         run: |
           source/.github/homebrew/render-cask.sh "$VERSION" "$SHA256_ARM" "$SHA256_INTEL" > "$RUNNER_TEMP/shogunai.rb"
 
-          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/LuxionServer/homebrew-shogunai.git" tap
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/CiroFeliu/homebrew-shogunai.git" tap
 
           cp "$RUNNER_TEMP/shogunai.rb" tap/Casks/shogunai.rb
           cat tap/Casks/shogunai.rb
@@ -275,7 +275,7 @@ jobs:
         run: |
           source/.github/scoop/render-manifest.sh "$VERSION" "$SHA256_MSI" > "$RUNNER_TEMP/shogunai.json"
 
-          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/LuxionServer/scoop-shogunai.git" bucket
+          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/CiroFeliu/scoop-shogunai.git" bucket
           mkdir -p bucket/bucket
 
           cp "$RUNNER_TEMP/shogunai.json" bucket/bucket/shogunai.json
@@ -301,7 +301,7 @@ jobs:
     steps:
       - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54
         with:
-          identifier: LuxionServer.ShogunAi
+          identifier: CiroFeliu.ShogunAi
           version: ${{ needs.resolve-version.outputs.version }}
           release-tag: v${{ needs.resolve-version.outputs.version }}
           installers-regex: '\.msi$'
