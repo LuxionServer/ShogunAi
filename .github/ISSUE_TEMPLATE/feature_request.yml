@@ -1,0 +1,42 @@
+name: Feature request
+description: Propose a new capability or a change to an existing one.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!WARNING]
+        > **This repository is public.** Everything you write here is published and stays in GitHub's history.
+        > Don't include real paths, names of private repositories, company or client names, task identifiers from your job, tokens, keys or passwords.
+        > Replace them with generic placeholders, such as `~/projects/main-repo`, `my-app` or `TASK-123`.
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Public repository
+      options:
+        - label: I replaced real paths, private repository names, company names and secrets with placeholders.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you're trying to do, what gets in the way today, and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What ShogunAi should do instead.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How to tell the change is done, one observable result per line.
+      placeholder: |
+        - Running `shogun ...` in a worktree ...
+        - ...
+    validations:
+      required: true

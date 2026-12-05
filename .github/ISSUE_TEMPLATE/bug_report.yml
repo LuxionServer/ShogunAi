@@ -1,0 +1,72 @@
+name: Bug report
+description: Something in the desktop app or the shogun command doesn't work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!WARNING]
+        > **This repository is public.** Everything you write here, including pasted output, is published and stays in GitHub's history.
+        > Don't include real paths, names of private repositories, company or client names, task identifiers from your job, tokens, keys or passwords.
+        > Replace them with generic placeholders, such as `~/projects/main-repo`, `my-app` or `TASK-123`.
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Public repository
+      options:
+        - label: I replaced real paths, private repository names, company names and secrets with placeholders.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: ShogunAi version
+      description: The output of `shogun --version`, or the version in the desktop app's About window.
+      placeholder: "0.14.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: Name, version and architecture.
+      placeholder: macOS 27 on Apple Silicon
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where it happens
+      options:
+        - Desktop app
+        - shogun command
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `shogun new TASK-123` in `~/projects/main-repo`
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened instead, with any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of shogun doctor
+      description: Run `shogun doctor` and paste its output. It names your projects and their paths, so replace them with placeholders first.
+      render: text
