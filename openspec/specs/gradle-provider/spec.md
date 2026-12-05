@@ -1,7 +1,7 @@
 # gradle-provider Specification
 
 ## Purpose
-Defines the Gradle provider: how ShogunAi finds the Gradle and Kotlin daemons running on the machine, ties each Gradle daemon to the worktree of its last build, stops idle daemons without interrupting builds, and tells a Gradle repository whether worktrees can share build outputs.
+Defines the Gradle provider: how Taxilane finds the Gradle and Kotlin daemons running on the machine, ties each Gradle daemon to the worktree of its last build, stops idle daemons without interrupting builds, and tells a Gradle repository whether worktrees can share build outputs.
 
 ## Requirements
 
@@ -145,7 +145,7 @@ When `kotlinDaemonMaxHeap` is declared, `GRADLE_OPTS` SHALL set the `kotlin.daem
 A Gradle build started with the wrapper from a shell that has the worktree's environment SHALL run on a daemon with the declared heap and idle timeout, even when the repository's or the user's `gradle.properties` sets other values.
 
 #### Scenario: Override of gradle.properties
-- **WHEN** the repository sets `org.gradle.jvmargs=-Xmx6g`, `daemonMaxHeap` is `2g`, and an agent runs `./gradlew build` after `eval "$(shogun env)"`
+- **WHEN** the repository sets `org.gradle.jvmargs=-Xmx6g`, `daemonMaxHeap` is `2g`, and an agent runs `./gradlew build` after `eval "$(taxilane env)"`
 - **THEN** the build's daemon runs with a 2g heap
 
 #### Scenario: Daemon reused across worktrees
@@ -153,7 +153,7 @@ A Gradle build started with the wrapper from a shell that has the worktree's env
 - **THEN** the second build can reuse that daemon
 
 ### Requirement: Trim idle daemons to the pool limit
-The desktop app SHALL check the Gradle daemon pool each time it refreshes the machine summaries and, when more Gradle daemons run than the limit, stop idle ones as the Gradle daemon pool defines. Each daemon stopped this way SHALL be reported in the Gradle daemons view with the reason. Without the desktop app running, `shogun pool trim` SHALL do the same on demand.
+The desktop app SHALL check the Gradle daemon pool each time it refreshes the machine summaries and, when more Gradle daemons run than the limit, stop idle ones as the Gradle daemon pool defines. Each daemon stopped this way SHALL be reported in the Gradle daemons view with the reason. Without the desktop app running, `taxilane pool trim` SHALL do the same on demand.
 
 #### Scenario: App running
 - **WHEN** the Gradle limit is 2, the app is running and an agent's build leaves a third Gradle daemon idle

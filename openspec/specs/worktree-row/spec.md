@@ -100,7 +100,7 @@ The name cell's first line SHALL show the branch, or that the HEAD is detached, 
 - **THEN** the second line shows `task-123-wt`
 
 #### Scenario: Origin in the tooltip
-- **WHEN** a worktree was created by ShogunAi
+- **WHEN** a worktree was created by Taxilane
 - **THEN** its second line doesn't name the origin, and the branch's tooltip does
 
 #### Scenario: Main checkout
@@ -262,7 +262,7 @@ The name cell's second line SHALL only identify the row, separated by " · ": th
 - **THEN** the second line shows `task-123-wt`
 
 #### Scenario: No origin
-- **WHEN** a worktree was created by ShogunAi
+- **WHEN** a worktree was created by Taxilane
 - **THEN** its second line doesn't name the origin
 
 #### Scenario: Tag, then project

@@ -112,6 +112,15 @@ Por orden:
     Las vistas de la máquina y los multirepos están cubiertos por completo.
     La app de escritorio sube un paquete por cambio, en este orden: los componentes compartidos y, por último, el cableado de la app.
 
+### Fin del paso desde ShogunAi
+
+Taxilane 1.0.0 mantiene los nombres de ShogunAi hasta el 10 de enero de 2027, y la primera release después de esa fecha los quita.
+
+- Quitar el comando de transición `shogun` de la app, el zip de la CLI, el cask de Homebrew y los manifiestos de Scoop.
+- Quitar toda lectura de los nombres antiguos, el aviso de restos y `taxilane migrate`, junto con las specs de `legacy-name-migration`.
+- Dejar de exportar las variables de dispositivo `SHOGUN_*`.
+- Quitar el manifiesto `shogunai` del bucket de Scoop y el renombrado del cask `shogunai` del tap de Homebrew, cuando ya queden pocas instalaciones que los usen.
+
 ### Orca, un segundo runner de primera clase
 
 [Orca](https://www.onorca.dev), la app de escritorio para ejecutar agentes de programación en worktrees, recibe todo lo que Taxilane hace con Herdr, más lo que Orca ofrece y Herdr no.

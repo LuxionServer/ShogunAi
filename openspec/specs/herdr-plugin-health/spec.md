@@ -1,12 +1,12 @@
 # herdr-plugin-health Specification
 
 ## Purpose
-Notices when ShogunAi's Herdr plugin, which provisions the worktrees Herdr creates, is missing, disabled or broken, and reinstalls it from the repository from the command line or the app's Settings.
+Notices when Taxilane's Herdr plugin, which provisions the worktrees Herdr creates, is missing, disabled or broken, and reinstalls it from the repository from the command line or the app's Settings.
 
 ## Requirements
 
 ### Requirement: Tell the Herdr plugin's state
-ShogunAi SHALL read Herdr's installed plugins and classify its plugin (`shogunai.worktrees`) as installed, disabled, broken or missing. It SHALL be broken when Herdr reports warnings for it, whatever its enabled flag, and disabled when it has no warnings and Herdr reports it disabled.
+Taxilane SHALL read Herdr's installed plugins and classify its plugin (`taxilane.worktrees`) as installed, disabled, broken or missing. It SHALL be broken when Herdr reports warnings for it, whatever its enabled flag, and disabled when it has no warnings and Herdr reports it disabled.
 
 #### Scenario: Linked to a folder that no longer exists
 - **WHEN** the plugin is linked to a folder that was deleted and Herdr lists it enabled with the warning `manifest unavailable: No such file or directory (os error 2)`
@@ -21,19 +21,19 @@ ShogunAi SHALL read Herdr's installed plugins and classify its plugin (`shogunai
 - **THEN** the plugin is disabled
 
 #### Scenario: Not installed
-- **WHEN** Herdr lists no plugin with the id `shogunai.worktrees`
+- **WHEN** Herdr lists no plugin with the id `taxilane.worktrees`
 - **THEN** the plugin is missing
 
 ### Requirement: Report the Herdr plugin in hooks status
-`shogun hooks status` SHALL add a line for the Herdr plugin, after the Claude Code ones, with its state, its source and, when broken, Herdr's warnings and the command that reinstalls it; `--json` SHALL add a `herdr` object with the same. Without Herdr installed there SHALL be no line and `herdr` SHALL be `null`.
+`taxilane hooks status` SHALL add a line for the Herdr plugin, after the Claude Code ones, with its state, its source and, when broken, Herdr's warnings and the command that reinstalls it; `--json` SHALL add a `herdr` object with the same. Without Herdr installed there SHALL be no line and `herdr` SHALL be `null`.
 
 #### Scenario: Broken plugin
-- **WHEN** the plugin is linked to a deleted folder and the user runs `shogun hooks status`
-- **THEN** the output says the Herdr plugin is broken, shows Herdr's warning and the folder, suggests `shogun hooks install --herdr`, and the command exits with code 0
+- **WHEN** the plugin is linked to a deleted folder and the user runs `taxilane hooks status`
+- **THEN** the output says the Herdr plugin is broken, shows Herdr's warning and the folder, suggests `taxilane hooks install --herdr`, and the command exits with code 0
 
 #### Scenario: Missing plugin
 - **WHEN** Herdr is installed without the plugin
-- **THEN** the output says the Herdr plugin is missing and suggests `shogun hooks install --herdr`
+- **THEN** the output says the Herdr plugin is missing and suggests `taxilane hooks install --herdr`
 
 #### Scenario: Herdr not installed
 - **WHEN** the `herdr` command can't be found
@@ -44,19 +44,19 @@ ShogunAi SHALL read Herdr's installed plugins and classify its plugin (`shogunai
 - **THEN** the line says the plugin couldn't be checked with Herdr's message, `--json` gives the state `unknown` with that message, and the command still exits with code 0
 
 ### Requirement: Reinstall the Herdr plugin from the command line
-`shogun hooks install --herdr` SHALL, when the plugin is broken or missing, list the Herdr commands it will run, ask before running them unless `--yes` is given, and reinstall the plugin from the repository. When the plugin is installed or disabled it SHALL say so and run nothing.
+`taxilane hooks install --herdr` SHALL, when the plugin is broken or missing, list the Herdr commands it will run, ask before running them unless `--yes` is given, and reinstall the plugin from the repository. When the plugin is installed or disabled it SHALL say so and run nothing.
 
 #### Scenario: Reinstall a broken linked plugin
-- **WHEN** the plugin is linked to a deleted folder and the user runs `shogun hooks install --herdr --yes`
-- **THEN** ShogunAi runs `herdr plugin unlink shogunai.worktrees` and then `herdr plugin install CiroFeliu/ShogunAi/integrations/herdr --yes`, and afterwards the plugin is installed
+- **WHEN** the plugin is linked to a deleted folder and the user runs `taxilane hooks install --herdr --yes`
+- **THEN** Taxilane runs `herdr plugin unlink taxilane.worktrees` and then `herdr plugin install CiroFeliu/Taxilane/integrations/herdr --yes`, and afterwards the plugin is installed
 
 #### Scenario: Reinstall a broken GitHub install
 - **WHEN** the plugin was installed from GitHub and Herdr reports a warning for it
-- **THEN** the first command is `herdr plugin uninstall shogunai.worktrees` instead of `unlink`
+- **THEN** the first command is `herdr plugin uninstall taxilane.worktrees` instead of `unlink`
 
 #### Scenario: Install a missing plugin
 - **WHEN** the plugin is missing and the user confirms
-- **THEN** only `herdr plugin install CiroFeliu/ShogunAi/integrations/herdr --yes` runs
+- **THEN** only `herdr plugin install CiroFeliu/Taxilane/integrations/herdr --yes` runs
 
 #### Scenario: Not confirmed
 - **WHEN** the user answers anything but yes

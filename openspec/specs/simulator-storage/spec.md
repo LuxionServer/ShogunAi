@@ -1,7 +1,7 @@
 # simulator-storage Specification
 
 ## Purpose
-Shows the storage the machine's iOS simulators take outside any worktree (simulator runtimes, devices left without a runtime, dyld caches) and lets the user reclaim it without breaking the simulators ShogunAi's projects need.
+Shows the storage the machine's iOS simulators take outside any worktree (simulator runtimes, devices left without a runtime, dyld caches) and lets the user reclaim it without breaking the simulators Taxilane's projects need.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ The system SHALL list every simulator runtime installed on the machine, of every
 - **THEN** the list is empty and the total is zero
 
 ### Requirement: Who uses each runtime
-For each runtime the system SHALL name who uses it: the worktrees whose recorded ShogunAi simulator runs on it, the saved projects that declare the iOS simulator provider and whose machine setting or repository preference names it, and whether it is the runtime ShogunAi would create new simulators with by default (the newest iOS runtime).
+For each runtime the system SHALL name who uses it: the worktrees whose recorded Taxilane simulator runs on it, the saved projects that declare the iOS simulator provider and whose machine setting or repository preference names it, and whether it is the runtime Taxilane would create new simulators with by default (the newest iOS runtime).
 
 #### Scenario: Used by a worktree
 - **WHEN** worktree `TASK-123` of `main-repo` holds a simulator that runs on iOS 26.5
@@ -39,14 +39,14 @@ For each runtime the system SHALL name who uses it: the worktrees whose recorded
 - **THEN** iOS 27.0 is marked as the default runtime and iOS 26.5 has no users
 
 ### Requirement: Runtimes that can't be deleted
-The system SHALL refuse to delete a runtime that has a user, that Xcode doesn't allow deleting, or that has a booted simulator, ShogunAi's or not, and SHALL give the reason for each refused runtime.
+The system SHALL refuse to delete a runtime that has a user, that Xcode doesn't allow deleting, or that has a booted simulator, Taxilane's or not, and SHALL give the reason for each refused runtime.
 
 #### Scenario: Runtime in use
 - **WHEN** the user asks to delete iOS 26.5 and a worktree's simulator runs on it
 - **THEN** nothing is deleted and the reason names that worktree
 
 #### Scenario: Booted simulator
-- **WHEN** the user asks to delete iOS 26.5 and a simulator not created by ShogunAi is booted on it
+- **WHEN** the user asks to delete iOS 26.5 and a simulator not created by Taxilane is booted on it
 - **THEN** nothing is deleted and the reason says a simulator on it is booted
 
 #### Scenario: Bundled with Xcode
@@ -69,13 +69,13 @@ The system SHALL delete a runtime only when the user names that runtime and conf
 - **THEN** the failure is reported with the tooling's message and nothing else is attempted
 
 ### Requirement: Unavailable simulator devices
-The system SHALL list the simulator devices that are no longer available, ShogunAi's or not, with their count and the total size of their data, and SHALL delete all of them when the user asks and confirms.
+The system SHALL list the simulator devices that are no longer available, Taxilane's or not, with their count and the total size of their data, and SHALL delete all of them when the user asks and confirms.
 
 #### Scenario: Devices of a deleted runtime
 - **WHEN** five devices ran on a runtime that was deleted and their data takes 3 GB
 - **THEN** the list reports five unavailable devices taking 3 GB, and after the user confirms they are deleted
 
-#### Scenario: Unavailable ShogunAi simulator
+#### Scenario: Unavailable Taxilane simulator
 - **WHEN** a worktree's recorded simulator is unavailable and the unavailable devices are deleted
 - **THEN** it is deleted with them and the worktree gets a new simulator the next time it starts its simulator
 

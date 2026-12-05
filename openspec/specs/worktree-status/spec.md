@@ -136,7 +136,7 @@ The system SHALL show a worktree as not started, instead of merged into its base
 
 #### Scenario: Main branch moves after creation
 - **WHEN** a worktree's branch was created from the main branch, has no commits, has no upstream, and the main branch gets a new commit
-- **THEN** the worktree is shown as not started in the desktop app and in `shogun status`, not as merged, and cleanup doesn't offer it
+- **THEN** the worktree is shown as not started in the desktop app and in `taxilane status`, not as merged, and cleanup doesn't offer it
 
 #### Scenario: Not started with uncommitted changes
 - **WHEN** a not-started worktree has uncommitted changes

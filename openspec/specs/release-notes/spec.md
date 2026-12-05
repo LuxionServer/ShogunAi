@@ -1,7 +1,7 @@
 # release-notes Specification
 
 ## Purpose
-Defines how each ShogunAi release's notes are written for users, in English and Spanish, and published in the GitHub release so that both people and the desktop app can read them.
+Defines how each Taxilane release's notes are written for users, in English and Spanish, and published in the GitHub release so that both people and the desktop app can read them.
 
 ## Requirements
 

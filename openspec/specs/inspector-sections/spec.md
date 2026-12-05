@@ -65,7 +65,7 @@ A property marked as copyable SHALL offer a copy action on its row that puts the
 - **THEN** `-TASK-123` is on the clipboard and the action shows "Copied" for 1.5 seconds
 
 ### Requirement: Fixed order of the inspector
-The worktree detail SHALL show, in this order: the header (branch, main chip, origin when it isn't ShogunAi, and path), the actions, the worktree's notices, then the sections Status, Agent, Environment, Resources and Provisioning. Resources SHALL group the devices, Compose, the headless app, the desktop turn and the disk. New information SHALL go into an existing section; a new section SHALL need at least three properties of its own.
+The worktree detail SHALL show, in this order: the header (branch, main chip, origin when it isn't Taxilane, and path), the actions, the worktree's notices, then the sections Status, Agent, Environment, Resources and Provisioning. Resources SHALL group the devices, Compose, the headless app, the desktop turn and the disk. New information SHALL go into an existing section; a new section SHALL need at least three properties of its own.
 
 #### Scenario: Order of sections
 - **WHEN** a linked worktree with an agent, ports, a running emulator and stale provisioned files is selected

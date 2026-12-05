@@ -28,7 +28,7 @@ The selection SHALL be kept by worktree path when the list reloads, including au
 - **THEN** nothing is selected and the detail pane shows the project summary
 
 ### Requirement: Detail of the selected worktree
-The detail pane SHALL show the selected worktree's branch (or that it is detached), a neutral "main" chip when it is the main checkout, its origin only when the origin is known and isn't ShogunAi, and its path, then its sections in the inspector's fixed order: Status, Agent, Environment, Resources and Provisioning. Each section SHALL show its data as properties, draw placeholder rows until its data is first read, and not be drawn when it doesn't apply to the worktree.
+The detail pane SHALL show the selected worktree's branch (or that it is detached), a neutral "main" chip when it is the main checkout, its origin only when the origin is known and isn't Taxilane, and its path, then its sections in the inspector's fixed order: Status, Agent, Environment, Resources and Provisioning. Each section SHALL show its data as properties, draw placeholder rows until its data is first read, and not be drawn when it doesn't apply to the worktree.
 
 #### Scenario: Worktree with an agent and ports
 - **WHEN** the selected worktree has Claude running and `PORT` reserved as 20001
@@ -42,8 +42,8 @@ The detail pane SHALL show the selected worktree's branch (or that it is detache
 - **WHEN** the main worktree is selected
 - **THEN** the header shows its branch with a neutral "main" chip, and the detail shows no Provisioning section
 
-#### Scenario: Created by ShogunAi
-- **WHEN** a worktree created by ShogunAi is selected
+#### Scenario: Created by Taxilane
+- **WHEN** a worktree created by Taxilane is selected
 - **THEN** the header shows no origin chip
 
 #### Scenario: Created by another tool
@@ -129,7 +129,7 @@ Copying a worktree's path SHALL show the same transient confirmation as copying 
 - **THEN** a confirmation says the path was copied
 
 ### Requirement: Provisioning state in the detail
-The detail of a linked worktree SHALL show its Provisioning section only when a provisioned file is missing, differs or isn't linked, or when the provisioning check failed. It SHALL list the missing, differing and not-linked files and offer "Provision"; provisioning from the detail SHALL behave like `shogun provision` for that worktree. While the check runs and when every file matches, the section SHALL NOT be drawn.
+The detail of a linked worktree SHALL show its Provisioning section only when a provisioned file is missing, differs or isn't linked, or when the provisioning check failed. It SHALL list the missing, differing and not-linked files and offer "Provision"; provisioning from the detail SHALL behave like `taxilane provision` for that worktree. While the check runs and when every file matches, the section SHALL NOT be drawn.
 
 #### Scenario: Worktree created by another tool
 - **WHEN** a worktree created with plain `git worktree add` is selected in a repository that declares copied files
@@ -148,7 +148,7 @@ The detail of a linked worktree SHALL show its Provisioning section only when a 
 - **THEN** the Provisioning section says the provisioning state is unavailable
 
 ### Requirement: Environment variables in the detail
-The detail SHALL show the worktree's resolved environment variables with their values, in the order `shogun env` prints them, and offer to copy them in the dotenv format. When the repository declares variables that await approval (see `worktree-environment`), the detail SHALL list their names without values, say they await approval, and leave them out of what is copied.
+The detail SHALL show the worktree's resolved environment variables with their values, in the order `taxilane env` prints them, and offer to copy them in the dotenv format. When the repository declares variables that await approval (see `worktree-environment`), the detail SHALL list their names without values, say they await approval, and leave them out of what is copied.
 
 #### Scenario: Variables declared
 - **WHEN** a worktree's environment has `PORT=20001` and `APP_SUFFIX=-TASK-123`
@@ -174,7 +174,7 @@ When the selected worktree holds the desktop turn, the detail SHALL say so with 
 - **THEN** the detail says it waits for the desktop, second in line since 14:03, behind `api` · `TASK-1`
 
 ### Requirement: Headless app in the detail
-In a repository that declares the desktop app provider, on macOS, the detail SHALL show whether the worktree's headless app is running, with its process id and the launch log's path, and offer "Stop" while it runs, which stops it as `shogun headless stop` does and shows progress until it finishes. Reading this state SHALL only check the recorded process, without macOS window tools or permission prompts.
+In a repository that declares the desktop app provider, on macOS, the detail SHALL show whether the worktree's headless app is running, with its process id and the launch log's path, and offer "Stop" while it runs, which stops it as `taxilane headless stop` does and shows progress until it finishes. Reading this state SHALL only check the recorded process, without macOS window tools or permission prompts.
 
 #### Scenario: Running app
 - **WHEN** the selected worktree's headless app is running with process id 4242
@@ -204,7 +204,7 @@ The detail SHALL show, under each agent that carries them (see `worktree-overvie
 - **THEN** the detail shows its first three lines and marks it as shortened
 
 ### Requirement: Observed ports in the detail
-The detail's environment section SHALL show the ports Orca sees the worktree listen on (see `orca-integration`), sorted by number, each with its process and its address when there is one, after the ports ShogunAi reserves. A reserved port that Orca sees listening SHALL be marked as listening. The environment section SHALL appear when there are only observed ports. The observed ports SHALL follow the list's checks without reopening the detail.
+The detail's environment section SHALL show the ports Orca sees the worktree listen on (see `orca-integration`), sorted by number, each with its process and its address when there is one, after the ports Taxilane reserves. A reserved port that Orca sees listening SHALL be marked as listening. The environment section SHALL appear when there are only observed ports. The observed ports SHALL follow the list's checks without reopening the detail.
 
 #### Scenario: Reserved and observed ports
 - **WHEN** the selected worktree has `PORT` reserved as 20001 and Orca sees it listen on 20001 by `java` and on 8765 by `Python` at `http://127.0.0.1:8765`

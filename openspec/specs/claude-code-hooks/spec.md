@@ -1,57 +1,65 @@
 # claude-code-hooks Specification
 
 ## Purpose
-Lets the user set up every ShogunAi hook for Claude Code with one action, keep them current across versions and remove them, without editing settings files by hand.
+Lets the user set up every Taxilane hook for Claude Code with one action, keep them current across versions and remove them, without editing settings files by hand.
 
 ## Requirements
 
 ### Requirement: Install the hooks
-`shogun hooks install` SHALL add ShogunAi's hooks for `WorktreeCreate`, `WorktreeRemove`, `SessionStart`, `UserPromptSubmit`, `Notification`, `Stop`, `SessionEnd` and `PreToolUse` to Claude Code's user settings file, creating it when missing. It SHALL keep every other setting and hook, show what it will add, and ask before writing unless `--yes` is given.
+`taxilane hooks install` SHALL add Taxilane's hooks for `WorktreeCreate`, `WorktreeRemove`, `SessionStart`, `UserPromptSubmit`, `Notification`, `Stop`, `SessionEnd` and `PreToolUse` to Claude Code's user settings file, creating it when missing. It SHALL keep every other setting and hook, show what it will add, and ask before writing unless `--yes` is given.
 
 #### Scenario: Settings with other hooks
 - **WHEN** the user settings already have a `Stop` hook running `say done` and the user confirms
-- **THEN** the file keeps `say done` and the other settings, and gains ShogunAi's hooks
+- **THEN** the file keeps `say done` and the other settings, and gains Taxilane's hooks
 
 #### Scenario: No settings file
-- **WHEN** Claude Code's user settings file doesn't exist and the user runs `shogun hooks install --yes`
-- **THEN** the file is created with ShogunAi's hooks
+- **WHEN** Claude Code's user settings file doesn't exist and the user runs `taxilane hooks install --yes`
+- **THEN** the file is created with Taxilane's hooks
 
 #### Scenario: Declined
 - **WHEN** the user answers no to the confirmation
 - **THEN** nothing is written and the command exits with code 0
 
 #### Scenario: Desktop turn hook filtered
-- **WHEN** the user runs `shogun hooks install --yes`
-- **THEN** the `PreToolUse` event has an entry that runs `shogun hook desktop-turn` for the `Bash` tool, only when the command matches `*computer *`
+- **WHEN** the user runs `taxilane hooks install --yes`
+- **THEN** the `PreToolUse` event has an entry that runs `taxilane hook desktop-turn` for the `Bash` tool, only when the command matches `*computer *`
 
 #### Scenario: Desktop turn hook for Claude's computer use
-- **WHEN** the user runs `shogun hooks install --yes`
-- **THEN** the `PreToolUse` event has a second entry that runs `shogun hook desktop-turn`, whose matcher selects `mcp__computer-use__left_click` and `mcp__remote-devices__computer_type` and not `mcp__computer-use__screenshot`
+- **WHEN** the user runs `taxilane hooks install --yes`
+- **THEN** the `PreToolUse` event has a second entry that runs `taxilane hook desktop-turn`, whose matcher selects `mcp__computer-use__left_click` and `mcp__remote-devices__computer_type` and not `mcp__computer-use__screenshot`
 
 ### Requirement: Installing is idempotent and updates old hooks
-A hook SHALL be recognized as ShogunAi's when its command starts with `shogun hook `. Installing again SHALL NOT duplicate them, and SHALL replace ShogunAi hooks that differ from the current version's, in their command, their tool matcher or their filter, and add the ones missing.
+A hook SHALL be recognized as Taxilane's when its command starts with `taxilane hook `, or with `shogun hook ` for hooks installed under the ShogunAi name. Installing again SHALL NOT duplicate them, and SHALL replace Taxilane hooks that differ from the current version's, in their command, their tool matcher or their filter, ShogunAi hooks included, and add the ones missing.
 
 #### Scenario: Installed twice
-- **WHEN** the user runs `shogun hooks install --yes` twice
-- **THEN** each ShogunAi hook appears once
+- **WHEN** the user runs `taxilane hooks install --yes` twice
+- **THEN** each Taxilane hook appears once
 
 #### Scenario: Older installation
-- **WHEN** the settings have ShogunAi's `SessionStart` hook from an older version but no `Stop` hook
+- **WHEN** the settings have Taxilane's `SessionStart` hook from an older version but no `Stop` hook
 - **THEN** installing adds the `Stop` hook and leaves a single `SessionStart` hook
 
 #### Scenario: Installation without the desktop turn hook
-- **WHEN** the settings have every ShogunAi hook of the previous version and no `PreToolUse` hook
-- **THEN** `shogun hooks status` says they are outdated naming `PreToolUse`, and installing adds it
+- **WHEN** the settings have every Taxilane hook of the previous version and no `PreToolUse` hook
+- **THEN** `taxilane hooks status` says they are outdated naming `PreToolUse`, and installing adds it
 
 #### Scenario: Filter changed by hand
-- **WHEN** ShogunAi's `PreToolUse` hook has no filter
-- **THEN** the hooks read as outdated and installing restores the filter, keeping a single `PreToolUse` hook from ShogunAi
+- **WHEN** Taxilane's `PreToolUse` hook has no filter
+- **THEN** the hooks read as outdated and installing restores the filter, keeping a single `PreToolUse` hook from Taxilane
+
+#### Scenario: Hooks installed under ShogunAi
+- **WHEN** the settings have every hook with commands starting with `shogun hook `
+- **THEN** `taxilane hooks status` says they are outdated, and installing replaces each with its `taxilane hook` command, leaving no `shogun hook` command and no duplicate
+
+#### Scenario: Uninstalling hooks from ShogunAi
+- **WHEN** the settings have hooks with commands starting with `shogun hook ` and the user runs `taxilane hooks uninstall --yes`
+- **THEN** those hooks are removed too
 
 ### Requirement: Install in a repository
-`shogun hooks install --project` SHALL write the hooks to the repository's `.claude/settings.json` instead, with the same merging rules.
+`taxilane hooks install --project` SHALL write the hooks to the repository's `.claude/settings.json` instead, with the same merging rules.
 
 #### Scenario: Project scope
-- **WHEN** the user runs `shogun hooks install --project --yes` inside a repository
+- **WHEN** the user runs `taxilane hooks install --project --yes` inside a repository
 - **THEN** the repository's `.claude/settings.json` gets the hooks and the user settings are untouched
 
 ### Requirement: Invalid settings are never overwritten
@@ -59,20 +67,20 @@ When the target settings file isn't valid JSON, installing and uninstalling SHAL
 
 #### Scenario: Broken JSON
 - **WHEN** the user settings file has a syntax error
-- **THEN** `shogun hooks install --yes` prints the file's path and the error on standard error, exits with 1 and the file is unchanged
+- **THEN** `taxilane hooks install --yes` prints the file's path and the error on standard error, exits with 1 and the file is unchanged
 
 ### Requirement: Uninstall the hooks
-`shogun hooks uninstall` SHALL remove every ShogunAi hook from the target settings file, keeping everything else, and remove an event's entry when it becomes empty.
+`taxilane hooks uninstall` SHALL remove every Taxilane hook from the target settings file, keeping everything else, and remove an event's entry when it becomes empty.
 
 #### Scenario: Uninstall
-- **WHEN** the settings have ShogunAi's hooks and a user `Stop` hook, and the user runs `shogun hooks uninstall --yes`
+- **WHEN** the settings have Taxilane's hooks and a user `Stop` hook, and the user runs `taxilane hooks uninstall --yes`
 - **THEN** only the user `Stop` hook remains
 
 ### Requirement: Check the hooks
-`shogun hooks status` SHALL say, for the user settings and for the current repository's settings, whether ShogunAi's hooks are installed, outdated or missing, listing the missing or outdated events. `--json` SHALL print the same as a JSON document.
+`taxilane hooks status` SHALL say, for the user settings and for the current repository's settings, whether Taxilane's hooks are installed, outdated or missing, listing the missing or outdated events. `--json` SHALL print the same as a JSON document.
 
 #### Scenario: Missing event
-- **WHEN** the user settings have every ShogunAi hook but `Notification`
+- **WHEN** the user settings have every Taxilane hook but `Notification`
 - **THEN** the status says the user settings are outdated and names `Notification`
 
 ### Requirement: Hooks in the desktop app
@@ -124,39 +132,39 @@ When a hook reports that a worktree's agent is working, the system SHALL renew t
 - **WHEN** the `UserPromptSubmit` hook fires in a worktree that holds no emulator or simulator
 - **THEN** nothing is acquired or recorded
 
-### Requirement: Several ShogunAi hooks for one event
-When ShogunAi installs more than one hook for an event, installing, checking and uninstalling SHALL treat each of them on its own, by its command, tool matcher and filter: a missing one SHALL be added, a different one replaced, and none duplicated.
+### Requirement: Several Taxilane hooks for one event
+When Taxilane installs more than one hook for an event, installing, checking and uninstalling SHALL treat each of them on its own, by its command, tool matcher and filter: a missing one SHALL be added, a different one replaced, and none duplicated.
 
 #### Scenario: Previous version's PreToolUse hook
 - **WHEN** the settings have only the `Bash` desktop-turn hook from the previous version
-- **THEN** `shogun hooks status` says the hooks are outdated naming `PreToolUse`, and installing adds the computer-use hook and keeps a single `Bash` one
+- **THEN** `taxilane hooks status` says the hooks are outdated naming `PreToolUse`, and installing adds the computer-use hook and keeps a single `Bash` one
 
 #### Scenario: Installed twice
-- **WHEN** the user runs `shogun hooks install --yes` twice
-- **THEN** `PreToolUse` has exactly two ShogunAi hooks
+- **WHEN** the user runs `taxilane hooks install --yes` twice
+- **THEN** `PreToolUse` has exactly two Taxilane hooks
 
 #### Scenario: Uninstall
-- **WHEN** the user runs `shogun hooks uninstall --yes`
-- **THEN** both ShogunAi `PreToolUse` hooks are removed and the other hooks of the event are kept
+- **WHEN** the user runs `taxilane hooks uninstall --yes`
+- **THEN** both Taxilane `PreToolUse` hooks are removed and the other hooks of the event are kept
 
 ### Requirement: Install the desktop-turn hooks
-`shogun hooks install` SHALL give the `PreToolUse` event two hooks that run `shogun hook desktop-turn`: one only for shell commands that mention `computer`, and one only for the computer-use tools that act on the desktop.
+`taxilane hooks install` SHALL give the `PreToolUse` event two hooks that run `taxilane hook desktop-turn`: one only for shell commands that mention `computer`, and one only for the computer-use tools that act on the desktop.
 
 #### Scenario: Shell hook
-- **WHEN** the user runs `shogun hooks install --yes`
-- **THEN** the `PreToolUse` event has an entry that runs `shogun hook desktop-turn` for the `Bash` tool, only when the command matches `*computer *`
+- **WHEN** the user runs `taxilane hooks install --yes`
+- **THEN** the `PreToolUse` event has an entry that runs `taxilane hook desktop-turn` for the `Bash` tool, only when the command matches `*computer *`
 
 #### Scenario: Computer-use hook
-- **WHEN** the user runs `shogun hooks install --yes`
-- **THEN** the `PreToolUse` event has a second entry that runs `shogun hook desktop-turn`, whose matcher selects `mcp__computer-use__left_click` and `mcp__remote-devices__computer_type` and not `mcp__computer-use__screenshot`
+- **WHEN** the user runs `taxilane hooks install --yes`
+- **THEN** the `PreToolUse` event has a second entry that runs `taxilane hook desktop-turn`, whose matcher selects `mcp__computer-use__left_click` and `mcp__remote-devices__computer_type` and not `mcp__computer-use__screenshot`
 
 ### Requirement: Install the build-turn hooks
-`shogun hooks install` SHALL give the `PreToolUse` event hooks that run `shogun hook build-turn` for the `Bash` tool, only for commands that mention `gradle`, `mvn`, `xcodebuild` or `swift `, so other shell commands don't start `shogun`.
+`taxilane hooks install` SHALL give the `PreToolUse` event hooks that run `taxilane hook build-turn` for the `Bash` tool, only for commands that mention `gradle`, `mvn`, `xcodebuild` or `swift `, so other shell commands don't start `taxilane`.
 
 #### Scenario: Install
-- **WHEN** the user runs `shogun hooks install --yes`
-- **THEN** the `PreToolUse` event has entries that run `shogun hook build-turn` for the `Bash` tool, with the conditions `Bash(*gradle*)`, `Bash(*mvn*)`, `Bash(*xcodebuild*)` and `Bash(*swift *)`
+- **WHEN** the user runs `taxilane hooks install --yes`
+- **THEN** the `PreToolUse` event has entries that run `taxilane hook build-turn` for the `Bash` tool, with the conditions `Bash(*gradle*)`, `Bash(*mvn*)`, `Bash(*xcodebuild*)` and `Bash(*swift *)`
 
 #### Scenario: Update from the previous version
-- **WHEN** the settings have every ShogunAi hook of the previous version and the user runs `shogun hooks status`
-- **THEN** the hooks are reported as outdated, and `shogun hooks install --yes` adds the build-turn hooks and keeps the desktop-turn ones
+- **WHEN** the settings have every Taxilane hook of the previous version and the user runs `taxilane hooks status`
+- **THEN** the hooks are reported as outdated, and `taxilane hooks install --yes` adds the build-turn hooks and keeps the desktop-turn ones

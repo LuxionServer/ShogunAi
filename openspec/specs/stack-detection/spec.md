@@ -1,7 +1,7 @@
 # stack-detection Specification
 
 ## Purpose
-Defines how ShogunAi inspects a repository's files to tell which stacks it uses and which providers fit them, so it can suggest providers without the user having to know them.
+Defines how Taxilane inspects a repository's files to tell which stacks it uses and which providers fit them, so it can suggest providers without the user having to know them.
 
 ## Requirements
 
@@ -76,11 +76,11 @@ The system SHALL map each detected stack to a provider: Gradle to `gradle`, Andr
 - **THEN** `gradle` and `emulator` are suggested, each with its evidence
 
 #### Scenario: Suggestions for a Flutter repository
-- **WHEN** a repository is detected as Flutter, Gradle, Android and Xcode, declares no provider, and ShogunAi runs on macOS
+- **WHEN** a repository is detected as Flutter, Gradle, Android and Xcode, declares no provider, and Taxilane runs on macOS
 - **THEN** `flutter`, `gradle`, `emulator`, `ios-simulator` and `xcode` are suggested, each with its evidence
 
 #### Scenario: Suggestion for a Node repository
-- **WHEN** a repository is detected as Node and Docker Compose, declares no provider, and ShogunAi runs on Linux
+- **WHEN** a repository is detected as Node and Docker Compose, declares no provider, and Taxilane runs on Linux
 - **THEN** `node` and `docker-compose` are suggested, each with its evidence
 
 #### Scenario: Suggestion for a Python repository
@@ -92,12 +92,12 @@ The system SHALL map each detected stack to a provider: Gradle to `gradle`, Andr
 - **THEN** `gradle` isn't suggested
 
 #### Scenario: Unsupported platform
-- **WHEN** the repository has an Xcode project and ShogunAi runs on Windows
+- **WHEN** the repository has an Xcode project and Taxilane runs on Windows
 - **THEN** `ios-simulator` and `xcode` aren't suggested
 
 #### Scenario: Detection changes nothing
 - **WHEN** providers are suggested
-- **THEN** `.shogunai.json` is neither created nor changed until the user saves a change
+- **THEN** `.taxilane.json` is neither created nor changed until the user saves a change
 
 ### Requirement: Detect the mobile secrets of a repository
 The system SHALL find, at any depth of the base repository, the files Git doesn't track named `local.properties`, `keystore.properties`, `key.properties`, `google-services.json`, `GoogleService-Info.plist` or `firebase_options.dart`, or ending in `.jks` or `.keystore`, each with its kind: local properties, signing properties, keystore or Firebase configuration.
@@ -157,7 +157,7 @@ The system SHALL suggest, for each detected mobile secret that the current provi
 - **THEN** the pattern `/app/google-services.json` in `link` is suggested
 
 #### Scenario: Already provisioned
-- **WHEN** `local.properties` is detected and `.shogunai.json` declares `local.properties` in `copy`
+- **WHEN** `local.properties` is detected and `.taxilane.json` declares `local.properties` in `copy`
 - **THEN** it isn't suggested
 
 #### Scenario: Provided by a local entry
@@ -166,7 +166,7 @@ The system SHALL suggest, for each detected mobile secret that the current provi
 
 #### Scenario: Detection changes nothing
 - **WHEN** mobile secrets are suggested
-- **THEN** `.shogunai.json` is neither created nor changed until the user saves a change
+- **THEN** `.taxilane.json` is neither created nor changed until the user saves a change
 
 ### Requirement: Gradle build in a direct subfolder
 A direct subfolder with `settings.gradle` or `settings.gradle.kts` SHALL count as a Gradle build when the main folder has neither `gradlew` nor a settings file.

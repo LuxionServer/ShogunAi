@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets the user open a worktree in their IDE or in the system's file manager directly from ShogunAi, without finding its folder by hand.
+Lets the user open a worktree in their IDE or in the system's file manager directly from Taxilane, without finding its folder by hand.
 
 ## Requirements
 

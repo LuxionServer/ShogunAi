@@ -351,15 +351,15 @@ When loading the local branches for "From existing branch" fails, the create dia
 - **THEN** the dialog shows the error and a retry action, and doesn't show "No branches available"
 
 ### Requirement: Choose where a new branch starts
-The "New branch" mode of the "New worktree" dialog SHALL let the user choose the commit the new branch starts at: the base repository's current branch, selected by default as `shogun new` does and marked as the same as `shogun new`, the project's main branch, any local branch or any `origin/` branch. The worktree SHALL be created with its branch starting at the chosen branch's commit at creation time.
+The "New branch" mode of the "New worktree" dialog SHALL let the user choose the commit the new branch starts at: the base repository's current branch, selected by default as `taxilane new` does and marked as the same as `taxilane new`, the project's main branch, any local branch or any `origin/` branch. The worktree SHALL be created with its branch starting at the chosen branch's commit at creation time.
 
 #### Scenario: Default start point
 - **WHEN** the project's main branch is `main`, `origin/main` exists and the base repository has `develop` checked out
-- **THEN** the dialog preselects the base repository's current branch, labelled with `develop` and "same as shogun new", and confirming creates the new branch at the base repository's `HEAD` with `develop` recorded as its base
+- **THEN** the dialog preselects the base repository's current branch, labelled with `develop` and "same as taxilane new", and confirming creates the new branch at the base repository's `HEAD` with `develop` recorded as its base
 
 #### Scenario: Start from the repository's current branch
 - **WHEN** the user keeps or chooses the base repository's current branch as the start point
-- **THEN** the new branch starts at the base repository's `HEAD`, as `shogun new` does from the main checkout
+- **THEN** the new branch starts at the base repository's `HEAD`, as `taxilane new` does from the main checkout
 
 #### Scenario: Main branch stays available
 - **WHEN** the project's main branch resolves to `origin/main`
@@ -449,14 +449,14 @@ When a local files entry is a folder, a folder that doesn't exist in the base re
 - **THEN** the worktree is not removed and the operation fails with `WorktreeError.SecretCopyFailed`
 
 ### Requirement: Linked local folder errors
-When a local folder in link mode can't be linked because the worktree already has a real folder there that holds files ShogunAi didn't copy, creation SHALL fail with `WorktreeError.LinkedFolderOccupied` naming the entry and remove the partially created worktree, as a failed copy does; provisioning an existing worktree SHALL fail with the same error and leave the worktree in place.
+When a local folder in link mode can't be linked because the worktree already has a real folder there that holds files Taxilane didn't copy, creation SHALL fail with `WorktreeError.LinkedFolderOccupied` naming the entry and remove the partially created worktree, as a failed copy does; provisioning an existing worktree SHALL fail with the same error and leave the worktree in place.
 
 #### Scenario: Branch tracks files in the folder
 - **WHEN** the local files include `keys` in link mode and the new worktree's branch tracks `keys/README.md`
 - **THEN** creation fails with `WorktreeError.LinkedFolderOccupied` naming `keys`, and the partially created worktree is removed, best-effort
 
 #### Scenario: Existing worktree
-- **WHEN** an existing worktree's `keys` holds a file ShogunAi didn't copy and `keys` is provisioned in link mode
+- **WHEN** an existing worktree's `keys` holds a file Taxilane didn't copy and `keys` is provisioned in link mode
 - **THEN** provisioning fails with `WorktreeError.LinkedFolderOccupied`, the worktree is kept and its `keys` files are untouched
 
 ### Requirement: Local patterns aren't required to match
