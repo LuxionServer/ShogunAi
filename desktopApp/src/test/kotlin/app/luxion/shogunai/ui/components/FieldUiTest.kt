@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -55,6 +56,44 @@ class FieldUiTest {
         onNodeWithTag("task").performTextInput("TASK-123")
 
         assertEquals("TASK-123", value)
+    }
+
+    @Test
+    fun `the input shows the value as the caller transforms it`() = runComposeUiTest {
+        var value by mutableStateOf("")
+        setContent {
+            MaterialTheme {
+                Field(value = value, onValueChange = { value = it.lowercase() }, inputModifier = Modifier.testTag("alias"))
+            }
+        }
+
+        onNodeWithTag("alias").performTextInput("MAIN")
+
+        assertEquals("main", value)
+        onNodeWithTag("alias").assertTextEquals("main")
+    }
+
+    @Test
+    fun `input the caller rejects is not shown`() = runComposeUiTest {
+        setContent {
+            MaterialTheme { Field(value = "42", onValueChange = {}, inputModifier = Modifier.testTag("days")) }
+        }
+
+        onNodeWithTag("days").performTextInput("x")
+
+        onNodeWithTag("days").assertTextEquals("42")
+    }
+
+    @Test
+    fun `a value changed by the caller replaces the shown text`() = runComposeUiTest {
+        var value by mutableStateOf("TASK-123")
+        setContent {
+            MaterialTheme { Field(value = value, onValueChange = { value = it }, inputModifier = Modifier.testTag("task")) }
+        }
+
+        value = "TASK-456"
+
+        onNodeWithTag("task").assertTextEquals("TASK-456")
     }
 
     @Test

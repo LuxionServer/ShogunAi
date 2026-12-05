@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.AccountTree
@@ -66,6 +68,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.luxion.shogunai.ui.components.Spacing
+import app.luxion.shogunai.ui.components.rememberControlledTextFieldState
 import app.luxion.shogunai.ui.components.trackTextInputFocus
 import app.luxion.shogunai.ui.i18n.LocalStrings
 import app.luxion.shogunai.ui.i18n.Strings
@@ -200,14 +203,15 @@ fun CommandPalette(
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier) {
     val strings = LocalStrings.current
+    val controlled = rememberControlledTextFieldState(query, onQueryChange)
     BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
+        state = controlled.state,
+        inputTransformation = controlled.inputTransformation,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(ShogunTheme.colors.accent),
         modifier = modifier.trackTextInputFocus(),
-        decorationBox = { inner ->
+        decorator = TextFieldDecorator { inner ->
             Box(modifier = Modifier.heightIn(min = ResultRowHeight), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
                     Text(strings.paletteHint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
